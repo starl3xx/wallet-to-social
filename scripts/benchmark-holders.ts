@@ -1,5 +1,12 @@
-import { ALCHEMY_ENDPOINTS } from '../lib/contract-holders';
+import type { SupportedChain } from '../lib/chains';
 import type { BenchmarkCollection } from './benchmark-collections';
+
+/** The NFT owner index, for the chains on the benchmark list. */
+const OWNER_INDEX: Partial<Record<SupportedChain, string>> = {
+  ethereum: 'https://eth-mainnet.g.alchemy.com/nft/v3',
+  base: 'https://base-mainnet.g.alchemy.com/nft/v3',
+  robinhood: 'https://robinhood-mainnet.g.alchemy.com/nft/v3',
+};
 
 /** Far above any collection on the list; reaching it means a paging loop. */
 const MAX_PAGES = 50;
@@ -15,7 +22,7 @@ const MAX_PAGES = 50;
  */
 export async function getAllHolders(c: BenchmarkCollection): Promise<string[]> {
   const key = process.env.ALCHEMY_KEY;
-  const base = ALCHEMY_ENDPOINTS[c.chain];
+  const base = OWNER_INDEX[c.chain];
   if (!key || !base) throw new Error(`no NFT owner source for ${c.chain}`);
 
   const holders = new Set<string>();
