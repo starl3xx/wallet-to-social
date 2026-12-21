@@ -2,6 +2,19 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-21 (dependency updates, and no high-severity advisories left)
+
+**The dependency audit on `main` was failing again (STA-79).** This is the
+Dependabot group of 29 updates, plus a lockfile refresh that Dependabot did not
+make: some of the vulnerable packages are dependencies of dependencies, and
+`npm audit fix` moves those without a change to `package.json`.
+
+- **`npm audit` reports no critical and no high advisories.** Six moderate ones
+  remain, and each one needs a downgrade or a breaking change to clear.
+- **Next.js 16.5.3, React 19.3.1 and the MCP SDK 2.6.0** are the updates that
+  touch the running site. The build, the preflight gates and all invariants
+  pass on them.
+
 ### 2026-12-21 (MCP streams end, and re-registered Base names are always checked)
 
 **`/api/mcp` hit the 300 s function limit 232 times in seven days (STA-79).**
