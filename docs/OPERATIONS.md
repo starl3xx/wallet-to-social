@@ -460,8 +460,10 @@ lift the freeze.
    and a PR Dependabot opens gets no repository secrets. The
    `dependabot-copy` workflow opens each one again from branch
    `deps/copy/<dependabot branch>` with starl3xx's token, and moves that branch
-   on every Dependabot push, so the copy is never rebased by hand. Run this
-   protocol on the copy; Dependabot closes its own PR once the update is on
+   to Dependabot's latest commit, so the copy is never rebased by hand. It runs
+   once a day at 06:23 UTC, and by hand when a copy cannot wait: GitHub blocks
+   the event trigger it also used (`pull_request_target`) in public repositories
+   since 2026-12-02. Run this protocol on the copy; Dependabot closes its own PR once the update is on
    `main`. The token expires a year after 2026-09-24 (Linear STA-42).
 
 5. **Checks MISSING is a merge conflict until proven otherwise.** GitHub runs

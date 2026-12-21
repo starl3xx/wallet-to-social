@@ -17,13 +17,13 @@ This Actor reads the opposite direction. Every match comes from something the ow
 - an attested social sign-in
 - a manually verified record
 
-Each row is labeled with which class of evidence it came from, so you can set your own confidence bar instead of trusting a score somebody else assigned. Over 99.7% of the wallets in the index with a linked X handle got that link by one of these four routes. The rest are correlated from identity indexes, and their rows say so.
+Each row is labeled with which class of evidence it came from, so you can set your own confidence bar instead of trusting a score somebody else assigned. Over 99.6% of the wallets in the index with a linked X handle got that link by one of these four routes. The rest are correlated from identity indexes, and their rows say so.
 
 ## Handles that no longer reach anybody
 
 Having an account and reaching a person are different claims, and most tools conflate them.
 
-Of 493,452 distinct X handles resolved against X itself: **68.4% are live, 20.7% are suspended, and 10.9% are names nobody holds**. Close to a third of the handles on a typical holder list reach nobody at all. Where the check has been run, each row carries an `x_reachability` value of `live`, `suspended`, `unclaimed` or `reassigned`, so you can drop the dead ones before you spend anything on reach.
+Of 494,537 distinct X handles resolved against X itself: **66.5% are live, 22.1% are suspended, and 11.4% are names nobody holds**. Close to a third of the handles on a typical holder list reach nobody at all. Where the check has been run, each row carries an `x_reachability` value of `live`, `suspended`, `unclaimed` or `reassigned`, so you can drop the dead ones before you spend anything on reach.
 
 An empty `x_reachability` means the handle was not checked. It never means nobody is behind it.
 

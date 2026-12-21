@@ -94,7 +94,7 @@ X handles are a different shape of problem. There is no protocol-level registry 
 - We reviewed the record directly. Arrives as `manual`, and it is a handful of
   records rather than a route at scale.
 
-All four are attested rather than inferred, and together they account for **over 99.7% of the 1.20 million wallets with a linked X handle**.
+All four are attested rather than inferred, and together they account for **over 99.6% of the 1.20 million wallets with a linked X handle**.
 
 The third route is the newest and it is worth saying what it adds beyond reach.
 The first two record a handle as a string, captured once. Where the platform
@@ -119,11 +119,11 @@ Someone can verify a handle and later rename or lose that account. Nothing in
 any attestation notices, because an attestation records a name at a moment.
 
 So we resolve the X handles in the index against X itself, on a daily schedule.
-The job has resolved 493,452 handles so far, and today 99.9% of the distinct
+The job has resolved 494,537 handles so far, and today 99.9% of the distinct
 handles we hold carry a state; the daily job works through new arrivals and
 transport retries oldest-first. Of the handles that returned a state,
-**68.4% are live, 20.7% suspended and 10.9% no longer in use**. The resolved
-count runs slightly ahead of the 489,618 distinct handles we hold, because the
+**66.5% are live, 22.1% suspended and 11.4% no longer in use**. The resolved
+count runs slightly ahead of the 490,700 distinct handles we hold, because the
 checker keeps a state for every handle it has ever seen, replaced ones
 included.
 

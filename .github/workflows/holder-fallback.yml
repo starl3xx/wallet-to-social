@@ -13,8 +13,8 @@
 # or drop the chain from BLOCKSCOUT_BASE_URLS so the code stops promising a
 # fallback it does not have.
 #
-# No secrets. The check deliberately unsets MORALIS_API_KEY so the metered index
-# fails and the fallback is what gets exercised.
+# No secrets. The check deliberately unsets every metered index's key so those
+# fail and the fallback is what gets exercised.
 name: holder-fallback
 
 on:
@@ -37,8 +37,8 @@ permissions:
 jobs:
   fallback:
     runs-on: ubuntu-latest
-    # Base's explorer answers in ~11s per page and the check probes five chains
-    # in sequence, so this is generous on purpose. It is one small page each.
+    # Generous on purpose: a public explorer can take ten seconds per page, and
+    # a failed probe is tried twice. It is one small page per chain.
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v7

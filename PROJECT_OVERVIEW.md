@@ -1415,17 +1415,20 @@ signup.
 
 | Chain           | Chain ID | NFT holders       | ERC-20 holders (in fallback order)         |
 | --------------- | -------- | ----------------- | ------------------------------------------ |
-| Ethereum        | 1        | Alchemy → Insight | Moralis → OpenSea → Chainbase → Blockscout |
-| Base            | 8453     | Alchemy → Insight | Moralis → OpenSea → Chainbase → Blockscout |
+| Ethereum        | 1        | Alchemy → Insight | Moralis → OpenSea → Chainbase              |
+| Base            | 8453     | Alchemy → Insight | Moralis → OpenSea → Chainbase              |
 | Robinhood Chain | 4663     | Alchemy NFT API   | Blockscout → OpenSea                       |
-| Arbitrum        | 42161    | Alchemy → Insight | Moralis → OpenSea → Chainbase → Blockscout |
-| Polygon         | 137      | Alchemy → Insight | Moralis → OpenSea → Chainbase → Blockscout |
+| Arbitrum        | 42161    | Alchemy → Insight | Moralis → OpenSea → Chainbase              |
+| Polygon         | 137      | Alchemy → Insight | Moralis → OpenSea → Chainbase              |
 | Optimism        | 10       | Alchemy → Insight | Moralis → OpenSea → Chainbase → Blockscout |
 | BNB Chain       | 56       | Alchemy → Insight | Moralis → Chainbase (since 2026-09-20)     |
 | HyperEVM        | 999      | Onchain `ownerOf` | OpenSea only (added 2026-09-19)            |
 
-The Blockscout column is the public-explorer fallback and is refused to
-background seeding (`allowPublicFallback: false`); OpenSea and Chainbase are
+On Optimism, Blockscout is a public-explorer fallback and is refused to
+background seeding (`allowPublicFallback: false`). Ethereum, Base, Arbitrum and
+Polygon had one until 2026-12-21, when their explorers had gone behind a browser
+challenge (STA-69). Robinhood Chain’s explorer now answers the same challenge, so
+its imports are served by OpenSea. OpenSea and Chainbase are
 the second and third metered indexes on our own keys, so seeding may use both.
 Moralis has been paused (401) since 2026-08-31, so in practice OpenSea serves
 the ERC-20 imports, with Chainbase behind it and alone on BNB Chain, whose

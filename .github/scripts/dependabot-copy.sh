@@ -1,10 +1,9 @@
 #!/usr/bin/env bash
 # Copy one Dependabot PR, or bring its existing copy up to date.
 #
-# Called by .github/workflows/dependabot-copy.yml from two places: the event
-# job, for the PR that fired the event, and the daily sweep, for every open
-# Dependabot PR. The sweep runs with the Actions secret store in every case, so
-# a copy is made or updated within a day even if an event run gets no token.
+# Called by .github/workflows/dependabot-copy.yml from two places: the daily
+# sweep, for every open Dependabot PR, and a run by hand, for one of them. A copy
+# is therefore made or updated within a day of Dependabot's push.
 #
 # Needs GH_TOKEN (DEPENDABOT_COPY_TOKEN), REPO and NUMBER, and is run with
 # `bash`, so it does not depend on the file mode. It runs only GitHub API calls
@@ -66,9 +65,9 @@ if copy_head=$(gh api "repos/$REPO/git/ref/heads/$copy" -q .object.sha 2>/dev/nu
       echo "Moved $copy to $sha."
     else
       echo "::warning::$copy has $own commit(s) of its own, so it was not moved to $sha."
-      # Asked once per Dependabot commit, from whichever run sees it first:
-      # the event run if it has the token, or else the daily sweep. A comment
-      # already naming this commit means the question has been asked.
+      # Asked once per Dependabot commit, or the daily sweep would ask every
+      # morning. A comment already naming this commit means the question has
+      # been asked.
       # Read into a variable first: `grep -q` in a pipe can exit before
       # `gh` finishes, and under pipefail the SIGPIPE would read as a miss.
       asked=""
@@ -108,7 +107,7 @@ fi
 # Carry Dependabot's labels over (no-docs-needed among them), so the
 # copy is judged by the same gates the original would have been. On
 # every run, not only at creation: Dependabot labels its PR after
-# opening it, so the labels usually arrive on a later `labeled` run.
+# opening it, so a label can arrive after the copy was made.
 # Adding a label the copy already has changes nothing. Through the
 # labels endpoint itself: `gh pr edit` also reads project fields,
 # which this token cannot, and so it never applied a label.
