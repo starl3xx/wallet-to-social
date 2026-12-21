@@ -1,6 +1,6 @@
 ---
 title: 'Wallets are the new social profiles: why Web3 identity changes everything'
-meta_description: 'The wallet identity problem is being solved. Here’s what 16-46% match rates mean for token projects, DAOs, and NFT collections trying to reach their holders.'
+meta_description: 'The wallet identity problem is being solved. Here’s what 11-36% match rates mean for token projects, DAOs, and NFT collections trying to reach their holders.'
 headline_variations:
   - 'Wallets are the new social profiles: why Web3 identity changes everything'
   - 'From single digits to 22%: the identity gap separating Web3 marketing success from failure'
@@ -101,7 +101,7 @@ Let’s put this in concrete terms.
 
 A token project with 10,000 holders at a low-single-digit match rate can reach a few hundred people directly. That’s barely enough for a small Discord server.
 
-The same project at 22% can identify 2,200 people, and roughly 1,300 of them have an X or Farcaster account it can message directly. That’s:
+The same project at 22% can identify 2,200 people, and roughly 1,400 of them have an X or Farcaster account it can message directly. That’s:
 
 - Enough for a meaningful governance outreach campaign
 - A substantial seed audience for any announcement

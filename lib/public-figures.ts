@@ -102,7 +102,7 @@ export const FARCASTER_WALLETS = '4.7 million';
  * safe. Safe is not the same as true, so the check now also fails when a
  * ceiling claim falls too far behind, and the literal lives here.
  */
-export const X_HANDLES_RESOLVED = '493,452';
+export const X_HANDLES_RESOLVED = '494,537';
 
 /**
  * Distinct X handles the index holds. The denominator for the figure above.
@@ -110,7 +110,7 @@ export const X_HANDLES_RESOLVED = '493,452';
  * Also previously duplicated and also already divergent: 446,070 in one module
  * header, 446,043 in the docs, 446,329 in the database.
  */
-export const X_HANDLES_HELD = '489,618';
+export const X_HANDLES_HELD = '490,700';
 
 /**
  * Share of the distinct held X handles that carry a reachability state.
@@ -161,8 +161,11 @@ export const X_REACHABILITY_COVERAGE_PCT = '99.9';
  * 99.77%, so "over 99.8%" had become an over-claim with no commit in this
  * repository. The share can fall as well as rise: a floor is lowered when
  * the check says so, never left standing on the last good measurement.
+ *
+ * 99.7 until 2026-12-21, when the share measured 99.67% and "over 99.7%" had
+ * become the over-claim in turn.
  */
-export const ATTESTED_X_SHARE_PCT = '99.7';
+export const ATTESTED_X_SHARE_PCT = '99.6';
 
 /**
  * The reachability split: what happened to the X handles we resolved.
@@ -185,9 +188,9 @@ export const ATTESTED_X_SHARE_PCT = '99.7';
  * Markdown surfaces still carry literals, because a `.md` cannot import a
  * constant. Those are exactly the ones the guard exists for.
  */
-export const X_LIVE_PCT = '68.4';
-export const X_SUSPENDED_PCT = '20.7';
-export const X_UNCLAIMED_PCT = '10.9';
+export const X_LIVE_PCT = '66.5';
+export const X_SUSPENDED_PCT = '22.1';
+export const X_UNCLAIMED_PCT = '11.4';
 
 /**
  * The share that reaches nobody, derived rather than typed.
@@ -274,61 +277,95 @@ export const KNOWN_AGENTS = '13,622';
  *
  * 165 as of 2026-11-02. The Monday figures check measured 165 against 122
  * (26.1% off, over its 25% tolerance for this figure).
+ *
+ * 230 as of 2026-12-21, for the same reason (165 was 28.3% off).
  */
-export const AGENT_WALLETS_FLAGGED = '165';
+export const AGENT_WALLETS_FLAGGED = '230';
 /** The same fact at display size, for stat tiles. */
 export const KNOWN_AGENTS_SHORT = '13K+';
 
 /**
- * The per-chain match rates, from the 26-collection measurement.
+ * The per-chain match rates, from the 44-collection measurement.
  *
  * These are not properties of the database, so no query can verify them
- * (`scripts/check-published-figures.ts` explains the class). They came from
- * measuring 26 real collections, 72,318 holders, across three chains on
- * 2026-08-17, against the index alone with no external calls; the dated record
- * is the table in `docs-site/concepts/coverage.mdx`, and the figures check
- * compares these constants against that record and fails when the measurement
- * is too old to keep quoting.
+ * (`scripts/check-published-figures.ts` explains the class). They come from
+ * measuring the collections recorded in `scripts/benchmark-collections.ts`
+ * against the index alone with no external calls; the dated record is the table
+ * in `docs-site/concepts/coverage.mdx`, and the figures check compares these
+ * constants against that record and fails when the measurement is too old to
+ * keep quoting.
  *
- * They existed only as prose until gap 19 (docs/AGENT-SYSTEM.md) put them on
- * `/v1/stats`: an agent planning a spend was told "the chain decides, 16% to
- * 46%" on a docs page it cannot read at decision time. Percentages are of
- * holders with an X or Farcaster account, the billable predicate; `either_pct`
- * is the campaign-planning number.
+ * ## The 2026-12-21 rates are lower, and mostly because the sample changed
+ *
+ * The table of 2026-08-17 read Base 46.2%, Ethereum 16.6%, Robinhood 15.6%,
+ * over 26 collections. Its Base contracts were never recorded, so no
+ * like-for-like comparison exists for that row. On the 9 Ethereum and 9
+ * Robinhood collections that were recorded, the index gave 17.9% and 14.2% on
+ * 2026-12-21. The fall in the Ethereum row comes from adding nine large 2021
+ * collections, which resolve at 8.6%.
+ *
+ * ## Say "the chain and the collection", never "the chain decides"
+ *
+ * The published copy said the chain moves the rate more than the collection
+ * does. It does not: single collections ran from 0.6% to 86.5% on Base alone,
+ * and Base without its one Farcaster-native collection is 22.9%.
+ *
+ * Percentages are of holders with an X or Farcaster account, the billable
+ * predicate; `either_pct` is the campaign-planning number.
  *
  * `MEASURED_MATCH_RATE` in lib/packs.ts is a different measurement (matches
  * per submitted wallet on a random 600-holder sample, used for pack sizing)
  * and deliberately stays separate: one is what a pack is worth, this is what
  * a chain's list will match.
  */
-export const CHAIN_MATCH_RATES_MEASURED_ON = '2026-08-17';
+export const CHAIN_MATCH_RATES_MEASURED_ON = '2026-12-21';
 export const CHAIN_MATCH_RATES = {
   base: {
     collections: 8,
-    holders: 35294,
-    farcaster_pct: 44.4,
-    x_pct: 32.1,
-    either_pct: 46.2,
+    holders: 50046,
+    farcaster_pct: 33.4,
+    x_pct: 26.4,
+    either_pct: 35.6,
   },
   ethereum: {
-    collections: 9,
-    holders: 17462,
-    farcaster_pct: 12.2,
-    x_pct: 12.6,
-    either_pct: 16.6,
+    collections: 18,
+    holders: 63825,
+    farcaster_pct: 7.2,
+    x_pct: 7.9,
+    either_pct: 10.8,
   },
   robinhood: {
-    collections: 9,
-    holders: 19562,
-    farcaster_pct: 11.5,
-    x_pct: 12.2,
-    either_pct: 15.6,
+    collections: 18,
+    holders: 29267,
+    farcaster_pct: 10.9,
+    x_pct: 12.1,
+    either_pct: 14.9,
   },
 } as const;
 
 /**
- * The holders-weighted either-rate across all 26 collections. The honest
+ * The holders-weighted either-rate across all 44 collections. The honest
  * summary of the sample and a description of no collection in particular,
  * which is why the per-chain rows above travel with it everywhere it goes.
  */
-export const CHAIN_MATCH_RATE_OVERALL_PCT = 30.8;
+export const CHAIN_MATCH_RATE_OVERALL_PCT = 20.3;
+
+const CHAIN_ROWS = Object.values(CHAIN_MATCH_RATES);
+
+/** The size of the sample behind the table, summed rather than restated. */
+export const CHAIN_MATCH_SAMPLE_COLLECTIONS = CHAIN_ROWS.reduce(
+  (n, c) => n + c.collections,
+  0
+);
+export const CHAIN_MATCH_SAMPLE_HOLDERS = CHAIN_ROWS.reduce(
+  (n, c) => n + c.holders,
+  0
+).toLocaleString('en-US');
+
+/**
+ * Lowest chain to highest, whole percents: "11-36%". Seven comparison pages
+ * typed this by hand, so a new measurement would have left all seven behind.
+ */
+export const CHAIN_MATCH_RATE_RANGE = `${Math.round(
+  Math.min(...CHAIN_ROWS.map((c) => c.either_pct))
+)}-${Math.round(Math.max(...CHAIN_ROWS.map((c) => c.either_pct)))}%`;

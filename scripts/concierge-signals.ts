@@ -60,6 +60,7 @@ import {
   type HolderCollection,
 } from '../lib/holder-pages';
 import { SUPPORTED_CHAINS, type SupportedChain } from '../lib/chains';
+import { CHAIN_MATCH_RATES } from '../lib/public-figures';
 import {
   freshCastTime,
   isExcluded,
@@ -92,8 +93,8 @@ const FARCASTER_MAX_AGE_DAYS = 7;
 /**
  * Chains ranked by how strong the opening number is, best first.
  *
- * Base leads because it is the best figure in the product (46.2% reachable
- * against 16.6% on Ethereum), so a Base prospect gets the strongest honest
+ * Base leads because it is the best figure in the product (about three times
+ * Ethereum's), so a Base prospect gets the strongest honest
  * opening. This orders ties only; a real measured number always outranks a
  * chain preference.
  */
@@ -567,7 +568,7 @@ function draft(c: Candidate): string {
       'NO NUMBER AVAILABLE. Do not invent one. Either run their contract through the app first, or open with the chain-level figure only:'
     );
     lines.push(
-      'On Base we resolve up to 46.2% of a holder list to a reachable X or Farcaster account, against 16.6% on Ethereum. The chain decides the number more than the collection does.'
+      `Across the collections we measured, we resolve ${CHAIN_MATCH_RATES.base.either_pct}% of Base holders to an X or Farcaster account, against ${CHAIN_MATCH_RATES.ethereum.either_pct}% on Ethereum. Collections vary widely around both.`
     );
   }
   return lines.join(' ');

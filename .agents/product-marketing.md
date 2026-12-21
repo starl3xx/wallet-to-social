@@ -56,9 +56,9 @@ Every figure here is verified: coverage numbers come from `lib/public-figures.ts
 **Key differentiators:**
 
 - Complete Farcaster coverage: every account and its addresses, refreshed daily. Matching is deterministic, so a miss is real information.
-- Attested-first X handles: over 99.7% of X matches published by the owner (a Farcaster verification, an onchain record such as ENS, an attested social sign-in, or a manually verified record), labeled always, never inferred from bios or timing.
-- Reachability on every match: of 448,069 X handles resolved, 69.6% are live, 20.6% suspended, 9.7% names nobody holds. Each match says which.
-- Honest two-number coverage: any-identity vs X-or-Farcaster, stated per chain (Base 46.2%, Ethereum 16.6%; typical tools publish low single digits).
+- Attested-first X handles: over 99.6% of X matches published by the owner (a Farcaster verification, an onchain record such as ENS, an attested social sign-in, or a manually verified record), labeled always, never inferred from bios or timing.
+- Reachability on every match: of 494,537 X handles resolved, 66.5% are live, 22.1% suspended, 11.4% names nobody holds. Each match says which.
+- Honest two-number coverage: any-identity vs X-or-Farcaster, stated per chain (Base 35.6%, Ethereum 10.8%; typical tools publish low single digits).
 - Reverse lookup: a one-time check of which wallets an account has linked to itself, the question most wallet tooling cannot answer.
   **How we do it differently:** coverage would be higher if we guessed. We do not guess.
   **Why that's better:** contacting the wrong person is worse than contacting fewer people.
@@ -68,7 +68,7 @@ Every figure here is verified: coverage numbers come from `lib/public-figures.ts
 
 | Objection                    | Response                                                                                                                                                            |
 | ---------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| "Only 16% on Ethereum?"      | That is the honest number; typical tools publish low single digits, and tools quoting more are counting identities you cannot message. Base runs 46.2%.             |
+| "Only 11% on Ethereum?"      | That is the honest number; typical tools publish low single digits, and tools quoting more are counting identities you cannot message. Base runs 35.6%.             |
 | "Is this data fresh?"        | Farcaster refreshes daily; every match carries a reachability state checked against the live account.                                                               |
 | "Is holder outreach spammy?" | You are announcing to people who already bought your token, on channels they publish publicly. The evidence class on each match shows the owner published the link. |
 
@@ -103,7 +103,7 @@ Every figure here is verified: coverage numbers come from `lib/public-figures.ts
 
 ## Proof Points
 
-**Metrics:** 4.8M wallet index; complete Farcaster coverage (4.7M wallets), refreshed daily; 448,069 X handles resolved; up to 46.2% match rate on Base, many times what typical tools publish. Never cite a numeric industry average: the old ~2.5%/9x figure had no source and was purged 2026-08-22.
+**Metrics:** 4.8M wallet index; complete Farcaster coverage (4.7M wallets), refreshed daily; 494,537 X handles resolved; 35.6% match rate on Base, many times what typical tools publish. Never cite a numeric industry average: the old ~2.5%/9x figure had no source and was purged 2026-08-22.
 **Customers:** (gap: none citable yet)
 **Testimonials:** (gap: none yet; the first paying customers should be asked)
 **Value themes:**

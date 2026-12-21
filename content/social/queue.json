@@ -5,11 +5,11 @@
       "date": "2026-09-10",
       "slug": "dead-handles",
       "x": {
-        "text": "nearly a third of the X handles on wallet lists reach nobody\nwe resolved 493,452 distinct handles against X itself: 68.4% live, 20.7% suspended, 10.9% unclaimed\n\ncheck any handle before you spend anything\nhttps://walletlink.social/check",
+        "text": "nearly a third of the X handles on wallet lists reach nobody\nwe resolved 494,537 distinct handles against X itself: 66.5% live, 22.1% suspended, 11.4% unclaimed\n\ncheck any handle before you spend anything\nhttps://walletlink.social/check",
         "link": "https://walletlink.social/check"
       },
       "fc": {
-        "text": "we resolved 493,452 distinct X handles against X itself\n\n68.4% live\n20.7% suspended\n10.9% unclaimed\n\nroughly a third of the X handles in any holder list reach nobody\n\ncheck any handle, free, no account\nhttps://walletlink.social/check",
+        "text": "we resolved 494,537 distinct X handles against X itself\n\n66.5% live\n22.1% suspended\n11.4% unclaimed\n\nroughly a third of the X handles in any holder list reach nobody\n\ncheck any handle, free, no account\nhttps://walletlink.social/check",
         "link": "https://walletlink.social/check"
       }
     },
@@ -148,11 +148,11 @@
       "date": "2026-09-21",
       "slug": "two-rates",
       "x": {
-        "text": "two rates, kept apart on purpose\n~23% of a real list resolves to some identity: ENS, Lens, anything\n~13% resolves to an X or Farcaster account, the one a campaign can plan on\nswap them and your audience nearly doubles\n\nsee both measured: https://walletlink.social",
+        "text": "two rates, kept apart on purpose\n~22% of a real list resolves to some identity: ENS, Lens, anything\n~14% resolves to an X or Farcaster account, the one a campaign can plan on\nswap them and your audience grows by half on paper\n\nsee both measured: https://walletlink.social",
         "link": "https://walletlink.social"
       },
       "fc": {
-        "text": "one list, two honest numbers\n\n~23% of a submitted list resolves to some identity: ENS, Lens, anything\n\n~13% resolves to an X or Farcaster account\n\nthe first flatters a slide, the second plans a campaign\n\nwe publish both: https://walletlink.social",
+        "text": "one list, two honest numbers\n\n~22% of a submitted list resolves to some identity: ENS, Lens, anything\n\n~14% resolves to an X or Farcaster account\n\nthe first flatters a slide, the second plans a campaign\n\nwe publish both: https://walletlink.social",
         "link": "https://walletlink.social"
       }
     },
@@ -187,11 +187,11 @@
       "date": "2026-09-24",
       "slug": "chain-gap",
       "x": {
-        "text": "the chain decides a list\u2019s match rate more than anything else about it\n\nBase collections: 46.2% of holders reachable\nEthereum: 16.6%\n\nmeasured across 26 collections on 2026-08-17\n\nfree reports, no account: https://walletlink.social/holders?ref=x-chain-gap",
+        "text": "the chain moves a list\u2019s match rate, and so does the collection\n\nBase collections: 35.6% of holders reachable\nEthereum: 10.8%\n\nmeasured across 44 collections on 2026-12-21\n\nfree reports, no account: https://walletlink.social/holders?ref=x-chain-gap",
         "link": "https://walletlink.social/holders?ref=x-chain-gap"
       },
       "fc": {
-        "text": "the chain decides a list\u2019s match rate more than anything else about it\n\nBase: 46.2% of holders reachable on X or Farcaster\nEthereum: 16.6%\n\nmeasured across 26 collections, 2026-08-17\n\nevery report free to read\nhttps://walletlink.social/holders?ref=fc-chain-gap",
+        "text": "the chain moves a list\u2019s match rate, and so does the collection\n\nBase: 35.6% of holders reachable on X or Farcaster\nEthereum: 10.8%\n\nmeasured across 44 collections, 2026-12-21\n\nevery report free to read\nhttps://walletlink.social/holders?ref=fc-chain-gap",
         "link": "https://walletlink.social/holders?ref=fc-chain-gap"
       }
     },
@@ -408,11 +408,11 @@
       "date": "2026-10-19",
       "slug": "base-on-farcaster",
       "x": {
-        "text": "on Base collections, 44.4% of holders have a Farcaster account and 32.1% have an X account\n\nmeasured across 8 Base collections on 2026-08-17\n\nif your holders are on Base, start on Farcaster: https://walletlink.social/blog/reach-holders-on-farcaster?ref=x-base-on-farcaster",
+        "text": "on Base collections, 33.4% of holders have a Farcaster account and 26.4% have an X account\n\nmeasured across 8 Base collections on 2026-12-21\n\nif your holders are on Base, start on Farcaster: https://walletlink.social/blog/reach-holders-on-farcaster?ref=x-base-on-farcaster",
         "link": "https://walletlink.social/blog/reach-holders-on-farcaster?ref=x-base-on-farcaster"
       },
       "fc": {
-        "text": "on Base collections, 44.4% of holders have a Farcaster account and 32.1% an X account\n\nmeasured across 8 Base collections, 2026-08-17\n\nif your holders are on Base, start on Farcaster\n\nhow to reach them there\nhttps://walletlink.social/blog/reach-holders-on-farcaster?ref=fc-base-on-farcaster",
+        "text": "on Base collections, 33.4% of holders have a Farcaster account and 26.4% an X account\n\nmeasured across 8 Base collections, 2026-12-21\n\nif your holders are on Base, start on Farcaster\n\nhow to reach them there\nhttps://walletlink.social/blog/reach-holders-on-farcaster?ref=fc-base-on-farcaster",
         "link": "https://walletlink.social/blog/reach-holders-on-farcaster?ref=fc-base-on-farcaster"
       }
     },

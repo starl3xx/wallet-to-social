@@ -185,9 +185,9 @@ of product.
 
 Most wallet tools quote one match rate. We quote _yours_.
 
-The chain decides the number more than the collection does. Measured across 26 collections and 72,318 holders: Base runs 46.2%, Ethereum 16.6%. Typical tools publish rates in the low single digits. The full coverage breakdown is in our docs.
+The chain and the collection both move the number. Measured across 44 collections and 143,138 holders: Base runs 35.6%, Ethereum 10.8%. Typical tools publish rates in the low single digits. The full coverage breakdown is in our docs.
 
-So before you plan a campaign, check the chain your holders live on. A Base token list resolves nearly half its wallets to an X or Farcaster account. An Ethereum list resolves fewer, and every one it resolves is labelled with the evidence behind it.
+So before you plan a campaign, check the chain your holders live on. A Base list resolves about a third of its wallets to an X or Farcaster account, on average. An Ethereum list resolves fewer, and every one it resolves is labelled with the evidence behind it.
 
 [Check your list]
 

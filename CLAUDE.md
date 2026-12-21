@@ -267,8 +267,8 @@ gives the public/private test to apply when deciding where a new document goes.
 
 **Verify claims before publishing them.** Coverage numbers, match rates and
 completeness claims should be checked against the database or `/v1/stats`, not
-copied from older copy. Keep "has an identity" (~23%) and "reachable on X or
-Farcaster" (~13%) distinct wherever either appears.
+copied from older copy. Keep "has an identity" (~22%) and "reachable on X or
+Farcaster" (~14%) distinct wherever either appears.
 
 **Write the number that came back, not the number you set out to get.** On
 2026-08-17 the docs said we had resolved "all 440,700 distinct X handles". The

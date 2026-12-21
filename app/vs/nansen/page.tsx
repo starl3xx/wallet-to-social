@@ -13,6 +13,7 @@ import {
   X,
 } from '@phosphor-icons/react/dist/ssr';
 import {
+  CHAIN_MATCH_RATE_RANGE,
   INDEXED_WALLETS_PLUS,
   CHAIN_COUNT_WORD,
   ATTESTED_X_SHARE_PCT,
@@ -164,7 +165,7 @@ export default function NansenComparison() {
               <Figure value={INDEXED_WALLETS_PLUS} label="wallets indexed" />
               <Figure value="100%" label="Farcaster coverage" attested />
               <Figure
-                value="16-46%"
+                value={CHAIN_MATCH_RATE_RANGE}
                 label="have an X or Farcaster account"
                 attested
               />

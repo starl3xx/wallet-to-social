@@ -85,8 +85,8 @@ export function NoMatchesFound({
         returns nothing, and a list of such wallets returns nothing at all.
       </p>
       <p className="mt-3 max-w-[68ch] text-sm text-muted-foreground">
-        The chain usually decides it. Measured on{' '}
-        {CHAIN_MATCH_RATES_MEASURED_ON} across{' '}
+        The chain is part of it. Measured on {CHAIN_MATCH_RATES_MEASURED_ON}{' '}
+        across{' '}
         <span className="tabular-nums">{BEST.holders.toLocaleString()}</span>{' '}
         Base holders and{' '}
         <span className="tabular-nums">{WORST.holders.toLocaleString()}</span>{' '}

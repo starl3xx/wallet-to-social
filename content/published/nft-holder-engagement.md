@@ -115,4 +115,4 @@ Anonymous wallets are a temporary state, not a permanent condition. The question
 
 **Ready to identify your NFT holders?**
 
-[walletlink.social](https://walletlink.social) resolves wallet addresses to the people behind them: about 22% of a typical list resolves to some identity, roughly 13% to an X or Farcaster profile you can message, many times what typical tools publish. Upload your holder list and start building real collector relationships.
+[walletlink.social](https://walletlink.social) resolves wallet addresses to the people behind them: about 22% of a typical list resolves to some identity, roughly 14% to an X or Farcaster profile you can message, many times what typical tools publish. Upload your holder list and start building real collector relationships.

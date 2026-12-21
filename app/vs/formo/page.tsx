@@ -20,7 +20,10 @@ import {
   MagnifyingGlass,
   X,
 } from '@phosphor-icons/react/dist/ssr';
-import { INDEXED_WALLETS_PLUS } from '@/lib/public-figures';
+import {
+  CHAIN_MATCH_RATE_RANGE,
+  INDEXED_WALLETS_PLUS,
+} from '@/lib/public-figures';
 import { ReachabilityClaim } from '@/components/ReachabilityClaim';
 import { breadcrumbJsonLd } from '@/lib/breadcrumbs';
 
@@ -204,7 +207,7 @@ export default function FormoComparison() {
               <Figure value={INDEXED_WALLETS_PLUS} label="wallets indexed" />
               <Figure value="100%" label="Farcaster coverage" attested />
               <Figure
-                value="16-46%"
+                value={CHAIN_MATCH_RATE_RANGE}
                 label="have an X or Farcaster account"
                 attested
               />
