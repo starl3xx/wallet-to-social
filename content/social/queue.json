@@ -623,6 +623,240 @@
         "text": "five things teams do once their holders have names\n\ngovernance reminders, airdrop filtering, ambassador picks, retention, and asking power users what to build next\n\neach one, step by step\nhttps://walletlink.social/blog/five-ways-wallet-identity?ref=fc-five-ways",
         "link": "https://walletlink.social/blog/five-ways-wallet-identity?ref=fc-five-ways"
       }
+    },
+    {
+      "day": 49,
+      "date": "2026-12-28",
+      "slug": "tier-column",
+      "x": {
+        "text": "your holder CSV has a tier column, a region, maybe a note about each wallet\n\nall of it comes back in the export, with the X and Farcaster accounts beside it\n\nno rebuilding the sheet afterwards: https://walletlink.social/?ref=x-tier-column",
+        "link": "https://walletlink.social/?ref=x-tier-column"
+      },
+      "fc": {
+        "text": "your holder CSV has a tier column, a region, maybe a note about each wallet\n\nall of it comes back in the export, with the X and Farcaster accounts beside it\n\nno rebuilding the sheet afterwards\nhttps://walletlink.social/?ref=fc-tier-column",
+        "link": "https://walletlink.social/?ref=fc-tier-column"
+      }
+    },
+    {
+      "day": 50,
+      "date": "2026-12-30",
+      "slug": "messy-paste",
+      "x": {
+        "text": "you don\u2019t need a clean list to start\n\npaste the whole block of text. the addresses are picked out of it and the duplicates are dropped\n\ntry it with whatever is in your clipboard: https://walletlink.social/?ref=x-messy-paste",
+        "link": "https://walletlink.social/?ref=x-messy-paste"
+      },
+      "fc": {
+        "text": "you don\u2019t need a clean list to start\n\npaste the whole block of text. the addresses are picked out of it and the duplicates are dropped\n\ntry it with whatever is in your clipboard\nhttps://walletlink.social/?ref=fc-messy-paste",
+        "link": "https://walletlink.social/?ref=fc-messy-paste"
+      }
+    },
+    {
+      "day": 51,
+      "date": "2027-01-01",
+      "slug": "last-years-list",
+      "x": {
+        "text": "a handle list from last January isn\u2019t the same list today\n\naccounts get suspended, and renamed ones leave the old handle empty\n\ncheck a few before the first campaign of the year, free and with no account: https://walletlink.social/check?ref=x-last-years-list",
+        "link": "https://walletlink.social/check?ref=x-last-years-list"
+      },
+      "fc": {
+        "text": "a handle list from last January isn\u2019t the same list today\n\naccounts get suspended, and renamed ones leave the old handle empty\n\ncheck a few before the first campaign of the year, free and with no account\nhttps://walletlink.social/check?ref=fc-last-years-list",
+        "link": "https://walletlink.social/check?ref=fc-last-years-list"
+      }
+    },
+    {
+      "day": 52,
+      "date": "2027-01-04",
+      "slug": "living-list",
+      "x": {
+        "text": "a wallet that resolved to nothing in the fall can resolve today\n\nthe index gains accounts every day, so take the rows that came back empty and run only those again\n\na miss still costs nothing: https://walletlink.social/?ref=x-living-list",
+        "link": "https://walletlink.social/?ref=x-living-list"
+      },
+      "fc": {
+        "text": "a wallet that resolved to nothing in the fall can resolve today\n\nthe index gains accounts every day, so take the rows that came back empty and run only those again\n\na miss still costs nothing\nhttps://walletlink.social/?ref=fc-living-list",
+        "link": "https://walletlink.social/?ref=fc-living-list"
+      }
+    },
+    {
+      "day": 53,
+      "date": "2027-01-06",
+      "slug": "three-ways",
+      "x": {
+        "text": "there are three ways to get from a wallet to an X account\n\nan ENS record, a Farcaster verification, or a link the owner published somewhere else\n\nthey don\u2019t prove the same thing. what each one is worth: https://walletlink.social/blog/find-twitter-account-from-wallet?ref=x-three-ways",
+        "link": "https://walletlink.social/blog/find-twitter-account-from-wallet?ref=x-three-ways"
+      },
+      "fc": {
+        "text": "there are three ways to get from a wallet to an X account\n\nan ENS record, a Farcaster verification, or a link the owner published somewhere else\n\nthey don\u2019t prove the same thing\nhttps://walletlink.social/blog/find-twitter-account-from-wallet?ref=fc-three-ways",
+        "link": "https://walletlink.social/blog/find-twitter-account-from-wallet?ref=fc-three-ways"
+      }
+    },
+    {
+      "day": 54,
+      "date": "2027-01-08",
+      "slug": "start-with-reach",
+      "x": {
+        "text": "you can\u2019t write to every holder this week, so start with the ones people listen to\n\nX and Farcaster follower counts sit beside each match, and the list sorts by them\n\nwith every pack: https://walletlink.social/?ref=x-start-with-reach",
+        "link": "https://walletlink.social/?ref=x-start-with-reach"
+      },
+      "fc": {
+        "text": "you can\u2019t write to every holder this week, so start with the ones people listen to\n\nX and Farcaster follower counts sit beside each match, and the list sorts by them\n\nwith every pack\nhttps://walletlink.social/?ref=fc-start-with-reach",
+        "link": "https://walletlink.social/?ref=fc-start-with-reach"
+      }
+    },
+    {
+      "day": 55,
+      "date": "2027-01-11",
+      "slug": "behavior-or-person",
+      "x": {
+        "text": "one question is what a wallet does: what it holds, what it traded, who funded it\n\nthe other is who published it, and whether you can still reach them\n\nNansen answers the first, we answer the second: https://walletlink.social/vs/nansen?ref=x-behavior-or-person",
+        "link": "https://walletlink.social/vs/nansen?ref=x-behavior-or-person"
+      },
+      "fc": {
+        "text": "one question is what a wallet does: what it holds, what it traded, who funded it\n\nthe other is who published it, and whether you can still reach them\n\nNansen answers the first, we answer the second\nhttps://walletlink.social/vs/nansen?ref=fc-behavior-or-person",
+        "link": "https://walletlink.social/vs/nansen?ref=fc-behavior-or-person"
+      }
+    },
+    {
+      "day": 56,
+      "date": "2027-01-13",
+      "slug": "signed-not-said",
+      "x": {
+        "text": "anyone can write any X handle into their ENS record, and nothing checks it\n\na Farcaster verification is signed with the wallet\u2019s own key\n\none is a statement, the other is proof. why that matters for a holder list: https://walletlink.social/blog/farcaster-verified-addresses?ref=x-signed-not-said",
+        "link": "https://walletlink.social/blog/farcaster-verified-addresses?ref=x-signed-not-said"
+      },
+      "fc": {
+        "text": "anyone can write any X handle into their ENS record, and nothing checks it\n\na Farcaster verification is signed with the wallet\u2019s own key\n\none is a statement, the other is proof\nhttps://walletlink.social/blog/farcaster-verified-addresses?ref=fc-signed-not-said",
+        "link": "https://walletlink.social/blog/farcaster-verified-addresses?ref=fc-signed-not-said"
+      }
+    },
+    {
+      "day": 57,
+      "date": "2027-01-15",
+      "slug": "side-event",
+      "x": {
+        "text": "running a side event? the guest list is already onchain\n\nresolve your holders, find their X and Farcaster accounts, and invite them yourself instead of hoping they see the announcement\n\nhttps://walletlink.social/?ref=x-side-event",
+        "link": "https://walletlink.social/?ref=x-side-event"
+      },
+      "fc": {
+        "text": "running a side event? the guest list is already onchain\n\nresolve your holders, find their X and Farcaster accounts, and invite them yourself instead of hoping they see the announcement\n\nhttps://walletlink.social/?ref=fc-side-event",
+        "link": "https://walletlink.social/?ref=fc-side-event"
+      }
+    },
+    {
+      "day": 58,
+      "date": "2027-01-18",
+      "slug": "fast-or-deep",
+      "x": {
+        "text": "two ways to run a list\n\nfast reads our index and answers in seconds, good for sizing one up\ndeep asks every live source too, which is the one to run before a campaign\n\nwhich to pick: https://docs.walletlink.social/concepts/scan-depth?ref=x-fast-or-deep",
+        "link": "https://docs.walletlink.social/concepts/scan-depth?ref=x-fast-or-deep"
+      },
+      "fc": {
+        "text": "two ways to run a list\n\nfast reads our index and answers in seconds, good for sizing one up\ndeep asks every live source too, which is the one to run before a campaign\n\nhttps://docs.walletlink.social/concepts/scan-depth?ref=fc-fast-or-deep",
+        "link": "https://docs.walletlink.social/concepts/scan-depth?ref=fc-fast-or-deep"
+      }
+    },
+    {
+      "day": 59,
+      "date": "2027-01-20",
+      "slug": "behind-the-wallet",
+      "x": {
+        "text": "transaction filters flag wallets that move together\n\nthat catches farms. it also catches a family funded from one exchange account\n\nso ask a second question: is there an account behind this wallet? https://walletlink.social/blog/sybil-resistance-identity?ref=x-behind-the-wallet",
+        "link": "https://walletlink.social/blog/sybil-resistance-identity?ref=x-behind-the-wallet"
+      },
+      "fc": {
+        "text": "transaction filters flag wallets that move together\n\nthat catches farms. it also catches a family funded from one exchange account\n\nso ask a second question: is there an account behind this wallet?\nhttps://walletlink.social/blog/sybil-resistance-identity?ref=fc-behind-the-wallet",
+        "link": "https://walletlink.social/blog/sybil-resistance-identity?ref=fc-behind-the-wallet"
+      }
+    },
+    {
+      "day": 60,
+      "date": "2027-01-22",
+      "slug": "no-account-first",
+      "x": {
+        "text": "you can run a list here before you make an account\n\nthe first matches are open. anything past them stays on the list as a locked row, so you can see what\u2019s there before you pay for it\n\nhttps://walletlink.social/?ref=x-no-account-first",
+        "link": "https://walletlink.social/?ref=x-no-account-first"
+      },
+      "fc": {
+        "text": "you can run a list here before you make an account\n\nthe first matches are open. anything past them stays on the list as a locked row, so you see what\u2019s there before you pay\n\nhttps://walletlink.social/?ref=fc-no-account-first",
+        "link": "https://walletlink.social/?ref=fc-no-account-first"
+      }
+    },
+    {
+      "day": 61,
+      "date": "2027-01-25",
+      "slug": "two-communities",
+      "x": {
+        "text": "planning a collab with another collection?\n\nresolve both holder lists, put the two exports side by side, and you can see which people are already in both communities\n\nask them to introduce you: https://walletlink.social/?ref=x-two-communities",
+        "link": "https://walletlink.social/?ref=x-two-communities"
+      },
+      "fc": {
+        "text": "planning a collab with another collection?\n\nresolve both holder lists, put the two exports side by side, and see which people are already in both communities\n\nask them to introduce you\nhttps://walletlink.social/?ref=fc-two-communities",
+        "link": "https://walletlink.social/?ref=fc-two-communities"
+      }
+    },
+    {
+      "day": 62,
+      "date": "2027-01-27",
+      "slug": "scale-pack",
+      "x": {
+        "text": "several lists, or one large one: the Scale pack is 6,000 matches for $299\n\nyou pay for the wallets we find, not the wallets you upload, and credits last 12 months\n\nhttps://walletlink.social/pricing?ref=x-scale-pack",
+        "link": "https://walletlink.social/pricing?ref=x-scale-pack"
+      },
+      "fc": {
+        "text": "several lists, or one large one: the Scale pack is 6,000 matches for $299\n\nyou pay for the wallets we find, not the wallets you upload, and credits last 12 months\n\nhttps://walletlink.social/pricing?ref=fc-scale-pack",
+        "link": "https://walletlink.social/pricing?ref=fc-scale-pack"
+      }
+    },
+    {
+      "day": 63,
+      "date": "2027-01-29",
+      "slug": "analytics-or-lookup",
+      "x": {
+        "text": "if you need to know what users do inside your app, buy product analytics\n\nif you have a wallet list and need the people behind it, you need a lookup, paid once\n\nus and Formo, side by side: https://walletlink.social/vs/formo?ref=x-analytics-or-lookup",
+        "link": "https://walletlink.social/vs/formo?ref=x-analytics-or-lookup"
+      },
+      "fc": {
+        "text": "if you need to know what users do inside your app, buy product analytics\n\nif you have a wallet list and need the people behind it, you need a lookup, paid once\n\nhttps://walletlink.social/vs/formo?ref=fc-analytics-or-lookup",
+        "link": "https://walletlink.social/vs/formo?ref=fc-analytics-or-lookup"
+      }
+    },
+    {
+      "day": 64,
+      "date": "2027-02-01",
+      "slug": "rate-with-a-sample",
+      "x": {
+        "text": "ask any wallet lookup tool for three things: its match rate, the lists it was measured on, and the date\n\nours, with the worst collections left in: https://docs.walletlink.social/concepts/coverage?ref=x-rate-with-a-sample",
+        "link": "https://docs.walletlink.social/concepts/coverage?ref=x-rate-with-a-sample"
+      },
+      "fc": {
+        "text": "ask any wallet lookup tool for three things: its match rate, the lists it was measured on, and the date\n\nours, with the worst collections left in\nhttps://docs.walletlink.social/concepts/coverage?ref=fc-rate-with-a-sample",
+        "link": "https://docs.walletlink.social/concepts/coverage?ref=fc-rate-with-a-sample"
+      }
+    },
+    {
+      "day": 65,
+      "date": "2027-02-03",
+      "slug": "ask-your-list",
+      "x": {
+        "text": "paste a list of holders into Claude and ask which ones have a Farcaster account\n\nit runs the lookup, spends the credits you already have, and answers in the same chat\n\nconnect it once: https://walletlink.social/mcp?ref=x-ask-your-list",
+        "link": "https://walletlink.social/mcp?ref=x-ask-your-list"
+      },
+      "fc": {
+        "text": "paste a list of holders into Claude and ask which ones have a Farcaster account\n\nit runs the lookup, spends the credits you already have, and answers in the same chat\n\nconnect it once\nhttps://walletlink.social/mcp?ref=fc-ask-your-list",
+        "link": "https://walletlink.social/mcp?ref=fc-ask-your-list"
+      }
+    },
+    {
+      "day": 66,
+      "date": "2027-02-05",
+      "slug": "new-holders-weekly",
+      "x": {
+        "text": "your holders this week aren\u2019t your holders from last month\n\nadd the new addresses to the lookup you already saved. they merge in, and a wallet with no X or Farcaster account costs nothing\n\nwith every pack: https://walletlink.social/?ref=x-new-holders-weekly",
+        "link": "https://walletlink.social/?ref=x-new-holders-weekly"
+      },
+      "fc": {
+        "text": "your holders this week aren\u2019t your holders from last month\n\nadd the new addresses to the lookup you already saved. they merge in, and a wallet with no X or Farcaster account costs nothing\n\nwith every pack\nhttps://walletlink.social/?ref=fc-new-holders-weekly",
+        "link": "https://walletlink.social/?ref=fc-new-holders-weekly"
+      }
     }
   ]
 }
