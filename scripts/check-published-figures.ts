@@ -694,9 +694,9 @@ export const CLAIMS: Claim[] = [
 /**
  * Figures no query can settle.
  *
- * The match rates are not properties of the database. 23.7% any-identity, and
- * the ~13% reachable figure beside it, came from a random sample of 600 holders
- * drawn from 26,619 across 18 collections on two chains. There is no SELECT that
+ * The match rates are not properties of the database. 21.6% any-identity, and
+ * the ~14% reachable figure beside it, came from a random sample of 2,000
+ * holders drawn from 25,842 across 18 collections on two chains. There is no SELECT that
  * returns them, and inventing one would be worse than leaving them undeclared:
  * the closest query, the share of index rows carrying a handle, measures index
  * composition rather than what a customer's list will match, and a green tick
@@ -818,7 +818,7 @@ const MEASUREMENTS: Measurement[] = [
     what: 'per-chain match rates, by collection sample',
     recordedIn: 'docs-site/concepts/coverage.mdx',
     datePattern:
-      /measured 26 collections across three chains on ([0-9]{4}-[0-9]{2}-[0-9]{2})/,
+      /measured [0-9]+ collections across three chains on ([0-9]{4}-[0-9]{2}-[0-9]{2})/,
     // Same window and same reasoning as the pipeline sample above: expensive
     // enough that monthly is a chore nobody will do, and the index grows fast
     // enough that a year-old sample describes a different product.
@@ -1013,8 +1013,8 @@ const MEASUREMENTS: Measurement[] = [
 /**
  * NOT declared, and said out loud rather than quietly.
  *
- * "22%" appears in roughly ten blog posts as the conservative end of the
- * interval above. It is not registered here, because the same two digits also
+ * "22%" appears in roughly ten blog posts and sits inside the interval above.
+ * It is not registered here, because the same two digits also
  * carry unrelated facts in the same folder: a case study's governance
  * participation went from 5.2% to 22.4%, and a pattern loose enough to catch
  * the match rate catches that too, then reports it as drift. Declaring them

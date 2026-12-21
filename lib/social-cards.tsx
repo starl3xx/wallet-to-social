@@ -47,6 +47,7 @@ import {
   KNOWN_AGENTS,
   CHAIN_MATCH_RATES,
   CHAIN_MATCH_RATES_MEASURED_ON,
+  CHAIN_MATCH_SAMPLE_COLLECTIONS,
 } from '@/lib/public-figures';
 import {
   PACKS,
@@ -215,9 +216,9 @@ export const SOCIAL_CARDS: Record<string, SocialCard> = {
     emphasisWord: 'apart',
     // The OG share card publishes this same rounded pair, and the figures
     // registry guards it; there is no constant for a deliberate blur.
-    stat: '~23%', // literal-ok
+    stat: '~22%', // literal-ok
     statLabel: 'carry any identity',
-    stat2: '~13%', // literal-ok
+    stat2: '~14%', // literal-ok
     stat2Label: 'have an X or Farcaster account',
     sub: 'plan a campaign against the second, never the first',
     cta: 'see the method · walletlink.social',
@@ -249,13 +250,13 @@ export const SOCIAL_CARDS: Record<string, SocialCard> = {
   'chain-gap': {
     variant: 'split',
     kicker: `reachable holders by chain, measured ${CHAIN_MATCH_RATES_MEASURED_ON}`,
-    headline: 'the chain decides the rate',
+    headline: 'the chain moves the rate',
     emphasisWord: 'chain',
     stat: `${CHAIN_MATCH_RATES.base.either_pct}%`,
     statLabel: 'Base collections',
     stat2: `${CHAIN_MATCH_RATES.ethereum.either_pct}%`,
     stat2Label: 'Ethereum collections',
-    sub: 'reachable on X or Farcaster, across 26 collections',
+    sub: `reachable on X or Farcaster, across ${CHAIN_MATCH_SAMPLE_COLLECTIONS} collections`,
     cta: 'read a report free · walletlink.social/holders',
     statTone: 'attested',
   },

@@ -1,6 +1,6 @@
 ---
 title: 'The 22% identity rate: how we got far past single digits'
-meta_description: 'Technical deep dive into how combining onchain records, protocol verifications, identity indexes and a social graph achieves a 16-46% wallet-to-social match rate, measured by chain.'
+meta_description: 'Technical deep dive into how combining onchain records, protocol verifications, identity indexes and a social graph achieves a 11-38% wallet-to-social match rate, measured by chain.'
 published: true
 publish_date: '2026-03-26'
 # The day the update note below was written, from git log for this file.
@@ -13,37 +13,37 @@ updated_date: '2026-10-13'
 
 > **Update, August 2026:** Farcaster matching is now backed by our own index of the complete Farcaster protocol (every FID’s verified and custody addresses, 4.7M wallets, refreshed daily), so Farcaster matches are deterministic rather than best-effort API lookups. The pipeline and per-source contribution figures below describe the original architecture and predate the full index; treat them as historical context.
 >
-> **The 22% figure was re-measured on 2026-08-13 and holds.** See the verification below.
+> **The 22% figure was re-measured on 2026-12-21 and holds.** See the verification below.
 >
 > **Update, October 2026:** this post first called 22% a match rate. On walletlink.social a match now means one thing: a wallet resolved to an X or Farcaster account, the unit a pack is billed in. 22% is the wider figure, the share of a list that resolves to any identity (ENS, Lens and GitHub included). The share you can message is the X-or-Farcaster row in the table below, and it depends heavily on the chain. The [coverage page](https://docs.walletlink.social/concepts/coverage) has the measured rate for each chain.
 
-## Verification: re-measured 2026-08-13
+## Verification: re-measured 2026-12-21
 
-The original 22% predates the full Farcaster index, so it was re-measured from scratch. Both benchmarks are reproducible from this repo.
+The original 22% predates the full Farcaster index, so it was re-measured from scratch in August 2026 and again in December. Both benchmarks are reproducible from this repo.
 
-**Full pipeline** (`scripts/benchmark-pipeline-sample.ts`): a seeded random sample of 600 holders drawn from 26,619 unique holders across 18 NFT collections on two chains (9 Ethereum, 9 Robinhood Chain), run through the live pipeline:
+**Full pipeline** (`scripts/benchmark-pipeline-sample.ts`): a seeded random sample of 2,000 holders drawn from 25,842 unique holders across 18 NFT collections on two chains (9 Ethereum, 9 Robinhood Chain), run through the live pipeline:
 
 | Metric                                             | Result    | 95% CI        |
 | -------------------------------------------------- | --------- | ------------- |
-| **Any identity** (X, Farcaster, ENS, Lens, GitHub) | **23.7%** | 20.3% – 27.1% |
-| X or Farcaster                                     | 12.8%     | 10.1% – 15.5% |
-| Farcaster                                          | 11.3%     | 8.8% – 13.8%  |
-| Twitter/X                                          | 9.3%      | 7.0% – 11.6%  |
+| **Any identity** (X, Farcaster, ENS, Lens, GitHub) | **21.6%** | 19.7% – 23.4% |
+| X or Farcaster                                     | 14.5%     | 13.0% – 16.1% |
+| Farcaster                                          | 10.3%     | 8.9% – 11.6%  |
+| Twitter/X                                          | 11.5%     | 10.1% – 12.8% |
 
-22% sits inside the confidence interval and is the conservative end of it.
+22% sits inside the confidence interval. The August run gave 23.7% on 600 wallets, with an interval of 20.3% to 27.1%, so the two agree.
 
-**Read the two rows carefully, because they answer different questions.** “Any identity” is the 22-24% headline: we return _something_ (a handle, an ENS name, a Lens profile) for roughly one wallet in four. “X or Farcaster” is the subset you can actually send a message to, and that is ~13%. An ENS name is an identity, not a contact channel. Campaign planning should use the second number; the first is a resolution rate, not a reach estimate.
+**Read the two rows carefully, because they answer different questions.** “Any identity” is the 22% headline: we return _something_ (a handle, an ENS name, a Lens profile) for roughly one wallet in five. “X or Farcaster” is the subset you can actually send a message to, and that is ~14%. An ENS name is an identity, not a contact channel. Campaign planning should use the second number; the first is a resolution rate, not a reach estimate.
 
 **Index-only** (`scripts/benchmark-match-rate.ts`): the same collections resolved against our own database with **zero external API calls**:
 
 | Chain                           | Holders | Farcaster | X-or-Farcaster | Any identity |
 | ------------------------------- | ------- | --------- | -------------- | ------------ |
-| Ethereum (9 collections)        | 15,314  | 13.4%     | 14.5%          | 15.2%        |
-| Robinhood Chain (9 collections) | 17,304  | 11.3%     | 12.0%          | 12.6%        |
+| Ethereum (9 collections)        | 15,044  | 12.2%     | 17.9%          | 24.0%        |
+| Robinhood Chain (9 collections) | 15,530  | 10.4%     | 14.2%          | 19.7%        |
 
-The index-only Farcaster rate (11-13%) now equals what the live pipeline returns (11.3%). Every Farcaster match the product makes is already served from our own data; the external Farcaster call has become a redundancy check rather than the source of truth.
+The index-only Farcaster rate (10-12%) now equals what the full pipeline returns (10.3%). Every Farcaster match the product makes is already served from our own data; the external Farcaster call has become a redundancy check rather than the source of truth.
 
-Where the index is still thin is ENS: index-only “any identity” is 13-15% against the live pipeline’s 23.7%, and nearly all of that gap is ENS names not yet harvested onchain. That gap is the roadmap, not a limitation of the method.
+In August the index alone was thin on ENS: “any identity” was 13-15% from the index against 23.7% from the live sources. Most ENS names have since been harvested onchain, and on the December sample the index alone gives 19.2%.
 
 Tools that resolve wallets to social identities typically publish rates in the low single digits. That means if you have 10,000 wallet addresses, most tools will identify social profiles for a few hundred of them at best.
 

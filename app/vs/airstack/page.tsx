@@ -13,6 +13,7 @@ import {
   X,
 } from '@phosphor-icons/react/dist/ssr';
 import {
+  CHAIN_MATCH_RATE_RANGE,
   INDEXED_WALLETS_PLUS,
   ATTESTED_X_SHARE_PCT,
 } from '@/lib/public-figures';
@@ -144,8 +145,8 @@ export default function AirstackComparison() {
             {/* The proof row closes the hero. Four figures, each appearing once,
                 and the two measured ones carry the green mark: coverage, because
                 it is the claim we can prove, and the reachable rate, because it
-                is a range, not an average (Base measures 46.2% and Ethereum
-                16.6%, and an average would hide the thing that decides a
+                is a range, not an average (Base measures more than three times
+                Ethereum, and an average would hide the thing that decides a
                 campaign). The rate used to sit in brand as "the number to act
                 on", but a rate is nothing the reader can act on, and violet is
                 the colour of an affordance. Green is the colour of a measured
@@ -160,7 +161,7 @@ export default function AirstackComparison() {
               <Figure value={INDEXED_WALLETS_PLUS} label="wallets indexed" />
               <Figure value="100%" label="Farcaster coverage" attested />
               <Figure
-                value="16-46%"
+                value={CHAIN_MATCH_RATE_RANGE}
                 label="have an X or Farcaster account"
                 attested
               />
