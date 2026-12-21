@@ -65,7 +65,7 @@ The old guidance here said "never market Twitter coverage as millions". That is 
 
 **Do not write "owner-attested only" or "we only return attested matches".** Corrected 2026-08-15: of 1,070,576 wallets with an X handle, 201 come from an identity index alone with no attested route. The absolute was 99.98% true, which is exactly the kind of claim that survives review and then becomes indefensible the moment a source is added. Write "over 99.7% are owner-attested, and every match is labeled with its evidence" instead (99.9 until 2026-09-23, when the live share fell to 99.8975%; `scripts/check-published-figures.ts` guards the published copies). That is stronger, it is checkable, and it stays true as the pipeline grows.
 
-**Match rate, verified 2026-08-13:** 23.7% any-identity, 95% CI 20.3–27.1%, measured on a random sample of 600 holders drawn from 26,619 across 18 collections on two chains (`scripts/benchmark-pipeline-sample.ts`). The 22% used throughout the site sits inside that interval and is its conservative end. Keep "any identity" (~23%, counts ENS and Lens) distinct from **"reachable on X or Farcaster" (~13%)**: the first is a resolution rate, the second is what a campaign can actually message.
+**Match rate, verified 2026-12-21:** 21.6% any-identity, 95% CI 19.7–23.4%, measured on a random sample of 2,000 holders drawn from 25,842 across 18 collections on two chains (`scripts/benchmark-pipeline-sample.ts`). The 22% used throughout the site sits inside that interval. Keep "any identity" (~22%, counts ENS and Lens) distinct from **"reachable on X or Farcaster" (~14%)**: the first is a resolution rate, the second is what a campaign can actually message.
 
 ---
 
@@ -245,7 +245,7 @@ Display RecentWins component showing:
 
 **Q: How accurate are the results?**
 
-> Our match rates run 16-46% depending on the chain your holders are on, where tools that match wallets to social accounts typically publish rates in the low single digits. We never guess: every match carries the class of evidence behind it, so you can set your own confidence threshold rather than trusting ours.
+> Our match rates run 11-38% depending on the chain your holders are on, where tools that match wallets to social accounts typically publish rates in the low single digits. We never guess: every match carries the class of evidence behind it, so you can set your own confidence threshold rather than trusting ours.
 
 **Q: Why not use Addressable?**
 

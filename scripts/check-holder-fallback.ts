@@ -5,8 +5,9 @@
  *
  * ## Why this exists
  *
- * `BLOCKSCOUT_BASE_URLS` promises that a customer whose ERC-20 import meets a
- * spent allowance gets their holders anyway, from that chain's public explorer.
+ * `BLOCKSCOUT_BASE_URLS` promises that a customer whose ERC-20 import fails on
+ * every metered index gets their holders anyway, from that chain's public
+ * explorer.
  * Every one of those URLs belongs to somebody else. They move, they retire an
  * API version, they go behind a key, and none of that arrives as a commit in
  * this repository. The promise can therefore become false with no diff, no PR
@@ -29,11 +30,13 @@
  *
  * ## On the tokens
  *
- * Each is a real ERC-20 with 60k–75k holders, taken off that explorer's own
+ * Each is a real ERC-20 with 60k to 75k holders, taken off that explorer's own
  * token list on 2026-08-17 so no address was guessed, and verified by symbol.
- * Customer-sized on purpose: USDC has 12.7M holders on Base and 4.2M on
- * Polygon and times out on both at every page size, which reads as a dead
- * explorer and is not one.
+ * Customer-sized on purpose: a token the size of USDC times out at every page
+ * size, which reads as a dead explorer and is not one.
+ *
+ * Ethereum, Base, Arbitrum and Polygon were probed here until 2026-12-21. Their
+ * explorers went behind a browser challenge and were dropped (STA-69).
  *
  * A token is only ever wrong here in a way that shows up as a failure, never as
  * a false pass: if one is delisted or renamed the check reports it and the fix
@@ -69,6 +72,9 @@ import type { SupportedChain } from '../lib/contract-holders';
  */
 delete process.env.MORALIS_API_KEY;
 delete process.env.OPENSEA_API_KEY;
+// The third index too, since 2026-12-21: it had slotted in on 2026-09-20 and
+// this list was not widened, so a local run with its key could pass on it.
+delete process.env.CHAINBASE_API_KEY;
 
 interface Probe {
   chain: SupportedChain;
@@ -77,26 +83,6 @@ interface Probe {
 }
 
 const PROBES: Probe[] = [
-  {
-    chain: 'ethereum',
-    token: '0x163f8c2467924be0ae7b5347228cabf260318753',
-    symbol: 'WLD',
-  },
-  {
-    chain: 'base',
-    token: '0x236aa50979d5f3de3bd1eeb40e81137f22ab794b',
-    symbol: 'TBTC',
-  },
-  {
-    chain: 'arbitrum',
-    token: '0x0c880f6761f1af8d9aa9c466984b80dab9a8c9e8',
-    symbol: 'PENDLE',
-  },
-  {
-    chain: 'polygon',
-    token: '0x53e0bca35ec356bd5dddfebbd1fc0fd03fabad39',
-    symbol: 'LINK',
-  },
   {
     chain: 'optimism',
     token: '0x93919784c523f39cacaa98ee0a9d96c3f32b593e',
@@ -108,8 +94,8 @@ const PROBES: Probe[] = [
  * Ask for far fewer holders than a customer would.
  *
  * The check is "can we reach this explorer and read holders from it", which one
- * page answers. Pulling 5,000 rows off five free explorers every week to learn
- * the same thing would be rude, and on Base it would take most of a minute.
+ * page answers. Pulling 5,000 rows off a free explorer every week to learn the
+ * same thing would be rude.
  */
 const PROBE_LIMIT = 200;
 
@@ -258,9 +244,9 @@ async function main() {
      * Two attempts before calling it broken.
      *
      * Not flake-hiding, which would be reporting a pass on a failure. These are
-     * free public services under load from everybody, and Base in particular
-     * answers 500 or times out on a minority of requests while working fine on
-     * the rest — measured across a dozen calls while building this. One attempt
+     * free public services under load from everybody, and one can answer 500 or
+     * time out on a minority of requests while working fine on the rest, as
+     * Base's did across a dozen calls while this was built. One attempt
      * therefore samples the service's bad minute as readily as its real state,
      * and a weekly alarm that fires on a coin flip is one nobody reads by the
      * time it is right.
@@ -294,7 +280,7 @@ async function main() {
     for (const f of failures) console.error(`  - ${f}`);
     console.error(
       '\nA failure here is a hole in the safety net, not an outage. ERC-20 import still\n' +
-        'works while the metered allowance holds; it just has nothing behind it on that\n' +
+        'works while a metered index answers; it just has nothing behind those on that\n' +
         'chain. Fix the URL in BLOCKSCOUT_BASE_URLS, or drop the chain from it so the\n' +
         'code stops promising a fallback it does not have.'
     );
@@ -302,7 +288,7 @@ async function main() {
   }
 
   console.log(
-    `Holder fallback intact on all ${claimed.length} chains that claim one.`
+    `Holder fallback intact on every chain that claims one (${claimed.length}).`
   );
 }
 
