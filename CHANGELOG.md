@@ -2,6 +2,20 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-21 (the social queue is full again, to 2027-02-05)
+
+**18 new posts, from 2026-12-28 to 2027-02-05 (STA-79).** The queue ran dry on
+2026-11-25, and `daily-cast` had failed on every cast day since then.
+
+- **Each post states one thing the product does**, for a team that opens the
+  account to see who we are. The last 18 posts brought no tagged visits, so
+  this batch is judged as presence and not as traffic (`docs/GROWTH.md`).
+- **No post quotes a match rate**, and none promotes contract import while
+  STA-80 is open.
+- **`check:social` can record a gap that already happened.** `PAST_GAPS` names
+  2026-11-26 to 2026-12-27. A post dated inside a recorded gap fails, and a new
+  skipped slot still fails.
+
 ### 2026-11-23 (two days of database sleep, measured)
 
 **The database now sleeps for part of each day (STA-77).** On 2026-11-22 and

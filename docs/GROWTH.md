@@ -511,6 +511,23 @@ Expected to move: referral sessions from `saashub.com`, plus `dir-saashub`
 once the tag is on. A handful a month would match the other free directories.
 Read the named-sources table on 2026-12-07.
 
+### 2026-12-21: the social queue again, and what the last batch brought (STA-79)
+
+The entry below set the test: more than about 3 tagged sessions from 18 posts
+would show that writing for teams beats the developer mix. **The 18 posts of
+2026-10-16 to 2026-11-25 brought none.** Older posts brought 7 tagged sessions
+in the same weeks (6 of the 7 from Farcaster links), so the
+tags were being recorded. All 7 read one page and left.
+
+By that test the channel is presence only. The owner chose on 2026-12-21 to keep
+posting, for the reason given on 2026-10-13: a prospect who gets a cold message
+looks at the account, and an account that stopped reads as a product that
+stopped.
+
+So the 18 posts from 2026-12-28 to 2027-02-05 are written for that reader. Each
+states one thing the product does and links to where it can be tried. Expected
+to move: nothing in the visits table. Don't refill it in the hope of traffic.
+
 ### 2026-10-14: the social queue, three posts a week (STA-58)
 
 The queue ran dry after 2026-10-09 and the Farcaster half cast nothing from
