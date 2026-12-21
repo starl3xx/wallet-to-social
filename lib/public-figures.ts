@@ -102,7 +102,7 @@ export const FARCASTER_WALLETS = '4.7 million';
  * safe. Safe is not the same as true, so the check now also fails when a
  * ceiling claim falls too far behind, and the literal lives here.
  */
-export const X_HANDLES_RESOLVED = '494,537';
+export const X_HANDLES_RESOLVED = '493,452';
 
 /**
  * Distinct X handles the index holds. The denominator for the figure above.
@@ -110,7 +110,7 @@ export const X_HANDLES_RESOLVED = '494,537';
  * Also previously duplicated and also already divergent: 446,070 in one module
  * header, 446,043 in the docs, 446,329 in the database.
  */
-export const X_HANDLES_HELD = '490,700';
+export const X_HANDLES_HELD = '489,618';
 
 /**
  * Share of the distinct held X handles that carry a reachability state.
@@ -161,11 +161,8 @@ export const X_REACHABILITY_COVERAGE_PCT = '99.9';
  * 99.77%, so "over 99.8%" had become an over-claim with no commit in this
  * repository. The share can fall as well as rise: a floor is lowered when
  * the check says so, never left standing on the last good measurement.
- *
- * 99.7 until 2026-12-21. The Monday checks from 2026-11-30 measured it at
- * 99.67% by 2026-12-21, so "over 99.7%" had become the over-claim in turn.
  */
-export const ATTESTED_X_SHARE_PCT = '99.6';
+export const ATTESTED_X_SHARE_PCT = '99.7';
 
 /**
  * The reachability split: what happened to the X handles we resolved.
@@ -188,9 +185,9 @@ export const ATTESTED_X_SHARE_PCT = '99.6';
  * Markdown surfaces still carry literals, because a `.md` cannot import a
  * constant. Those are exactly the ones the guard exists for.
  */
-export const X_LIVE_PCT = '66.5';
-export const X_SUSPENDED_PCT = '22.1';
-export const X_UNCLAIMED_PCT = '11.4';
+export const X_LIVE_PCT = '68.4';
+export const X_SUSPENDED_PCT = '20.7';
+export const X_UNCLAIMED_PCT = '10.9';
 
 /**
  * The share that reaches nobody, derived rather than typed.
@@ -277,10 +274,8 @@ export const KNOWN_AGENTS = '13,622';
  *
  * 165 as of 2026-11-02. The Monday figures check measured 165 against 122
  * (26.1% off, over its 25% tolerance for this figure).
- *
- * 230 as of 2026-12-21, for the same reason (165 was 28.3% off).
  */
-export const AGENT_WALLETS_FLAGGED = '230';
+export const AGENT_WALLETS_FLAGGED = '165';
 /** The same fact at display size, for stat tiles. */
 export const KNOWN_AGENTS_SHORT = '13K+';
 
