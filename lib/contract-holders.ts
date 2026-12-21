@@ -315,18 +315,37 @@ export function hasThirdHolderIndex(chain: SupportedChain): boolean {
 }
 
 /**
- * Does a spent metered allowance still have somewhere to go on this chain?
+ * Is there a public explorer behind the metered indexes on this chain?
  *
- * Exported so the import route can tell the customer something true. Reaching
- * DAILY_ALLOWANCE_SPENT means one thing on BNB Chain, which has no public
- * explorer and really is finished until the allowance resets, and something
- * else on the five chains that do: there, the fallback was tried and failed
- * too, which is far more likely to be a bad minute than a bad day. Telling the
- * second group to come back tomorrow would send them away from a feature that
- * probably works again in a moment.
+ * Optimism alone since 2026-12-21; see BLOCKSCOUT_BASE_URLS. Exported for
+ * `scripts/check-holder-fallback.ts`, which must probe every chain that
+ * claims one.
  */
 export function hasPublicHolderFallback(chain: SupportedChain): boolean {
   return chain in MORALIS_CHAIN_IDS && chain in BLOCKSCOUT_BASE_URLS;
+}
+
+/**
+ * Does a spent first allowance still have somewhere to go on this chain?
+ *
+ * Exported so the import route can tell the customer something true. When it
+ * does, reaching DAILY_ALLOWANCE_SPENT means every source behind the first was
+ * tried and failed too, which is far more likely to be a bad minute than a bad
+ * day. Telling that customer to come back tomorrow would send them away from a
+ * feature that probably works again in a moment.
+ *
+ * It asks about every rung, not the public explorer alone. The route asked
+ * only about the explorer until 2026-12-21, so dropping four explorers would
+ * have told customers on those chains to wait a day while two other indexes
+ * stood behind them, as it had been telling BNB Chain customers since the
+ * third index arrived.
+ */
+export function hasHolderFallback(chain: SupportedChain): boolean {
+  return (
+    hasSecondHolderIndex(chain) ||
+    hasThirdHolderIndex(chain) ||
+    hasPublicHolderFallback(chain)
+  );
 }
 
 const MORALIS_CHAIN_IDS: Partial<Record<SupportedChain, string>> = {
@@ -1038,59 +1057,39 @@ export async function getERC721Holders(
  * Two different jobs, decided by whether the chain also has an entry in
  * `MORALIS_CHAIN_IDS`:
  *
- * - **Robinhood Chain**: the only source there is. The metered index does not
- *   cover the chain at all, which is why token import used to be NFT-only.
- * - **Everywhere else**: a free fallback for when the metered index cannot
- *   serve. Losing the day's allowance used to take ERC-20 import down on every
+ * - **Robinhood Chain**: the first source, with the second index behind it. The
+ *   first metered index does not cover the chain at all, which is why token
+ *   import used to be NFT-only.
+ * - **Optimism**: a free fallback for when no metered index can serve. Losing the day's allowance used to take ERC-20 import down on every
  *   chain at once, and a customer who had paid for the feature watched it stop
  *   for reasons that were ours, not theirs.
  *
- * ## Measured, not assumed
+ * ## Why only two chains are left
  *
- * Every URL below was probed on 2026-08-17 against a customer-sized token on
- * that chain (60k–75k holders, taken off each explorer's own token list so no
- * address was guessed), through the two endpoints this module calls. Time for
- * one v1 page:
+ * Ethereum, Base, Arbitrum and Polygon were here from 2026-08-17 to
+ * 2026-12-21. Their `*.blockscout.com` hosts now answer every automated request
+ * with 403 and a browser challenge (`cf-mitigated: challenge`), from CI and
+ * from a desktop alike, so the entries promised a rescue that could not
+ * arrive. The weekly check has failed since 2026-11-30 (STA-69).
+ * Removing them costs a customer nothing. On those chains the second and
+ * third holder indexes stand behind the first, and both answer.
  *
- * | Chain    | 200 rows | 1,000 rows | 2,000 rows | token meta |
- * |----------|----------|------------|------------|------------|
- * | Ethereum | 0.83s    | 0.78s      | 1.4s       | 0.14s      |
- * | Optimism | 0.75s    | 0.56s      | 1.4s       | 0.13s      |
- * | Arbitrum | 1.1s     | 0.92s      | 1.5s       | 0.14s      |
- * | Polygon  | 7.2s     | 6.7s       | 7.7s       | 0.34s      |
- * | Base     | 11.2s    | 15.3s      | 25.6s      | 0.31s      |
+ * Do not add one back because it loads in a browser: a browser passes the
+ * challenge. Test it with `scripts/check-holder-fallback.ts`.
  *
- * **Base has a latency floor near 11s that barely moves with page size.** That
- * is what `PAGE_SIZES` in `fetchHoldersV1` is up against: shrinking the page
- * after a timeout is the right move on a size-limited explorer and pure waste
- * on a latency-limited one, where the retry pays the floor again for fewer
- * rows. Base therefore yields a first page and usually not much more, correctly
- * marked truncated. A thousand real holders beats an error.
+ * **Robinhood Chain's host started to answer the same challenge**, seen on
+ * 2026-12-21. It stays because this is that chain's only bulk source and the
+ * refusal is quick: `getERC20Holders` moves to the second index in under a
+ * second, checked that day on two tokens.
  *
- * **Base is also the one that fails outright sometimes.** Across a dozen calls
- * while this was written it returned holders four times, answered 500 twice,
- * and throttled once. It is kept anyway, because the comparison for a fallback
- * is not "reliable or not" but "this or nothing", and nothing is what Base
- * ERC-20 import had on a spent allowance. What its flakiness does change is the
- * check: `scripts/check-holder-fallback.ts` retries once before calling a chain
- * broken, or a weekly alarm fires on Base's bad minute rather than on real rot.
- *
- * Do not re-measure with USDC. It has 12.7M holders on Base and 4.2M on
- * Polygon, and it times out on both at every page size, which reads as a dead
- * explorer and is not one. That reading nearly removed both chains from this
- * table.
+ * Do not measure an explorer with a very large token. USDC times out at every
+ * page size, which reads as a dead explorer and is not one.
  *
  * BNB Chain has no public Blockscout instance: `bsc.blockscout.com` and
- * `bnb.blockscout.com` both answer 404 from the default backend. It is the one
- * metered chain with no fallback, so it is the only one where a spent allowance
- * still stops ERC-20 import.
+ * `bnb.blockscout.com` both answer 404 from the default backend.
  */
 const BLOCKSCOUT_BASE_URLS: Partial<Record<SupportedChain, string>> = {
   robinhood: 'https://robinhoodchain.blockscout.com',
-  ethereum: 'https://eth.blockscout.com',
-  base: 'https://base.blockscout.com',
-  arbitrum: 'https://arbitrum.blockscout.com',
-  polygon: 'https://polygon.blockscout.com',
   // Not optimism.blockscout.com, which 301s here. Following the redirect works
   // but pays an extra round trip on every request of every page.
   optimism: 'https://explorer.optimism.io',

@@ -16223,6 +16223,95 @@ async function main() {
     }
   }
 
+  // --------------------------- Basenames: a name that changed hands
+  /**
+   * The provider is faked at `fetch`, so the paging and the comparison are the
+   * real ones. It refuses any range over 10,000 blocks with HTTP 400, which is
+   * what Alchemy does from 2027-02-01. The version this replaced asked for the
+   * whole chain, was refused, warned, and passed every name (STA-79).
+   */
+  {
+    const { dropStaleRegistrations } = await import('@/lib/basenames');
+    type Candidate = Parameters<typeof dropStaleRegistrations>[0][number];
+    const realFetch = globalThis.fetch;
+    const realSetTimeout = globalThis.setTimeout;
+    const candidate = (labelhash: string, writtenAt: number): Candidate => ({
+      node: labelhash,
+      wallet: '0x' + '1'.repeat(40),
+      handle: 'someone',
+      writtenAt,
+      labelhash,
+    });
+    const head = 50_000_000;
+    const resold = candidate('0x' + 'a'.repeat(64), head - 32_000);
+    const sameOwner = candidate('0x' + 'b'.repeat(64), head - 31_000);
+    const inOneTx = candidate('0x' + 'c'.repeat(64), head - 5_000);
+    const registrations = [
+      { topics: ['', resold.labelhash], at: head - 1_500 },
+      { topics: ['', inOneTx.labelhash], at: head - 5_000 },
+    ];
+    const drops = { staleRegistration: 0 } as Parameters<
+      typeof dropStaleRegistrations
+    >[2];
+    let refusals = 0;
+    let down = false;
+    globalThis.fetch = (async (_url: unknown, init?: RequestInit) => {
+      const { params } = JSON.parse(String(init?.body));
+      const from = Number.parseInt(params[0].fromBlock, 16);
+      const to = Number.parseInt(params[0].toBlock, 16);
+      if (down || to - from > 10_000) {
+        refusals++;
+        return new Response('{}', { status: 400 });
+      }
+      return Response.json({
+        result: registrations
+          .filter((r) => r.at >= from && r.at <= to)
+          .map((r) => ({
+            topics: r.topics,
+            blockNumber: '0x' + r.at.toString(16),
+          })),
+      });
+    }) as typeof fetch;
+    // The retries are real and their waits are not. The guard runs this file
+    // once per seeded defect, so 18 seconds of backoff here put every shard
+    // past its 40-minute limit.
+    globalThis.setTimeout = ((fn: () => void) =>
+      realSetTimeout(fn, 0)) as unknown as typeof setTimeout;
+    try {
+      const kept = await dropStaleRegistrations(
+        [resold, sameOwner, inOneTx],
+        head,
+        drops
+      );
+      ok(
+        'a name registered again after its record was written is dropped, under a 10,000-block range cap',
+        !kept.includes(resold) && drops.staleRegistration === 1
+      );
+      ok(
+        'a name with no later registration, or registered in the block that wrote the record, is kept',
+        kept.includes(sameOwner) && kept.includes(inOneTx)
+      );
+      ok(
+        `a refused range is not asked for again (${refusals} refused requests, one range tried three times)`,
+        refusals <= 3
+      );
+      down = true;
+      let threw = false;
+      try {
+        await dropStaleRegistrations([resold], head, drops);
+      } catch {
+        threw = true;
+      }
+      ok(
+        'a registration check that cannot run stops the harvest, it does not pass every name',
+        threw
+      );
+    } finally {
+      globalThis.fetch = realFetch;
+      globalThis.setTimeout = realSetTimeout;
+    }
+  }
+
   // --------------------------- Basenames: junk is refused, never repaired
   /**
    * The record is free text an owner typed into a name. `cleanTwitterHandle`,
@@ -23995,6 +24084,75 @@ async function main() {
         mcpRoute
       )
     );
+
+    /**
+     * A listen request must end by itself. Every stream left open runs to the
+     * function limit, bills for all of it and is logged as a timeout. Sent
+     * through the route, because what decides it is a default inside the SDK:
+     * an upgrade or a new capability that advertises change notifications
+     * again would bring the open stream back.
+     */
+    {
+      const { NextRequest } = await import('next/server');
+      const { POST } = await import('@/app/api/mcp/route');
+      const listen = await POST(
+        new NextRequest('https://walletlink.social/api/mcp', {
+          method: 'POST',
+          headers: {
+            accept: 'application/json, text/event-stream',
+            'content-type': 'application/json',
+            'mcp-protocol-version': '2026-07-28',
+            'mcp-method': 'subscriptions/listen',
+          },
+          body: JSON.stringify({
+            jsonrpc: '2.0',
+            id: 1,
+            method: 'subscriptions/listen',
+            params: {
+              notifications: {
+                toolsListChanged: true,
+                promptsListChanged: true,
+                resourcesListChanged: true,
+              },
+              _meta: {
+                'io.modelcontextprotocol/protocolVersion': '2026-07-28',
+                'io.modelcontextprotocol/clientInfo': {
+                  name: 'check-invariants',
+                  version: '1',
+                },
+                'io.modelcontextprotocol/clientCapabilities': {},
+              },
+            },
+          }),
+        })
+      );
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const reader = listen.body!.getReader();
+      const readAll = (async () => {
+        const decoder = new TextDecoder();
+        let text = '';
+        for (;;) {
+          const { done, value } = await reader.read();
+          if (done) return text;
+          text += decoder.decode(value, { stream: true });
+        }
+      })();
+      const ended = await Promise.race([
+        readAll,
+        new Promise<null>((resolve) => {
+          timer = setTimeout(() => resolve(null), 3_000);
+        }),
+      ]);
+      clearTimeout(timer);
+      if (ended === null) await reader.cancel();
+      ok(
+        'an MCP listen stream is acknowledged and then ends by itself, so it cannot run to the function limit',
+        listen.status === 200 &&
+          ended !== null &&
+          ended.includes('notifications/subscriptions/acknowledged') &&
+          ended.includes('"resultType":"complete"')
+      );
+    }
 
     // A removal takes effect at once (privacy page), so the cached hero is
     // expired immediately, never stale-while-revalidate, by every removal.

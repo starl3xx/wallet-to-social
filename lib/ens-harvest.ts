@@ -26,6 +26,7 @@
 import { ethers } from 'ethers';
 import { getDb, socialGraph } from '@/db';
 import { sql } from 'drizzle-orm';
+import { LogWindow } from './log-window';
 import { cleanTwitterHandle } from './twitter-cleaner';
 import { recordConflicts, type AttestedLink } from './attested-links';
 
@@ -116,7 +117,7 @@ interface ScanResult {
 /**
  * Scan [fromBlock, toBlock] for TextChanged events on the two keys and return
  * the distinct nodes. Window size self-tunes between 500 and 50k blocks:
- * halves on provider errors (result caps), grows on quiet ranges.
+ * halves on provider errors (result and range caps), grows on quiet ranges.
  */
 async function scanTextChangedLogs(
   provider: ethers.JsonRpcProvider,
@@ -126,11 +127,11 @@ async function scanTextChangedLogs(
 ): Promise<ScanResult> {
   const nodes = new Set<string>();
   let logCount = 0;
-  let window = 10_000;
+  const window = new LogWindow(10_000, 500, 50_000);
   let block = fromBlock;
 
   while (block <= toBlock) {
-    const upper = Math.min(block + window - 1, toBlock);
+    const upper = window.upper(block, toBlock);
     try {
       const logs = await provider.send('eth_getLogs', [
         {
@@ -150,17 +151,14 @@ async function scanTextChangedLogs(
       block = upper + 1;
       onWindow?.(upper);
       // Quiet range → widen; busy range → narrow before the provider objects
-      if ((logs as unknown[]).length < 2000)
-        window = Math.min(window * 2, 50_000);
-      else if ((logs as unknown[]).length > 5000)
-        window = Math.max(Math.floor(window / 2), 500);
+      if ((logs as unknown[]).length < 2000) window.widen();
+      else if ((logs as unknown[]).length > 5000) window.narrow();
     } catch {
-      if (window <= 500) {
+      if (!window.refused()) {
         throw new Error(
           `eth_getLogs failing at minimum window (block ${block})`
         );
       }
-      window = Math.max(Math.floor(window / 2), 500);
     }
   }
 

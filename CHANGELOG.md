@@ -19,6 +19,81 @@ and the import read only the first page and reported its count as the total.
   used to say so on any truncated list.
 - Five new assertions, and four seeded defects that each fail them.
 
+### 2026-12-21 (the social queue is full again, to 2027-02-05)
+
+**18 new posts, from 2026-12-28 to 2027-02-05 (STA-79).** The queue ran dry on
+2026-11-25, and `daily-cast` had failed on every cast day since then.
+
+- **Each post states one thing the product does**, for a team that opens the
+  account to see who we are. The last 18 posts brought no tagged visits, but
+  they went out on Farcaster only: the X half was never scheduled
+  (`docs/GROWTH.md`).
+- **No post quotes a match rate**, and none promotes contract import while
+  STA-80 is open.
+- **`check:social` can record a gap that already happened.** `PAST_GAPS` names
+  2026-11-26 to 2026-12-27. A post dated inside a recorded gap fails, and a new
+  skipped slot still fails.
+
+### 2026-12-21 (dependency updates, and no high-severity advisories left)
+
+**The dependency audit on `main` was failing again (STA-79).** This is the
+Dependabot group of 29 updates, plus a lockfile refresh that Dependabot did not
+make: some of the vulnerable packages are dependencies of dependencies, and
+`npm audit fix` moves those without a change to `package.json`.
+
+- **`npm audit` reports no critical and no high advisories.** Six moderate ones
+  remain, and each one needs a downgrade or a breaking change to clear.
+- **Next.js 16.5.3, React 19.3.1 and the MCP SDK 2.6.0** are the updates that
+  touch the running site. The build, the preflight gates and all invariants
+  pass on them.
+
+### 2026-12-21 (MCP streams end, and re-registered Base names are always checked)
+
+**`/api/mcp` hit the 300 s function limit 232 times in seven days (STA-79).**
+The SDK advertises tool-change notifications by default. A client that
+subscribes gets a stream that stays open until the client leaves, and this
+server never sends a change.
+
+- **The server now says it sends no change notifications.** The tool list is
+  fixed at build time. A `subscriptions/listen` request is acknowledged and
+  ends at once. An assertion sends one through the route and requires the
+  stream to end.
+- **The logs do not name the method**, so the listen streams are the likely
+  cause and not a proven one. The timeouts after the deploy will show it.
+
+**Alchemy caps `eth_getLogs` at 10,000 blocks from 2027-02-01.** The check that
+drops a Base name whose record belongs to its previous owner asked for the whole
+chain in one query, and skipped itself with a console warning when that failed.
+From that date it would have skipped every time.
+
+- **It reads only the blocks after the record was written.** An earlier
+  registration cannot make a record stale. A normal day is five queries for
+  each 100 names. A dry run over 1,000,000 blocks of history took 17 log
+  queries and 1.8 s.
+- **A check that cannot run now stops the harvest.** Nothing in that chunk is
+  written, the checkpoint does not move, and the cron answers 500.
+- **`lib/log-window.ts`** pages the ENS, Ethos and Basenames scans. It remembers
+  a refused range, so a scan is not refused again on every quiet page.
+
+### 2026-12-21 (two workflows that failed on every run)
+
+**Two scheduled workflows were failing and sending an email each time
+(STA-79).** Neither was an outage.
+
+- **`dependabot-copy` has no event trigger now.** GitHub blocks
+  `pull_request_target` by default in public repositories since 2026-12-02, and
+  each blocked run was a startup failure: 18 in two weeks. The daily run always
+  did the same work. A run by hand with no PR number now runs the whole sweep.
+- **Four backup block explorers are gone: Ethereum, Base, Arbitrum and Polygon
+  (STA-69).** They now answer automated requests with a browser challenge. Token
+  imports on those chains keep two other indexes behind the first one.
+- **The message for a failed token import asks about every source.** It asked
+  only about the public explorer, so it told BNB Chain customers to come back
+  tomorrow when a third index stood behind the first. It now says to try again
+  in a few minutes on every chain with another source.
+- **`check-holder-fallback` also removes the third index's key,** so a local run
+  can no longer pass on that index instead of the explorer.
+
 ### 2026-12-21 (every published figure measured again)
 
 **The Monday figures check had been red since 2026-11-30 (STA-79).** 15 lines

@@ -44,6 +44,7 @@ import {
   type AttestedLink,
   type LinkSource,
 } from './attested-links';
+import { LogWindow } from './log-window';
 import { resolveByIds } from './x-accounts';
 
 const SOURCE: LinkSource = {
@@ -194,11 +195,11 @@ async function scanEvents(
   // id ends the run unconfirmed or its handle unresolved.
   const discovered = new Map<string, number>();
   let events = 0;
-  let window = 100_000;
+  const window = new LogWindow(100_000, 1_000, 400_000);
   let block = fromBlock;
 
   while (block <= toBlock) {
-    const upper = Math.min(block + window - 1, toBlock);
+    const upper = window.upper(block, toBlock);
     let logs: Array<{ topics: string[]; data: string; blockNumber: string }>;
     try {
       logs = await provider.send('eth_getLogs', [
@@ -210,11 +211,10 @@ async function scanEvents(
         },
       ]);
     } catch {
-      if (window <= 1_000)
+      if (!window.refused())
         throw new Error(
           `eth_getLogs failing at minimum window (block ${block})`
         );
-      window = Math.max(Math.floor(window / 2), 1_000);
       continue;
     }
 
@@ -237,9 +237,8 @@ async function scanEvents(
     }
 
     block = upper + 1;
-    if (logs.length < 2_000) window = Math.min(window * 2, 400_000);
-    else if (logs.length > 6_000)
-      window = Math.max(Math.floor(window / 2), 1_000);
+    if (logs.length < 2_000) window.widen();
+    else if (logs.length > 6_000) window.narrow();
   }
 
   return { discovered, events };
