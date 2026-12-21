@@ -131,6 +131,26 @@ for (const slug of Object.keys(SOCIAL_CARDS)) {
  */
 const DAILY_RUNWAY_LAST = '2026-10-09';
 
+/**
+ * Stretches where nothing went out, recorded after the fact.
+ *
+ * The no-gap rule below is for the future: it stops a refill that skips a slot
+ * nobody chose. It can't un-skip a slot that has passed, and without this list
+ * the only way to refill a queue that ran dry would be to backdate posts that
+ * were never sent. An entry must be a real gap, so a post dated inside one
+ * fails, and so does one that nothing follows.
+ */
+const PAST_GAPS: Array<{ from: string; to: string; why: string }> = [
+  {
+    from: '2026-11-26',
+    to: '2026-12-27',
+    why: 'the queue ran dry after post 48 and was refilled on 2026-12-21',
+  },
+];
+
+const inPastGap = (date: string) =>
+  PAST_GAPS.some((g) => g.from <= date && date <= g.to);
+
 const WEEKDAY_NAMES = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 /**
@@ -189,13 +209,29 @@ if (castDays && datesInOrder) {
       );
     }
   }
+  for (const d of cadence) {
+    if (inPastGap(d.date)) {
+      fail(
+        `day ${d.day} is dated ${d.date}, inside a stretch PAST_GAPS says nothing went out`
+      );
+    }
+  }
+  for (const g of PAST_GAPS) {
+    if (!cadence.some((d) => d.date > g.to)) {
+      fail(`PAST_GAPS ${g.from} to ${g.to} has no post after it`);
+    }
+  }
   if (cadence.length > 0) {
     const dated = new Set(cadence.map((d) => d.date));
     const first = utcDayNumber(cadence[0].date);
     const last = utcDayNumber(cadence[cadence.length - 1].date);
     for (let n = first; n <= last; n++) {
       const date = new Date(n * 86_400_000).toISOString().slice(0, 10);
-      if (castDays.has(utcWeekday(date)) && !dated.has(date)) {
+      if (
+        castDays.has(utcWeekday(date)) &&
+        !dated.has(date) &&
+        !inPastGap(date)
+      ) {
         fail(
           `${date} (${WEEKDAY_NAMES[utcWeekday(date)]}) is a cast day inside the queue with no post: a gap reads as an account that stopped`
         );
