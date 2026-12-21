@@ -130,6 +130,7 @@ import {
   type AttestedLink,
   type LinkSource,
 } from './attested-links';
+import { CAPPED_RANGE, LogWindow } from './log-window';
 import { loadSuppressionList, isKindSuppressed } from './suppression';
 
 const SOURCE: LinkSource = {
@@ -340,9 +341,13 @@ function rpcUrl(): string {
     : 'https://mainnet.base.org';
 }
 
-/** True when the RPC allows a log query wider than 10,000 blocks. */
-function hasWideLogRange(): boolean {
-  return !!process.env.ALCHEMY_KEY;
+/**
+ * The widest log range worth asking for. The public endpoint caps every range
+ * at 10,000 blocks. Alchemy allows any range today and caps it at the same
+ * 10,000 from 2027-02-01, which the scan learns from the first refusal.
+ */
+function maxLogWindow(): number {
+  return process.env.ALCHEMY_KEY ? 8_000_000 : CAPPED_RANGE;
 }
 
 /**
@@ -708,6 +713,9 @@ interface ScanResult {
  *   any range at all capped at 10,000 logs. The second mode is what makes a
  *   backfill cheap.
  *
+ * From 2027-02-01 Alchemy caps every range at 10,000 blocks, so the second
+ * mode ends. A normal day is about 43,200 blocks, which is five queries.
+ *
  * A range Alchemy refuses is halved and retried, which is why the ceiling can
  * be set optimistically: the busiest month wrote 16,971 records and simply
  * costs an extra halving when the window lands on it.
@@ -729,13 +737,11 @@ async function scanTextChangedLogs(
   const latestWrite = new Map<string, number>();
   let logCount = 0;
 
-  const maxWindow = hasWideLogRange() ? 8_000_000 : 10_000;
-  const minWindow = 500;
-  let window = Math.min(10_000, maxWindow);
+  const window = new LogWindow(10_000, 500, maxLogWindow());
   let block = fromBlock;
 
   while (block <= toBlock) {
-    const upper = Math.min(block + window - 1, toBlock);
+    const upper = window.upper(block, toBlock);
     let logs: Array<{ topics: string[]; blockNumber: string }>;
     try {
       logs = (await rpc('eth_getLogs', [
@@ -747,12 +753,11 @@ async function scanTextChangedLogs(
         },
       ])) as Array<{ topics: string[]; blockNumber: string }>;
     } catch (error) {
-      if (window <= minWindow) {
+      if (!window.refused()) {
         throw new Error(
           `Basenames: eth_getLogs failing at the minimum window at block ${block}: ${String(error)}`
         );
       }
-      window = Math.max(Math.floor(window / 2), minWindow);
       continue;
     }
 
@@ -766,9 +771,8 @@ async function scanTextChangedLogs(
     logCount += logs.length;
     block = upper + 1;
 
-    if (logs.length < 4000) window = Math.min(window * 2, maxWindow);
-    else if (logs.length > 8000)
-      window = Math.max(Math.floor(window / 2), minWindow);
+    if (logs.length < 4000) window.widen();
+    else if (logs.length > 8000) window.narrow();
   }
 
   return { latestWrite, logCount };
@@ -833,7 +837,7 @@ const emptyDrops = (): BasenameDrops => ({
   suppressed: 0,
 });
 
-interface Candidate {
+export interface Candidate {
   node: string;
   wallet: string;
   handle: string;
@@ -1049,18 +1053,19 @@ async function resolveCandidates(
  * Drop any candidate whose record was written before the name's current
  * registration, because that record belongs to whoever owned the name last.
  *
- * One `eth_getLogs` per 100 labelhashes, over the whole chain, filtered on the
- * two registrar events that establish ownership. Measured: 100 labelhashes
- * return about 120 logs, comfortably inside Alchemy's 10,000-log cap, so this
- * costs one call per 100 names and never pages.
+ * Only a registration AFTER the write can make a record stale, so the search
+ * runs from the oldest write among the candidates to the head, never the whole
+ * chain. The daily run reads writes a day old, so that is about 43,200 blocks:
+ * five queries of 10,000 blocks for each 100 names.
  *
- * It needs a provider that allows a whole-chain range, which the public
- * endpoint does not (it caps every log query at 10,000 blocks). When it cannot
- * run, NOTHING is dropped and the caller is told, rather than the guard
- * quietly reporting a clean pass: the mandatory expiry filter has already run,
- * this one closes a narrower case (measured at 4 of 222 live names, with zero
- * observed misattribution among them), and a silent skip is the failure mode
- * this codebase keeps finding in its own guards.
+ * It asked for the whole chain in one query until 2026-12-21, and skipped
+ * itself with a console warning when that failed. Alchemy caps a range at
+ * 10,000 blocks from 2027-02-01, so from that day it would have skipped itself
+ * on every run, and a name that changed hands would have carried its previous
+ * owner's X handle (STA-79).
+ *
+ * **A failure now throws.** The chunk is not written and its checkpoint does not
+ * move, so the next run reads the same blocks again, and the cron answers 500.
  *
  * What it does NOT cover, stated rather than implied: a name whose record was
  * harvested in an earlier run and which lapsed and changed hands afterwards
@@ -1069,68 +1074,58 @@ async function resolveCandidates(
  * property the ENS harvest has, and closing it means a periodic re-read of
  * every node rather than a filter here.
  */
-async function dropStaleRegistrations(
+export async function dropStaleRegistrations(
   candidates: Candidate[],
   headBlock: number,
   drops: BasenameDrops
-): Promise<{ kept: Candidate[]; skipped: boolean }> {
-  if (candidates.length === 0) return { kept: candidates, skipped: false };
-  if (!hasWideLogRange()) {
-    console.warn(
-      'Basenames: no wide-range RPC configured, so the registration-recency ' +
-        'guard did not run. Nothing was dropped on its account.'
-    );
-    return { kept: candidates, skipped: true };
-  }
-
+): Promise<Candidate[]> {
   const latestRegistration = new Map<string, number>();
   for (let i = 0; i < candidates.length; i += REGISTRATION_LABELS_PER_CALL) {
     const chunk = candidates.slice(i, i + REGISTRATION_LABELS_PER_CALL);
-    let logs: Array<{ topics: string[]; blockNumber: string }>;
-    try {
-      logs = (await rpc('eth_getLogs', [
-        {
-          address: BASE_REGISTRAR,
-          topics: [
-            [NAME_REGISTERED, NAME_REGISTERED_WITH_RECORD],
-            chunk.map((c) => c.labelhash),
-          ],
-          /**
-           * The whole chain, not `BASENAMES_SCAN_START_BLOCK`: that constant is
-           * the floor for TEXT writes, and a name can have been registered long
-           * before anybody wrote a record against it. A guard that started at
-           * the text floor would find no registration for the oldest names and
-           * pass them for the wrong reason.
-           */
-          fromBlock: '0x0',
-          toBlock: '0x' + headBlock.toString(16),
-        },
-      ])) as Array<{ topics: string[]; blockNumber: string }>;
-    } catch (error) {
-      console.warn(
-        `Basenames: registration-recency guard failed and was skipped: ${String(error)}`
-      );
-      return { kept: candidates, skipped: true };
-    }
-    for (const log of logs) {
-      const labelhash = log.topics[1];
-      const at = Number.parseInt(log.blockNumber, 16);
-      if (!labelhash || !Number.isFinite(at)) continue;
-      const seen = latestRegistration.get(labelhash);
-      if (seen === undefined || at > seen)
-        latestRegistration.set(labelhash, at);
+    const window = new LogWindow(CAPPED_RANGE, 500, maxLogWindow());
+    let block = Math.min(...chunk.map((c) => c.writtenAt));
+    while (block <= headBlock) {
+      const upper = window.upper(block, headBlock);
+      let logs: Array<{ topics: string[]; blockNumber: string }>;
+      try {
+        logs = (await rpc('eth_getLogs', [
+          {
+            address: BASE_REGISTRAR,
+            topics: [
+              [NAME_REGISTERED, NAME_REGISTERED_WITH_RECORD],
+              chunk.map((c) => c.labelhash),
+            ],
+            fromBlock: '0x' + block.toString(16),
+            toBlock: '0x' + upper.toString(16),
+          },
+        ])) as Array<{ topics: string[]; blockNumber: string }>;
+      } catch (error) {
+        if (!window.refused()) {
+          throw new Error(
+            `Basenames: the registration check failed at block ${block}, so nothing in this chunk is written: ${String(error)}`
+          );
+        }
+        continue;
+      }
+      for (const log of logs) {
+        const labelhash = log.topics[1];
+        const at = Number.parseInt(log.blockNumber, 16);
+        if (!labelhash || !Number.isFinite(at)) continue;
+        const seen = latestRegistration.get(labelhash);
+        if (seen === undefined || at > seen)
+          latestRegistration.set(labelhash, at);
+      }
+      block = upper + 1;
+      window.widen();
     }
   }
 
-  const kept = candidates.filter((c) => {
+  return candidates.filter((c) => {
     const registeredAt = latestRegistration.get(c.labelhash);
     /**
-     * A labelhash with no registration log keeps the candidate. The expiry
-     * round has already proved the name is registered and unexpired, so a
-     * missing log means the registrar established it some other way, not that
-     * nobody owns it. Dropping on an absent log would let a gap in the event
-     * history read as evidence, which is the direction this repo keeps
-     * getting wrong.
+     * No registration since the write is the ordinary case, and it keeps the
+     * candidate: the expiry round has already proved the name is registered
+     * and unexpired, so it is still the registration the record was written in.
      */
     if (registeredAt === undefined) return true;
     if (c.writtenAt < registeredAt) {
@@ -1139,8 +1134,6 @@ async function dropStaleRegistrations(
     }
     return true;
   });
-
-  return { kept, skipped: false };
 }
 
 // ============================================================================
@@ -1157,8 +1150,6 @@ export interface BasenameHarvestStats {
   /** Nodes that survived every filter. */
   candidates: number;
   dropped: BasenameDrops;
-  /** True when the registration-recency guard could not run. See its comment. */
-  registrationCheckSkipped: boolean;
   /** True when the run stopped on its block budget rather than at the head. */
   budgetReached: boolean;
   links: number;
@@ -1255,7 +1246,6 @@ export async function harvestBasenameRecords(
     nodesSeen: 0,
     candidates: 0,
     dropped: emptyDrops(),
-    registrationCheckSkipped: false,
     budgetReached: false,
     links: 0,
     contested: 0,
@@ -1282,12 +1272,7 @@ export async function harvestBasenameRecords(
       stats.dropped,
       onReject
     );
-    const { kept, skipped } = await dropStaleRegistrations(
-      resolved,
-      head,
-      stats.dropped
-    );
-    if (skipped) stats.registrationCheckSkipped = true;
+    const kept = await dropStaleRegistrations(resolved, head, stats.dropped);
     stats.candidates += kept.length;
 
     const candidateLinks: AttestedLink[] = kept.map((c) => ({

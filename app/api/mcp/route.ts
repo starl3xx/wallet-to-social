@@ -950,6 +950,19 @@ const handler = createMcpHandler(
     // A sibling of serverInfo, not a field inside it. Nested, it typechecks and
     // is then dropped at initialize, so no client ever sees it.
     instructions: INSTRUCTIONS,
+    /**
+     * No change notifications, stated because the SDK advertises them by
+     * default. The tool list is fixed at build time and nothing here ever
+     * publishes a change, so a client that subscribed was promised something
+     * that could not arrive.
+     *
+     * It was not only a wrong promise. A `subscriptions/listen` request opens a
+     * stream that stays open until the client leaves, so on Vercel each one ran
+     * to the 300 s limit and was logged as a timeout: 232 in seven days
+     * (STA-79). With nothing to subscribe to, the SDK acknowledges the request
+     * with an empty set and ends the stream at once.
+     */
+    capabilities: { tools: { listChanged: false } },
   }
 );
 

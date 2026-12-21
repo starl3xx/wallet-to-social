@@ -92,11 +92,10 @@ async function main() {
   }
   if (!process.env.ALCHEMY_KEY) {
     console.warn(
-      'ALCHEMY_KEY not set, so this falls back to the public Base RPC. Two ' +
-        'consequences, both real: the public endpoint caps every log query at ' +
-        '10,000 blocks, which turns a whole-chain backfill from about 40 ' +
-        'requests into about 5,000; and the registration-recency guard cannot ' +
-        'run at all, so it is skipped and reported rather than silently passing.'
+      'ALCHEMY_KEY not set, so this falls back to the public Base RPC. It ' +
+        'caps every log query at 10,000 blocks, which turns a whole-chain ' +
+        'backfill from about 40 requests into thousands, and the check for ' +
+        'names that changed hands into thousands more.'
     );
   }
 
@@ -155,13 +154,6 @@ async function main() {
       console.log(`  ${JSON.stringify(value)}`);
   }
 
-  if (stats.registrationCheckSkipped) {
-    console.warn(
-      '\nThe registration-recency guard did not run on at least one chunk, so ' +
-        'a record written by a previous owner of a reclaimed name could have ' +
-        'survived. Re-run with ALCHEMY_KEY set to close it.'
-    );
-  }
   if (stats.budgetReached) {
     console.log(
       '\nStopped on the block budget rather than at the chain head. Re-run to ' +

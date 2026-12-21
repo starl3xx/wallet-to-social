@@ -4100,6 +4100,31 @@ const MUTATIONS: Mutation[] = [
     from: '      return `the ${n} ${subject.measuredNoun}${subject.ofCollection}`;',
     to: '      return `the ${n} ${subject.measuredNoun}${subject.ofCollection} the index imported`;',
   },
+  // --- STA-79: streams that never end, and a check that skipped itself ----
+  {
+    name: 'the MCP server advertises change notifications again, so a listen stream never ends',
+    file: 'app/api/mcp/route.ts',
+    from: '    capabilities: { tools: { listChanged: false } },',
+    to: '    capabilities: { tools: { listChanged: true } },',
+  },
+  {
+    name: 'the registration check starts at the head, so it never sees a re-registration',
+    file: 'lib/basenames.ts',
+    from: '    let block = Math.min(...chunk.map((c) => c.writtenAt));',
+    to: '    let block = headBlock;',
+  },
+  {
+    name: 'a registration check that cannot run passes every name again',
+    file: 'lib/basenames.ts',
+    from: '          throw new Error(\n            `Basenames: the registration check failed at block',
+    to: '          return candidates;\n          throw new Error(\n            `Basenames: the registration check failed at block',
+  },
+  {
+    name: 'a refused log range is asked for again on every quiet page',
+    file: 'lib/log-window.ts',
+    from: '    this.width = Math.min(this.width * 2, this.ceiling);',
+    to: '    this.width = this.width * 2;',
+  },
   // --- STA-39 C: who pays for MCP discovery ------------------------------
   {
     name: 'credentialed discovery keys on the shared egress address again',
