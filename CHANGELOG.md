@@ -2,6 +2,34 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-21 (MCP streams end, and re-registered Base names are always checked)
+
+**`/api/mcp` hit the 300 s function limit 232 times in seven days (STA-79).**
+The SDK advertises tool-change notifications by default. A client that
+subscribes gets a stream that stays open until the client leaves, and this
+server never sends a change.
+
+- **The server now says it sends no change notifications.** The tool list is
+  fixed at build time. A `subscriptions/listen` request is acknowledged and
+  ends at once. An assertion sends one through the route and requires the
+  stream to end.
+- **The logs do not name the method**, so the listen streams are the likely
+  cause and not a proven one. The timeouts after the deploy will show it.
+
+**Alchemy caps `eth_getLogs` at 10,000 blocks from 2027-02-01.** The check that
+drops a Base name whose record belongs to its previous owner asked for the whole
+chain in one query, and skipped itself with a console warning when that failed.
+From that date it would have skipped every time.
+
+- **It reads only the blocks after the record was written.** An earlier
+  registration cannot make a record stale. A normal day is five queries for
+  each 100 names. A dry run over 1,000,000 blocks of history took 17 log
+  queries and 1.8 s.
+- **A check that cannot run now stops the harvest.** Nothing in that chunk is
+  written, the checkpoint does not move, and the cron answers 500.
+- **`lib/log-window.ts`** pages the ENS, Ethos and Basenames scans. It remembers
+  a refused range, so a scan is not refused again on every quiet page.
+
 ### 2026-12-21 (two workflows that failed on every run)
 
 **Two scheduled workflows were failing and sending an email each time
