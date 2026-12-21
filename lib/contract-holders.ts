@@ -872,13 +872,32 @@ async function fetchNftOwnersInsight(
   };
 }
 
-async function getERC721Holders(
+/** 50,000 balances a page: past any collection measured, short of a loop. */
+const NFT_OWNER_MAX_PAGES = 40;
+
+/**
+ * NFT owners from the first index, every page of them.
+ *
+ * The index answers at most 50,000 token balances at a time and puts a
+ * `pageKey` beside the rest. This read page one only until 2026-12-21 and
+ * reported its owner count as the total, so Chonks imported as "7,860 of
+ * 7,860" with 13,315 holders (STA-80).
+ *
+ * A failure on page one throws, so the second index gets its turn. A failure
+ * or a spent budget after that returns the owners read so far with
+ * `incomplete` set and no total: the count of a cut-off list is not a total.
+ * It does not fall through to the second index there, because that one can't
+ * finish a collection of more than about 20,000 tokens.
+ */
+export async function getERC721Holders(
   address: string,
   chain: SupportedChain,
-  limit: number = HOLDER_LIMIT
+  limit: number,
+  deadlineMs: number
 ): Promise<{
   wallets: string[];
   totalHolders: number;
+  incomplete: boolean;
   balances: Map<string, string>;
 }> {
   const alchemyKey = process.env.ALCHEMY_KEY;
@@ -900,86 +919,115 @@ async function getERC721Holders(
    */
   const url = `${baseUrl}/${alchemyKey}/getOwnersForContract?contractAddress=${address}&withTokenBalances=true`;
 
-  const response = await withTimeout(
-    fetch(url, {
-      method: 'GET',
-      headers: { Accept: 'application/json' },
-    }),
-    30000, // 30s timeout for this potentially slow call
-    'Alchemy getOwnersForContract timed out'
-  );
+  type Owner =
+    | string
+    | { ownerAddress?: string; tokenBalances?: Array<{ balance?: string }> };
 
-  if (!response.ok) {
-    const errorText = await response.text();
-    // 403 means the network is not enabled for this app in the Alchemy
-    // dashboard, which is a config problem with a specific fix, not a dead end.
-    //
-    // Moralis is deliberately NOT used as a fallback here. Its NFT owners
-    // endpoint rejects its own pagination cursor ("cursor is not valid") on
-    // every encoding tested, so it can only ever return the first 100 owners.
-    // Returning a silent 100-holder slice of a 5,000-holder collection is worse
-    // than a clear error, and ERC-20 on these chains is unaffected.
-    if (response.status === 403) {
-      throw new Error('CHAIN_NFT_NOT_ENABLED');
+  const fetchPage = async (
+    pageKey?: string
+  ): Promise<{ owners?: Owner[]; pageKey?: string }> => {
+    const pageUrl = pageKey
+      ? `${url}&pageKey=${encodeURIComponent(pageKey)}`
+      : url;
+    const response = await withTimeout(
+      fetch(pageUrl, {
+        method: 'GET',
+        headers: { Accept: 'application/json' },
+      }),
+      // 30s for this potentially slow call, and never past the budget.
+      Math.min(30_000, Math.max(2_000, deadlineMs - Date.now())),
+      'Alchemy getOwnersForContract timed out'
+    );
+
+    if (!response.ok) {
+      const errorText = await response.text();
+      // 403 means the network is not enabled for this app in the Alchemy
+      // dashboard, which is a config problem with a specific fix, not a dead end.
+      //
+      // Moralis is deliberately NOT used as a fallback here. Its NFT owners
+      // endpoint rejects its own pagination cursor ("cursor is not valid") on
+      // every encoding tested, so it can only ever return the first 100 owners.
+      // Returning a silent 100-holder slice of a 5,000-holder collection is worse
+      // than a clear error, and ERC-20 on these chains is unaffected.
+      if (response.status === 403) {
+        throw new Error('CHAIN_NFT_NOT_ENABLED');
+      }
+      console.error('Alchemy API error response:', {
+        status: response.status,
+        body: errorText,
+        url: pageUrl.replace(alchemyKey, '***'),
+      });
+      throw new Error(`Alchemy API error: ${response.status} - ${errorText}`);
     }
-    console.error('Alchemy API error response:', {
-      status: response.status,
-      body: errorText,
-      url: url.replace(alchemyKey, '***'),
-    });
-    throw new Error(`Alchemy API error: ${response.status} - ${errorText}`);
-  }
+    return response.json();
+  };
 
-  const data = await response.json();
   /**
-   * With balances requested, an owner is an object rather than a string. The
+   * An owner is an object with balances requested and a string without. The
    * string form is still handled: the flag is ours to change, and a parser that
    * only understands the shape we asked for today breaks silently the moment
    * somebody flips it back.
    */
-  const owners: Array<
-    | string
-    | { ownerAddress?: string; tokenBalances?: Array<{ balance?: string }> }
-  > = data.owners || [];
-
   const balances = new Map<string, string>();
-  const seen: string[] = [];
+  const addOwners = (owners: Owner[]) => {
+    for (const entry of owners) {
+      const addr = (
+        typeof entry === 'string' ? entry : entry.ownerAddress
+      )?.toLowerCase();
+      if (!addr) continue;
 
-  for (const entry of owners) {
-    const addr = (
-      typeof entry === 'string' ? entry : entry.ownerAddress
-    )?.toLowerCase();
-    if (!addr) continue;
-    if (!balances.has(addr)) seen.push(addr);
-
-    if (typeof entry !== 'string' && Array.isArray(entry.tokenBalances)) {
-      /**
-       * The Bag is the number of items held, summed across token ids.
-       *
-       * ERC-721 sends one entry of balance "1" per token, so the sum is the
-       * count of NFTs owned. ERC-1155 sends a quantity per id, and summing is
-       * the reading that matches the column: "how much of this contract do you
-       * hold", not "how many distinct ids".
-       */
-      let total = 0;
-      for (const tb of entry.tokenBalances) total += Number(tb.balance ?? 0);
-      if (Number.isFinite(total) && total > 0) {
-        balances.set(addr, String(total + Number(balances.get(addr) ?? 0)));
+      if (typeof entry !== 'string' && Array.isArray(entry.tokenBalances)) {
+        /**
+         * The Bag is the number of items held, summed across token ids.
+         *
+         * ERC-721 sends one entry of balance "1" per token, so the sum is the
+         * count of NFTs owned. ERC-1155 sends a quantity per id, and summing is
+         * the reading that matches the column: "how much of this contract do you
+         * hold", not "how many distinct ids".
+         */
+        let total = 0;
+        for (const tb of entry.tokenBalances) total += Number(tb.balance ?? 0);
+        if (Number.isFinite(total) && total > 0) {
+          // Added, not set: an owner whose items straddle a page is on both.
+          balances.set(addr, String(total + Number(balances.get(addr) || 0)));
+        }
       }
-    } else if (!balances.has(addr)) {
-      balances.set(addr, '');
+      // An owner with no readable balance is still an owner, with a blank Bag.
+      if (!balances.has(addr)) balances.set(addr, '');
     }
+  };
+
+  let incomplete = false;
+  let page = await fetchPage();
+  addOwners(page.owners ?? []);
+  for (let read = 1; page.pageKey; read++) {
+    if (read >= NFT_OWNER_MAX_PAGES || Date.now() >= deadlineMs) {
+      incomplete = true;
+      break;
+    }
+    try {
+      const next = await fetchPage(page.pageKey);
+      if (!Array.isArray(next.owners))
+        throw new Error('page has no owner list');
+      page = next;
+    } catch (error) {
+      console.warn(
+        `NFT holder index stopped after ${read} page(s) on ${chain}:`,
+        error instanceof Error ? error.message : error
+      );
+      incomplete = true;
+      break;
+    }
+    addOwners(page.owners ?? []);
   }
 
-  const uniqueOwners = [...new Set(seen)];
-  const totalHolders = uniqueOwners.length;
-
-  // Apply limit
+  const uniqueOwners = [...balances.keys()];
   const limitedOwners = uniqueOwners.slice(0, limit);
 
   return {
     wallets: limitedOwners,
-    totalHolders,
+    totalHolders: incomplete ? 0 : uniqueOwners.length,
+    incomplete,
     balances: new Map(limitedOwners.map((w) => [w, balances.get(w) ?? ''])),
   };
 }
@@ -2078,6 +2126,34 @@ function toBagSizes(
   return Object.keys(out).length > 0 ? out : undefined;
 }
 
+/**
+ * Whether a holder list is short of the whole. Three ways, and each must count.
+ *
+ * When the source says it stopped before the end, that settles it: such a list
+ * has no total and can be well under the limit, so neither test below would
+ * notice.
+ *
+ * When the source told us the real total, compare against it. A source that
+ * pages slowly can stop on its own time budget below the cap, and comparing
+ * the total against the cap alone would call that list complete.
+ *
+ * When the source reported no total (`totalHolders === 0`), the only evidence
+ * is the count itself: a result that exactly fills the limit was almost
+ * certainly cut off at the limit. Reporting `false` here is what let a
+ * 5,000-holder USDG import tell the buyer it held every holder, because the
+ * unknown total was silently replaced by the returned count and the comparison
+ * became 5000 < 5000.
+ */
+export function isTruncatedList(
+  result: { wallets: string[]; totalHolders: number; incomplete?: boolean },
+  limit: number
+): boolean {
+  if (result.incomplete) return true;
+  return result.totalHolders > 0
+    ? result.wallets.length < result.totalHolders
+    : result.wallets.length >= limit;
+}
+
 export async function getContractHolders(
   address: string,
   chain: SupportedChain,
@@ -2142,6 +2218,8 @@ export async function getContractHolders(
   let holdersResult: {
     wallets: string[];
     totalHolders: number;
+    /** The source stopped before the end of its own list. */
+    incomplete?: boolean;
     balances?: Map<string, string>;
     balancesAreDisplayUnits?: boolean;
     resumeConsumed?: boolean;
@@ -2174,7 +2252,8 @@ export async function getContractHolders(
         holdersResult = await getERC721Holders(
           normalizedAddress,
           chain,
-          effectiveLimit
+          effectiveLimit,
+          deadlineMs
         );
       } catch (error) {
         /**
@@ -2264,24 +2343,7 @@ export async function getContractHolders(
     appliedLimit: effectiveLimit,
     resumeConsumed: holdersResult.resumeConsumed === true,
     continuation: holdersResult.continuation,
-    /**
-     * Two ways a list can be short, and both must set this flag.
-     *
-     * When the source told us the real total, compare against it. A source that
-     * pages slowly can stop on its own time budget below the cap, and comparing
-     * the total against the cap alone would call that list complete.
-     *
-     * When the source reported no total (`totalHolders === 0`), the only
-     * evidence is the count itself: a result that exactly fills the limit was
-     * almost certainly cut off at the limit. Reporting `false` here is what let
-     * a 5,000-holder USDG import tell the buyer it held every holder, because
-     * the unknown total was silently replaced by the returned count and the
-     * comparison became 5000 < 5000.
-     */
-    truncated:
-      holdersResult.totalHolders > 0
-        ? holdersResult.wallets.length < holdersResult.totalHolders
-        : holdersResult.wallets.length >= effectiveLimit,
+    truncated: isTruncatedList(holdersResult, effectiveLimit),
     chain,
   };
 }

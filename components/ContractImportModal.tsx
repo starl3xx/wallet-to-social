@@ -420,6 +420,12 @@ export function ContractImportModal({
                         Imported {result.wallets.length.toLocaleString()} of{' '}
                         {result.totalHolders.toLocaleString()} total holders
                       </>
+                    ) : result.wallets.length < (result.appliedLimit ?? 0) ? (
+                      <>
+                        Imported {result.wallets.length.toLocaleString()}{' '}
+                        holders. The list was cut off before its end, so this
+                        contract has more. Import it again to retry.
+                      </>
                     ) : (
                       <>
                         Imported {result.wallets.length.toLocaleString()}{' '}
@@ -437,13 +443,14 @@ export function ContractImportModal({
                         cannot explain is the surprise this sentence exists to
                         avoid: it names the balance as the cause rather than
                         leaving them to assume the contract was that size. */}
-                    {result.coverageCap != null && (
-                      <>
-                        {' '}
-                        This is what your credits cover. Buying more imports
-                        more of the list.
-                      </>
-                    )}
+                    {result.coverageCap != null &&
+                      result.wallets.length >= result.coverageCap && (
+                        <>
+                          {' '}
+                          This is what your credits cover. Buying more imports
+                          more of the list.
+                        </>
+                      )}
                   </p>
                 </div>
               )}
