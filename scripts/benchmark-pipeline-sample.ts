@@ -23,11 +23,11 @@
 import { batchFetchWeb3Bio } from '../lib/web3bio';
 import { batchFetchNeynar } from '../lib/neynar';
 import { batchLookupENS } from '../lib/ens';
-import { getContractHolders } from '../lib/contract-holders';
 import { inArray } from 'drizzle-orm';
 import { getDb } from '../db';
 import { socialGraph } from '../db/schema';
 import { SAMPLE_COLLECTIONS } from './benchmark-collections';
+import { getAllHolders } from './benchmark-holders';
 
 const SAMPLE = Number(process.argv[2] ?? 2000);
 const SEED = Number(process.argv[3] ?? 42);
@@ -48,9 +48,9 @@ async function main() {
   const pool = new Set<string>();
   for (const c of SAMPLE_COLLECTIONS) {
     try {
-      const held = await getContractHolders(c.address, c.chain, 10000);
-      held.wallets.forEach((w) => pool.add(w.toLowerCase()));
-      process.stdout.write(`  ${c.name}: ${held.wallets.length}\n`);
+      const wallets = await getAllHolders(c);
+      wallets.forEach((w) => pool.add(w));
+      process.stdout.write(`  ${c.name}: ${wallets.length}\n`);
     } catch (e) {
       // Fatal: a missing collection changes the population being sampled.
       throw new Error(`${c.name}: ${(e as Error).message}`);
@@ -77,17 +77,46 @@ async function main() {
   const web3bio = await batchFetchWeb3Bio(sample, undefined, undefined, {
     failedWallets: failed,
   });
+  console.log(`  web3.bio: ${web3bio.size} responded`);
+  const neynar = await batchFetchNeynar(
+    sample,
+    neynarKey,
+    undefined,
+    undefined,
+    { failedWallets: failed }
+  );
+  console.log(`  neynar:   ${neynar.size} responded`);
   // A failed lookup reads as "no identity" and would lower the published rate.
   if (failed.size > 0) {
     throw new Error(
       `${failed.size} live lookups failed; do not publish this run`
     );
   }
-  console.log(`  web3.bio: ${web3bio.size} responded`);
-  const neynar = await batchFetchNeynar(sample, neynarKey);
-  console.log(`  neynar:   ${neynar.size} responded`);
-  const ens = await batchLookupENS(sample);
-  console.log(`  ens:      ${ens.size} responded`);
+
+  let ensErrors = new Set<string>();
+  const ens = await batchLookupENS(sample, undefined, undefined, undefined, {
+    erroredWallets: ensErrors,
+  });
+  for (let round = 0; round < 3 && ensErrors.size > 0; round++) {
+    const again = new Set<string>();
+    const more = await batchLookupENS(
+      [...ensErrors],
+      undefined,
+      10,
+      undefined,
+      { erroredWallets: again }
+    );
+    for (const [wallet, result] of more) ens.set(wallet, result);
+    ensErrors = again;
+  }
+  console.log(
+    `  ens:      ${ens.size} responded, ${ensErrors.size} unanswered`
+  );
+  if (ensErrors.size > 0) {
+    throw new Error(
+      `${ensErrors.size} ENS lookups got no answer after three retries; do not publish this run`
+    );
+  }
 
   const db = getDb();
   if (!db) throw new Error('DATABASE_URL required');

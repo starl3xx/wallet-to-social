@@ -93,7 +93,7 @@ const FARCASTER_MAX_AGE_DAYS = 7;
 /**
  * Chains ranked by how strong the opening number is, best first.
  *
- * Base leads because it is the best figure in the product (about three times
+ * Base leads because it is the best figure in the product (more than three times
  * Ethereum's), so a Base prospect gets the strongest honest
  * opening. This orders ties only; a real measured number always outranks a
  * chain preference.

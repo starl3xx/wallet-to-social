@@ -91,7 +91,7 @@ Reverse lookups are the expensive direction: one page returns up to 100 wallets 
 
 Eight onchain networks: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, HyperEVM and Robinhood Chain.
 
-Match rates depend on the chain a list comes from and on the collection itself. Measured across 44 real collections: Base 35.6% of holders reachable, Ethereum 10.8%. Plan against the chain your holders are actually on, and expect a single collection to differ.
+Match rates depend on the chain a list comes from and on the collection itself. Measured across 44 real collections: Base 38.3% of holders reachable, Ethereum 10.6%. Plan against the chain your holders are actually on, and expect a single collection to differ.
 
 ## Frequently asked questions
 

@@ -7,7 +7,7 @@ import type { SupportedChain } from '../lib/chains';
  * measured again. The per-chain table of 2026-08-17 came from whatever ranked
  * highest that day, and its Base contracts were never recorded, so when the
  * figures check asked for a new measurement 126 days later there was nothing to
- * compare it with. Today's highest-ranked Ethereum collections gave 8.6% and
+ * compare it with. Today's highest-ranked Ethereum collections gave 8.5% and
  * August's gave 17.9% on the same day, so an unrecorded change of sample can
  * move a published rate further than any change in the index.
  *

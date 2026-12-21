@@ -63,7 +63,7 @@ The number most tools quote is the one that flatters them. Two numbers matter he
 
 | Question                                                           | Answer            |
 | ------------------------------------------------------------------ | ----------------- |
-| Wallets with an X or Farcaster account                             | 11-36% by chain   |
+| Wallets with an X or Farcaster account                             | 11-38% by chain   |
 | What tools that match wallets to social accounts typically publish | low single digits |
 
 The chain and the collection both move this. Base sits at the top of that range because Base is where Farcaster lives, Ethereum at the bottom. The measured per-chain table lives in the [coverage docs](https://docs.walletlink.social/concepts/coverage). Use your chain’s figure, not an average.

@@ -302,13 +302,13 @@ export const KNOWN_AGENTS_SHORT = '13K+';
  * like-for-like comparison exists for that row. On the 9 Ethereum and 9
  * Robinhood collections that were recorded, the index gave 17.9% and 14.2% on
  * 2026-12-21. The fall in the Ethereum row comes from adding nine large 2021
- * collections, which resolve at 8.6%.
+ * collections, which resolve at 8.5%.
  *
  * ## Say "the chain and the collection", never "the chain decides"
  *
  * The published copy said the chain moves the rate more than the collection
- * does. It does not: single collections ran from 0.6% to 86.5% on Base alone,
- * and Base without its one Farcaster-native collection is 22.9%.
+ * does. It does not: single collections ran from 0.6% to 86.0% on Base alone,
+ * and Base without its one Farcaster-native collection is 26.0%.
  *
  * Percentages are of holders with an X or Farcaster account, the billable
  * predicate; `either_pct` is the campaign-planning number.
@@ -322,21 +322,21 @@ export const CHAIN_MATCH_RATES_MEASURED_ON = '2026-12-21';
 export const CHAIN_MATCH_RATES = {
   base: {
     collections: 8,
-    holders: 50046,
-    farcaster_pct: 33.4,
-    x_pct: 26.4,
-    either_pct: 35.6,
+    holders: 100517,
+    farcaster_pct: 36.0,
+    x_pct: 27.9,
+    either_pct: 38.3,
   },
   ethereum: {
     collections: 18,
-    holders: 63825,
-    farcaster_pct: 7.2,
-    x_pct: 7.9,
-    either_pct: 10.8,
+    holders: 66076,
+    farcaster_pct: 7.1,
+    x_pct: 7.8,
+    either_pct: 10.6,
   },
   robinhood: {
     collections: 18,
-    holders: 29267,
+    holders: 29270,
     farcaster_pct: 10.9,
     x_pct: 12.1,
     either_pct: 14.9,
@@ -348,7 +348,7 @@ export const CHAIN_MATCH_RATES = {
  * summary of the sample and a description of no collection in particular,
  * which is why the per-chain rows above travel with it everywhere it goes.
  */
-export const CHAIN_MATCH_RATE_OVERALL_PCT = 20.3;
+export const CHAIN_MATCH_RATE_OVERALL_PCT = 25.4;
 
 const CHAIN_ROWS = Object.values(CHAIN_MATCH_RATES);
 
@@ -363,7 +363,7 @@ export const CHAIN_MATCH_SAMPLE_HOLDERS = CHAIN_ROWS.reduce(
 ).toLocaleString('en-US');
 
 /**
- * Lowest chain to highest, whole percents: "11-36%". Seven comparison pages
+ * Lowest chain to highest, whole percents: "11-38%". Seven comparison pages
  * typed this by hand, so a new measurement would have left all seven behind.
  */
 export const CHAIN_MATCH_RATE_RANGE = `${Math.round(

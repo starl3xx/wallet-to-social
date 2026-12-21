@@ -1,6 +1,6 @@
 ---
 title: 'Wallets are the new social profiles: why Web3 identity changes everything'
-meta_description: 'The wallet identity problem is being solved. Here’s what 11-36% match rates mean for token projects, DAOs, and NFT collections trying to reach their holders.'
+meta_description: 'The wallet identity problem is being solved. Here’s what 11-38% match rates mean for token projects, DAOs, and NFT collections trying to reach their holders.'
 headline_variations:
   - 'Wallets are the new social profiles: why Web3 identity changes everything'
   - 'From single digits to 22%: the identity gap separating Web3 marketing success from failure'

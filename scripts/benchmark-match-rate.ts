@@ -20,12 +20,11 @@
 import { inArray } from 'drizzle-orm';
 import { getDb } from '../db';
 import { socialGraph } from '../db/schema';
-import { getContractHolders } from '../lib/contract-holders';
 import type { SupportedChain } from '../lib/chains';
 import { BENCHMARK_COLLECTIONS } from './benchmark-collections';
+import { getAllHolders } from './benchmark-holders';
 
 const CHAIN = (process.argv[2] ?? 'robinhood') as SupportedChain;
-const HOLDER_CAP = 10000;
 const CHUNK = 1000;
 
 interface Row {
@@ -89,15 +88,10 @@ async function main() {
   for (const c of picked) {
     process.stdout.write(`  ${c.name} … `);
     try {
-      const held = await getContractHolders(c.address, CHAIN, HOLDER_CAP);
-      // Normalize to match how social_graph stores wallets
-      const wallets = [...new Set(held.wallets.map((w) => w.toLowerCase()))];
-      if (wallets.length === 0) {
-        throw new Error('no holders returned');
-      }
+      const wallets = await getAllHolders(c);
       const m = await measure(wallets);
       results.push({
-        name: held.tokenName || c.name,
+        name: c.name,
         address: c.address,
         holders: wallets.length,
         ...m,

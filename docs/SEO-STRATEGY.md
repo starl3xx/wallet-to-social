@@ -245,7 +245,7 @@ Display RecentWins component showing:
 
 **Q: How accurate are the results?**
 
-> Our match rates run 11-36% depending on the chain your holders are on, where tools that match wallets to social accounts typically publish rates in the low single digits. We never guess: every match carries the class of evidence behind it, so you can set your own confidence threshold rather than trusting ours.
+> Our match rates run 11-38% depending on the chain your holders are on, where tools that match wallets to social accounts typically publish rates in the low single digits. We never guess: every match carries the class of evidence behind it, so you can set your own confidence threshold rather than trusting ours.
 
 **Q: Why not use Addressable?**
 

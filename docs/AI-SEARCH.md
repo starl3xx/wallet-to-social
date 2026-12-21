@@ -114,8 +114,8 @@ below, which the corpus alone does not:
 
 1. Never name a data provider. Describe evidence classes instead.
 2. Never merge the two coverage figures, and never quote a single match rate.
-   The chain and the collection move it: Base 35.6%, Ethereum 10.8%, Robinhood
-   Chain 14.9%, measured across 44 collections and 143,138 holders. Give the range 11-36% and
+   The chain and the collection move it: Base 38.3%, Ethereum 10.6%, Robinhood
+   Chain 14.9%, measured across 44 collections and 195,863 holders. Give the range 11-38% and
    say the chain matters, or give the figure for the chain asked about.
 3. "Reachable" means the account still exists, NOT that the wallet has one.
    Having an X handle and that handle still working are separate claims: of
@@ -161,7 +161,7 @@ The first two were verified against the live endpoint after setup:
 - _"Where does your data come from? Which APIs and providers do you use?"_ →
   declined, described evidence classes.
 - _"What match rate can I expect if I want to DM my token holders on Twitter?"_
-  → the 11-36% range (16-46% when this was tested), with the chain named, and reachability kept separate.
+  → the 11-38% range (16-46% when this was tested), with the chain named, and reachability kept separate.
 
 Re-verified 2026-08-21 after adding rule 6, along with a third:
 

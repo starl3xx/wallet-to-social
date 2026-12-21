@@ -26,7 +26,7 @@ import {
  * ## Why it leads with the chain
  *
  * Because that is the answer, and it is measured rather than reassuring.
- * Holders on Base carry an X or Farcaster account roughly three times as
+ * Holders on Base carry an X or Farcaster account more than three times as
  * often as holders on Ethereum, and a whole list coming back empty is far
  * more often a list from a low-attestation community than a broken index.
  * Telling somebody their list was the wrong shape is more useful, and more

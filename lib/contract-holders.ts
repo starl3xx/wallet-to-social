@@ -222,7 +222,7 @@ const RPC_ENDPOINTS: Record<SupportedChain, string[]> = {
 //
 // Networks must be enabled per app in the Alchemy dashboard. A chain listed here
 // whose network is off returns 403, surfaced as CHAIN_NFT_NOT_ENABLED.
-const ALCHEMY_ENDPOINTS: Partial<Record<SupportedChain, string>> = {
+export const ALCHEMY_ENDPOINTS: Partial<Record<SupportedChain, string>> = {
   ethereum: 'https://eth-mainnet.g.alchemy.com/nft/v3',
   base: 'https://base-mainnet.g.alchemy.com/nft/v3',
   // Verified against onchain ownerOf enumeration of StonkBrokers (4444 tokens):

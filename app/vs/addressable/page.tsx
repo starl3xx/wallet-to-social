@@ -186,7 +186,7 @@ export default function AddressableComparison() {
             {/* The proof row closes the hero. Four figures, each appearing once,
                 and the two measured ones carry the green mark: coverage, because
                 it is the claim we can prove, and the reachable rate, because it
-                is a range, not an average (Base measures about three times
+                is a range, not an average (Base measures more than three times
                 Ethereum, and an average would hide the thing that decides a
                 campaign). The rate used to sit in brand as "the number to act
                 on", but a rate is nothing the reader can act on, and violet is

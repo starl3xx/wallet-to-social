@@ -1,6 +1,6 @@
 ---
 title: 'The 22% identity rate: how we got far past single digits'
-meta_description: 'Technical deep dive into how combining onchain records, protocol verifications, identity indexes and a social graph achieves a 11-36% wallet-to-social match rate, measured by chain.'
+meta_description: 'Technical deep dive into how combining onchain records, protocol verifications, identity indexes and a social graph achieves a 11-38% wallet-to-social match rate, measured by chain.'
 published: true
 publish_date: '2026-03-26'
 # The day the update note below was written, from git log for this file.
