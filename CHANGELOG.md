@@ -2,6 +2,25 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-21 (two workflows that failed on every run)
+
+**Two scheduled workflows were failing and sending an email each time
+(STA-79).** Neither was an outage.
+
+- **`dependabot-copy` has no event trigger now.** GitHub blocks
+  `pull_request_target` by default in public repositories since 2026-12-02, and
+  each blocked run was a startup failure: 18 in two weeks. The daily run always
+  did the same work. A run by hand with no PR number now runs the whole sweep.
+- **Four backup block explorers are gone: Ethereum, Base, Arbitrum and Polygon
+  (STA-69).** They now answer automated requests with a browser challenge. Token
+  imports on those chains keep two other indexes behind the first one.
+- **The message for a failed token import asks about every source.** It asked
+  only about the public explorer, so it told BNB Chain customers to come back
+  tomorrow when a third index stood behind the first. It now says to try again
+  in a few minutes on every chain with another source.
+- **`check-holder-fallback` also removes the third index's key,** so a local run
+  can no longer pass on that index instead of the explorer.
+
 ### 2026-12-21 (every published figure measured again)
 
 **The Monday figures check had been red since 2026-11-30 (STA-79).** 15 lines
