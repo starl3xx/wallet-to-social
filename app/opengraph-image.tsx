@@ -121,7 +121,7 @@ export default async function OGImage() {
             </span>
           </div>
           <div style={{ display: 'flex', flexDirection: 'column' }}>
-            {/* The X-or-Farcaster figure, not the 23% any-identity one. The
+            {/* The X-or-Farcaster figure, not the 22% any-identity one. The
                   share card is the first thing anyone sees, so it states the
                   number a campaign can actually be planned against.
                   It deliberately no longer says "reachable": that word now has a
@@ -135,7 +135,7 @@ export default async function OGImage() {
                 color: OG.brand,
               }}
             >
-              13%
+              14%
             </span>
             <span
               style={{

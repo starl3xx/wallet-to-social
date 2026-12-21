@@ -65,7 +65,7 @@ This is where we have less data to share, because Addressable doesn’t publish 
 
 What we can say:
 
-- walletlink.social resolves about **22%** of a general wallet population to some identity, and about 13% to an X or Farcaster account, driven by combining onchain ENS records, protocol-level Farcaster verifications, and correlated identity data.
+- walletlink.social resolves about **22%** of a general wallet population to some identity, and about 14% to an X or Farcaster account, driven by combining onchain ENS records, protocol-level Farcaster verifications, and correlated identity data.
 - Typical published rates for wallet-to-social resolution across the industry sit in the **low single digits**.
 - Addressable uses proprietary data sources and machine learning to match wallets, which likely gives them strong performance on certain wallet populations.
 
@@ -87,7 +87,7 @@ We haven’t run a controlled head-to-head comparison, and we’d be skeptical o
 - Third-party data partnerships
 - Onchain analytics
 
-The approaches are fundamentally different. Over 99.7% of our X matches are deterministic and user-attested: cryptographic proofs (Farcaster verified addresses), explicit user-set onchain records (such as ENS text records), attested social sign-ins and manually verified records. The remainder is correlated from identity indexes and labeled as such, so every match tells you how it was established. Addressable uses probabilistic matching in addition to deterministic methods, which can produce more matches but with varying confidence levels.
+The approaches are fundamentally different. Over 99.6% of our X matches are deterministic and user-attested: cryptographic proofs (Farcaster verified addresses), explicit user-set onchain records (such as ENS text records), attested social sign-ins and manually verified records. The remainder is correlated from identity indexes and labeled as such, so every match tells you how it was established. Addressable uses probabilistic matching in addition to deterministic methods, which can produce more matches but with varying confidence levels.
 
 ## Feature comparison
 

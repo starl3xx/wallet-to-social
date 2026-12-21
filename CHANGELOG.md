@@ -2,6 +2,40 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-21 (every published figure measured again)
+
+**The Monday figures check had been red since 2026-11-30 (STA-79).** 15 lines
+had drifted from the database, and two sample measurements had passed their
+120-day limit.
+
+- **The per-chain match rates are lower: Base 38.3%, Ethereum 10.6%, Robinhood
+  14.9% (were 46.2, 16.6 and 15.6).** Measured on 44 collections and 195,863
+  holders. Most of the change is the sample: August's Base contracts were never
+  recorded, and nine large 2021 Ethereum collections (8.5%) joined the list. The
+  Ethereum collections that were on record rose from 16.6% to 17.9%.
+- **The copy no longer says the chain decides the rate more than the
+  collection.** Collections on Base alone ran from 0.6% to 86.0%.
+- **The sample is written down now:** `scripts/benchmark-collections.ts`. Both
+  benchmark scripts read it, and stop if a collection cannot be read.
+- **Whole holder lists, not the first 10,000.** The scripts used the customer
+  import, which is capped. BasePaint has 34,922 holders and The Warplets 20,526.
+  `scripts/benchmark-holders.ts` reads every page or fails. The pipeline sample
+  also stops when a Farcaster or ENS lookup gets no answer.
+- **22% still holds.** 21.6% of 2,000 sampled holders resolve to any identity
+  (95% CI 19.7% to 23.4%), and 14.5% have an X or Farcaster account, published
+  as 14% (was 13%).
+- **`benchmark-pipeline-sample.ts` left the index out** while its header said it
+  was in. It now prints the index, the live sources and both together.
+- **X handles:** 494,537 resolved (was 493,452), 66.5% live, 22.1% suspended and
+  11.4% unclaimed (was 68.4, 20.7 and 10.9), 490,700 distinct handles held.
+- **The owner-attested share is “over 99.6%”.** It measured 99.67%, so “over
+  99.7%” claimed more than the database holds. Agent wallets in the index: 230
+  (was 165).
+- **Pages that can import a rate do.** `CHAIN_MATCH_RATE_RANGE` and the sample
+  size replace hand-typed copies on eight comparison pages, `/v1/stats`, the
+  second welcome email and the concierge brief.
+- **Not changed:** `MEASURED_MATCH_RATE` (23.7%), which sizes packs.
+
 ### 2026-11-23 (two days of database sleep, measured)
 
 **The database now sleeps for part of each day (STA-77).** On 2026-11-22 and

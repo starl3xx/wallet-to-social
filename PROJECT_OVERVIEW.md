@@ -15,7 +15,7 @@
 ### Core Value Proposition
 
 - Upload CSV with wallet addresses → get Twitter/Farcaster handles for those wallets
-- Match rates run 16-46% depending on the chain; tools that match wallets to
+- Match rates run 11-38% depending on the chain; tools that match wallets to
   social accounts typically publish rates in the low single digits. Never cite a
   numeric industry average: see CLAUDE.md, House style.
 - Credit packs priced in matches, one-time payments, no subscription. You are

@@ -204,7 +204,7 @@ The free allowance is ${FREE_MATCHES_PER_WINDOW} matches per rolling ${FREE_WIND
 
 ## What to expect from a list
 
-The chain decides the match rate more than the collection does. Measured on ${CHAIN_MATCH_RATES_MEASURED_ON}: ${CHAIN_MATCH_RATES.base.either_pct}% of ${CHAIN_MATCH_RATES.base.holders.toLocaleString()} Base holders were reachable on X or Farcaster, against ${CHAIN_MATCH_RATES.ethereum.either_pct}% of ${CHAIN_MATCH_RATES.ethereum.holders.toLocaleString()} on Ethereum. A list from a low-attestation community can legitimately come back nearly empty, and that is an answer about the list rather than a failure.
+The chain and the collection both move the match rate. Measured on ${CHAIN_MATCH_RATES_MEASURED_ON}: ${CHAIN_MATCH_RATES.base.either_pct}% of ${CHAIN_MATCH_RATES.base.holders.toLocaleString()} Base holders were reachable on X or Farcaster, against ${CHAIN_MATCH_RATES.ethereum.either_pct}% of ${CHAIN_MATCH_RATES.ethereum.holders.toLocaleString()} on Ethereum. A list from a low-attestation community can legitimately come back nearly empty, and that is an answer about the list rather than a failure.
 
 Full reference: https://docs.walletlink.social
 `;

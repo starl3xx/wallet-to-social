@@ -57,30 +57,30 @@ curl https://walletlink.social/api/v1/stats \
     },
     "farcaster_stats": { "avg_followers": 210, "max_followers": 1200000 },
     "match_rates": {
-      "measured_on": "2026-08-17",
-      "basis": "Measured across 26 real collections and 72,318 holders, against the index alone. The chain decides this more than anything else about a collection; use the row for your chain, not the overall figure.",
-      "overall_either_pct": 30.8,
+      "measured_on": "2026-12-21",
+      "basis": "Measured across 44 real collections and 195,863 holders, against the index alone. The chain and the collection both move this; start from the row for your chain, not the overall figure.",
+      "overall_either_pct": 25.4,
       "by_chain": {
         "base": {
           "collections": 8,
-          "holders": 35294,
-          "farcaster_pct": 44.4,
-          "x_pct": 32.1,
-          "either_pct": 46.2
+          "holders": 100517,
+          "farcaster_pct": 36.0,
+          "x_pct": 27.9,
+          "either_pct": 38.3
         },
         "ethereum": {
-          "collections": 9,
-          "holders": 17462,
-          "farcaster_pct": 12.2,
-          "x_pct": 12.6,
-          "either_pct": 16.6
+          "collections": 18,
+          "holders": 66076,
+          "farcaster_pct": 7.1,
+          "x_pct": 7.8,
+          "either_pct": 10.6
         },
         "robinhood": {
-          "collections": 9,
-          "holders": 19562,
-          "farcaster_pct": 11.5,
-          "x_pct": 12.2,
-          "either_pct": 15.6
+          "collections": 18,
+          "holders": 29270,
+          "farcaster_pct": 10.9,
+          "x_pct": 12.1,
+          "either_pct": 14.9
         }
       }
     }
@@ -103,11 +103,11 @@ response was built. Read `as_of` when you quote a number.
 ## The match-rate table
 
 `match_rates` is different in kind from the counts around it: a dated
-measurement of 26 real collections against the index, served as constants so
+measurement of 44 real collections against the index, served as constants so
 an agent can plan a spend at decision time instead of reading
-[coverage](/concepts/coverage). The chain decides a list’s match rate more
-than anything else about it, several-fold between Ethereum and Base, so use
-`by_chain` and the row for your chain; `overall_either_pct` describes no
+[coverage](/concepts/coverage). The chain moves a list’s match rate, about
+threefold between Ethereum and Base, and the collection moves it as much, so
+start from `by_chain` and the row for your chain; `overall_either_pct` describes no
 collection in particular. `either_pct` is the planning number: the share of
 holders with an X or Farcaster account, which is exactly what
 [bills](/api-reference/introduction#credits). Pair it with

@@ -11,22 +11,20 @@
  * measurement time? That is the number that matters for both the API product
  * and the cost story, and it is reproducible without burning provider credits.
  *
- * The original nine contract addresses were never recorded, so this rediscovers
- * the top Robinhood collections the same way the seed cron does (Blockscout,
- * ranked by holder count) and reports exactly which ones it measured.
+ * It measures the recorded list in `scripts/benchmark-collections.ts`. Until
+ * 2026-12-21 it discovered that day's top collections instead, so two runs
+ * described two populations and their rates could not be compared.
  *
- * Usage: npx tsx --env-file=.env.local scripts/benchmark-match-rate.ts [count]
+ * Usage: npx tsx --env-file=.env.local scripts/benchmark-match-rate.ts <chain>
  */
 import { inArray } from 'drizzle-orm';
 import { getDb } from '../db';
 import { socialGraph } from '../db/schema';
-import { discoverNftCandidates } from '../lib/seed-collections';
-import { getContractHolders } from '../lib/contract-holders';
 import type { SupportedChain } from '../lib/chains';
+import { BENCHMARK_COLLECTIONS } from './benchmark-collections';
+import { getAllHolders } from './benchmark-holders';
 
 const CHAIN = (process.argv[2] ?? 'robinhood') as SupportedChain;
-const COLLECTION_COUNT = Number(process.argv[3] ?? 9);
-const HOLDER_CAP = 10000;
 const CHUNK = 1000;
 
 interface Row {
@@ -82,28 +80,18 @@ async function measure(wallets: string[]) {
 }
 
 async function main() {
-  console.log(`Discovering top ${CHAIN} collections…`);
-  const candidates = await discoverNftCandidates(CHAIN);
-  const picked = candidates.slice(0, COLLECTION_COUNT);
-  console.log(
-    `  ${candidates.length} discovered, measuring top ${picked.length}\n`
-  );
+  const picked = BENCHMARK_COLLECTIONS.filter((c) => c.chain === CHAIN);
+  console.log(`Measuring ${picked.length} recorded ${CHAIN} collections\n`);
 
   const results: Row[] = [];
 
   for (const c of picked) {
-    process.stdout.write(`  ${c.label} … `);
+    process.stdout.write(`  ${c.name} … `);
     try {
-      const held = await getContractHolders(c.address, CHAIN, HOLDER_CAP);
-      // Normalize to match how social_graph stores wallets
-      const wallets = [...new Set(held.wallets.map((w) => w.toLowerCase()))];
-      if (wallets.length === 0) {
-        console.log('SKIPPED (no holders returned)');
-        continue;
-      }
+      const wallets = await getAllHolders(c);
       const m = await measure(wallets);
       results.push({
-        name: held.tokenName || c.label,
+        name: c.name,
         address: c.address,
         holders: wallets.length,
         ...m,
@@ -112,7 +100,8 @@ async function main() {
         `${wallets.length} holders, ${m.farcaster} FC (${((m.farcaster / wallets.length) * 100).toFixed(1)}%), ${m.either} either (${((m.either / wallets.length) * 100).toFixed(1)}%)`
       );
     } catch (err) {
-      console.log(`SKIPPED (${(err as Error).message})`);
+      // Fatal: a rate over part of the list is not the recorded measurement.
+      throw new Error(`${c.name}: ${(err as Error).message}`);
     }
   }
 
@@ -156,7 +145,7 @@ async function main() {
   );
 
   console.log(
-    `\nMeasured ${results.length} collections, ${t.holders.toLocaleString()} unique holders`
+    `\nMeasured ${results.length} collections, ${t.holders.toLocaleString()} holders`
   );
   console.log(
     'Source: our own social_graph only — zero external API calls at measurement time.'

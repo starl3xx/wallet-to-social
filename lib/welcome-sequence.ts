@@ -9,6 +9,9 @@ import {
   X_UNCLAIMED_PCT,
   CHAIN_COUNT_WORD,
   ATTESTED_X_SHARE_PCT,
+  CHAIN_MATCH_RATES,
+  CHAIN_MATCH_SAMPLE_COLLECTIONS,
+  CHAIN_MATCH_SAMPLE_HOLDERS,
 } from '@/lib/public-figures';
 import {
   PACKS,
@@ -254,8 +257,8 @@ export const WELCOME_EMAILS: WelcomeEmail[] = [
       subject: 'What your chain says about your match rate',
       paragraphs: [
         'Most wallet tools quote one match rate. We quote *yours*.',
-        'The chain decides the number more than the collection does. Measured across 26 collections and 72,318 holders: Base runs 46.2%, Ethereum 16.6%. Typical tools publish rates in the low single digits. The full coverage breakdown is in our docs.',
-        'So before you plan a campaign, check the chain your holders live on. A Base token list resolves nearly half its wallets to an X or Farcaster account. An Ethereum list resolves fewer, and every one it resolves is labeled with the evidence behind it.',
+        `The chain and the collection both move the number. Measured across ${CHAIN_MATCH_SAMPLE_COLLECTIONS} collections and ${CHAIN_MATCH_SAMPLE_HOLDERS} holders: Base runs ${CHAIN_MATCH_RATES.base.either_pct}%, Ethereum ${CHAIN_MATCH_RATES.ethereum.either_pct}%. Typical tools publish rates in the low single digits. The full coverage breakdown is in our docs.`,
+        'So before you plan a campaign, check the chain your holders live on. A Base list resolves about a third of its wallets to an X or Farcaster account, on average. An Ethereum list resolves fewer, and every one it resolves is labeled with the evidence behind it.',
       ],
       button: { label: 'Check your list', url: SITE },
       footnote:
