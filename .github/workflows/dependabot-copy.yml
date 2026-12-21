@@ -12,53 +12,49 @@ name: dependabot-copy
 # The token is DEPENDABOT_COPY_TOKEN: a fine-grained token for starl3xx on this
 # repository only, with Contents, Pull requests and Workflows set to read and
 # write (the monthly github-actions updates change files under
-# .github/workflows, which no push may do without Workflows). It is stored in
-# BOTH secret stores: a run that Dependabot starts can read only Dependabot
-# secrets, and a run anyone else starts reads only Actions secrets. It expires
-# a year after 2026-09-24; Linear STA-42 is the reminder.
+# .github/workflows, which no push may do without Workflows). It is read from
+# the Actions secret store. It expires a year after 2026-09-24; Linear STA-42 is
+# the reminder.
 #
 # The Dependabot PR is left open on purpose. Dependabot keeps rebasing an open
-# PR, each push reaches this workflow as `synchronize`, and the copy branch is
-# moved to the same commit, so the copy never needs a hand rebase. Merge the
-# copy; Dependabot then sees the update on main and closes its own PR.
+# PR, each daily run moves the copy branch to the same commit, and the copy
+# never needs a hand rebase. Merge the copy; Dependabot then sees the update on
+# main and closes its own PR.
 #
 # Nothing here checks out or runs the PR's code. The only checkout is the
 # default branch, for .github/scripts/dependabot-copy.sh, and every step is a
 # GitHub API call on refs and PRs, so a hostile dependency cannot reach the
-# token. That is what makes `pull_request_target` safe here, and it is used
-# because `pull_request` runs nothing at all on a PR GitHub cannot merge,
-# `closed` included: a conflicting Dependabot PR that Dependabot then closed
-# would have left its copy open.
+# token.
 #
-# The daily run is the backstop, and it does not depend on the event runs: it
-# closes every copy whose Dependabot PR was closed unmerged, then copies or
-# updates every open Dependabot PR. GitHub's docs do not settle whether a
-# pull_request_target run that Dependabot starts gets the token; if one does
-# not, it warns and the daily run does the work.
+# WHY THERE IS NO EVENT TRIGGER. This also ran on `pull_request_target` until
+# 2026-12-21, so a copy appeared within minutes. Since 2026-12-02 GitHub blocks
+# that trigger by default in public repositories, and every blocked run is a
+# startup failure with an email: 18 of them in two weeks. The daily run always
+# did the same work, so the trigger went and the safer default stays on. Do not
+# replace it with `pull_request`: a run Dependabot starts that way gets no
+# token, and it runs nothing at all on a PR GitHub cannot merge.
+#
+# A copy that cannot wait for the morning: run this workflow by hand.
 
 on:
-  pull_request_target:
-    # `labeled` because Dependabot adds its labels in a second request after
-    # `opened`, and the copy has to pick them up whenever they arrive.
-    types: [opened, synchronize, reopened, labeled, closed]
   schedule:
     - cron: '23 6 * * *'
   workflow_dispatch:
     inputs:
       pr:
-        description: Number of the Dependabot PR to copy
-        required: true
+        description: Number of one Dependabot PR to copy. Leave empty to run the whole sweep.
+        required: false
 
 permissions:
   contents: read
 
 concurrency:
-  group: dependabot-copy-${{ github.event.pull_request.number || inputs.pr || 'sweep' }}
+  group: dependabot-copy-${{ inputs.pr || 'sweep' }}
   cancel-in-progress: false
 
 jobs:
   sweep:
-    if: github.event_name == 'schedule'
+    if: github.event_name == 'schedule' || inputs.pr == ''
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.DEPENDABOT_COPY_TOKEN }}
@@ -82,7 +78,7 @@ jobs:
             state=$(gh pr list --repo "$REPO" --head "$original" --state all \
               --json state -q '.[0].state // "MISSING"')
             # Only CLOSED, which is closed unmerged: Dependabot gave up on the
-            # update, so the copy goes too, as the `closed` handler does. A
+            # update, so the copy goes too, as the script itself does. A
             # MERGED original (merged by hand instead of the copy) and a
             # MISSING one are left for a person, because closing would also
             # delete the copy branch and any commit added to it.
@@ -98,8 +94,8 @@ jobs:
             fi
           done
 
-      # Runs even if the closer above failed: this is the backstop for event
-      # runs that got no token, so one bad close must not switch it off.
+      # Runs even if the closer above failed: one bad close must not stop
+      # every other Dependabot PR from being copied.
       - name: Copy or update every open Dependabot PR
         if: ${{ !cancelled() }}
         run: |
@@ -108,26 +104,18 @@ jobs:
             --json number,author \
             -q '.[] | select(.author.login == "app/dependabot" or .author.login == "dependabot[bot]") | .number' |
           while read -r n; do
-            NUMBER="$n" EVENT_ACTION="" bash .github/scripts/dependabot-copy.sh || \
+            NUMBER="$n" bash .github/scripts/dependabot-copy.sh || \
               echo "::warning::Could not copy #$n; the next sweep tries again."
           done
 
   copy:
-    # Only a PR Dependabot opened. The copy itself is opened by starl3xx, so
-    # its own events never re-enter here.
-    if: >-
-      github.event_name == 'workflow_dispatch' ||
-      (github.event_name == 'pull_request_target' &&
-       github.event.pull_request.user.login == 'dependabot[bot]')
+    if: github.event_name == 'workflow_dispatch' && inputs.pr != ''
     runs-on: ubuntu-latest
     env:
       GH_TOKEN: ${{ secrets.DEPENDABOT_COPY_TOKEN }}
       REPO: ${{ github.repository }}
-      NUMBER: ${{ github.event.pull_request.number || inputs.pr }}
-      EVENT_ACTION: ${{ github.event.action }}
+      NUMBER: ${{ inputs.pr }}
     steps:
-      # The default branch, never the PR: a pull_request_target run checks out
-      # the base by default, and nothing below reads the PR's files.
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
@@ -135,13 +123,6 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$GH_TOKEN" ]; then
-            if [ "${{ github.event_name }}" = "pull_request_target" ]; then
-              # Whether a Dependabot-started pull_request_target run gets the
-              # token is not settled by GitHub's docs, so this run does not
-              # depend on it: the daily sweep copies every open Dependabot PR.
-              echo "::warning::DEPENDABOT_COPY_TOKEN is not available to this run. The daily sweep will copy #$NUMBER."
-              exit 0
-            fi
             echo "::error::DEPENDABOT_COPY_TOKEN is missing from the Actions secret store (Linear STA-33)."
             exit 1
           fi

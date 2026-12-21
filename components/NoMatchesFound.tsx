@@ -26,7 +26,7 @@ import {
  * ## Why it leads with the chain
  *
  * Because that is the answer, and it is measured rather than reassuring.
- * Holders on Base carry an X or Farcaster account roughly three times as
+ * Holders on Base carry an X or Farcaster account more than three times as
  * often as holders on Ethereum, and a whole list coming back empty is far
  * more often a list from a low-attestation community than a broken index.
  * Telling somebody their list was the wrong shape is more useful, and more
@@ -85,8 +85,8 @@ export function NoMatchesFound({
         returns nothing, and a list of such wallets returns nothing at all.
       </p>
       <p className="mt-3 max-w-[68ch] text-sm text-muted-foreground">
-        The chain usually decides it. Measured on{' '}
-        {CHAIN_MATCH_RATES_MEASURED_ON} across{' '}
+        The chain is part of it. Measured on {CHAIN_MATCH_RATES_MEASURED_ON}{' '}
+        across{' '}
         <span className="tabular-nums">{BEST.holders.toLocaleString()}</span>{' '}
         Base holders and{' '}
         <span className="tabular-nums">{WORST.holders.toLocaleString()}</span>{' '}

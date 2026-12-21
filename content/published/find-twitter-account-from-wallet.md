@@ -96,17 +96,17 @@ The manual process does not survive contact with a real holder list. Four minute
 
 What changes at scale is not the method. It is that you now care about the answer rate.
 
-Here is the honest number. On a random sample of 600 holders drawn from 26,619 across 18 collections on two chains, measured on 2026-08-13:
+Here is the honest number. On a random sample of 2,000 holders drawn from 25,842 across 18 collections on two chains, measured on 2026-12-21:
 
 | Measure                     | Rate           | What it means                                         |
 | --------------------------- | -------------- | ----------------------------------------------------- |
-| Any identity                | 23.7%          | ENS, Lens, GitHub, X or Farcaster: something resolves |
-| 95% confidence interval     | 20.3% to 27.1% | The real figure for your list sits in here            |
-| Reachable on X or Farcaster | ~13%           | A channel that will actually accept a message         |
+| Any identity                | 21.6%          | ENS, Lens, GitHub, X or Farcaster: something resolves |
+| 95% confidence interval     | 19.7% to 23.4% | The real figure for your list sits in here            |
+| Reachable on X or Farcaster | ~14%           | A channel that will actually accept a message         |
 
-Those two rates are not the same number and should never be quoted as one. **Roughly a quarter of a holder list resolves to some identity. Roughly an eighth can actually be messaged.** If you budget a campaign off the first figure, you have overstated your audience by about half.
+Those two rates are not the same number and should never be quoted as one. **Roughly a fifth of a holder list resolves to some identity. Roughly a seventh can actually be messaged.** If you budget a campaign off the first figure, you have overstated your audience by about half.
 
-The remaining three quarters are not a failure of method. They break down into groups that were never going to resolve:
+The remaining four fifths are not a failure of method. They break down into groups that were never going to resolve:
 
 - Exchange deposit addresses, which are not personal wallets at all
 - Contract addresses: multisigs, smart wallets, open DeFi positions

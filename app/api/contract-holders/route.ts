@@ -6,7 +6,7 @@ import { frozenAccountResponse, isAccountFrozen } from '@/lib/account-freeze';
 import { walletsCoveredBy } from '@/lib/packs';
 import {
   getContractHolders,
-  hasPublicHolderFallback,
+  hasHolderFallback,
   CHAIN_LABELS,
   SUPPORTED_CHAINS,
   type SupportedChain,
@@ -246,20 +246,20 @@ export async function POST(request: NextRequest) {
          * Two different situations reach this code, and they deserve opposite
          * advice.
          *
-         * On a chain with no public explorer behind the metered index (BNB
-         * Chain), the allowance really is gone until it resets, and "try again
-         * shortly" would send the customer into a loop that cannot succeed —
-         * which is what they did, repeatedly, before this message said so.
+         * On a chain with nothing behind the first holder index, the allowance
+         * really is gone until it resets, and "try again shortly" would send
+         * the customer into a loop that cannot succeed, which is what they
+         * did, repeatedly, before this message said so.
          *
-         * On the five chains that do have one, reaching here means the fallback
-         * was attempted and failed as well. A backup explorer that failed this
-         * minute is far more likely to work in ten than to stay down all day,
-         * so pointing at tomorrow would be the misleading half of the pair.
+         * On a chain with another source behind it, reaching here means that
+         * source was attempted and failed as well. One that failed this minute
+         * is far more likely to work in ten than to stay down all day, so
+         * pointing at tomorrow would be the misleading half of the pair.
          *
          * No provider named either way, per the UI rule.
          */
         message:
-          chain && hasPublicHolderFallback(chain)
+          chain && hasHolderFallback(chain)
             ? `Token (ERC-20) holder import on ${chainLabel} is temporarily unavailable. It is worth trying again in a few minutes. NFT collections are unaffected, and an upload or a pasted list works now.`
             : 'Token (ERC-20) holder import has reached its daily limit and will be available again tomorrow. NFT collections are unaffected, and an upload or a pasted list works now.',
         status: 503,

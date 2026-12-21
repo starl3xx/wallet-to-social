@@ -51,6 +51,8 @@ import {
   KNOWN_AGENTS,
   CHAIN_MATCH_RATES,
   CHAIN_MATCH_RATES_MEASURED_ON,
+  CHAIN_MATCH_SAMPLE_COLLECTIONS,
+  CHAIN_MATCH_SAMPLE_HOLDERS,
 } from '../lib/public-figures';
 import {
   PACKS,
@@ -375,8 +377,8 @@ const ALLOWED = new Set<string>(
     `${CHAIN_MATCH_RATES.base.farcaster_pct}%`,
     `${CHAIN_MATCH_RATES.base.x_pct}%`,
     String(CHAIN_MATCH_RATES.base.collections),
-    '72,318',
-    '26',
+    CHAIN_MATCH_SAMPLE_HOLDERS,
+    String(CHAIN_MATCH_SAMPLE_COLLECTIONS),
     String(FREE_MATCHES_PER_WINDOW),
     String(FREE_WINDOW_DAYS),
     String(CREDIT_LIFETIME_MONTHS),
@@ -388,8 +390,8 @@ const ALLOWED = new Set<string>(
     // Illustrative round size in the priority-score post, not a claim.
     '10k',
     // The rate pair, quoted rounded, and the chain count as a digit.
-    '~23%',
-    '~13%',
+    '~22%',
+    '~14%',
     '8',
     ...PACK_IDS.flatMap((id) => [
       `$${PACKS[id].priceCents / 100}`,

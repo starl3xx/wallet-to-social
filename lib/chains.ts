@@ -63,10 +63,10 @@ export const SUPPORTED_CHAINS = Object.keys(CHAIN_IDS) as SupportedChain[];
  *
  * ERC-20 holder lists always need an index, since balances are a mapping with
  * no enumerable owner list: six chains come from a metered index, and Robinhood
- * Chain from its own Blockscout explorer, which that index does not cover. Five
- * of the six metered chains additionally have a public explorer standing behind
- * them, so an import survives a spent allowance; BNB Chain has no public
- * instance and does not.
+ * Chain from its own Blockscout explorer, which that index does not cover. Each
+ * of the six has at least one more index behind the first, so an import
+ * survives a spent allowance. Optimism also has a public explorer behind those;
+ * Ethereum, Base, Arbitrum and Polygon had one until 2026-12-21 (STA-69).
  *
  * **HyperEVM joined this list on 2026-09-19** and the two lists agree again.
  * It spent three weeks absent (2026-08-31 to 2026-09-19) because nothing we

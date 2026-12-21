@@ -1,6 +1,6 @@
 ---
 title: 'walletlink.social now supports Farcaster: 3x more wallet matches'
-meta_description: "Farcaster integration brings 3x more wallet matches. Find your token holders' Twitter and Farcaster profiles instantly. 16-46% match rate, measured by chain."
+meta_description: "Farcaster integration brings 3x more wallet matches. Find your token holders' Twitter and Farcaster profiles instantly. 11-38% match rate, measured by chain."
 headline_variations:
   - 'walletlink.social now supports Farcaster: 3x more wallet matches'
   - 'Farcaster integration: turn 10,000 wallet addresses into reachable holders'

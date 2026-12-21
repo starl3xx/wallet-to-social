@@ -105,7 +105,7 @@ Identity-first marketing is built on a direct signal: verified wallet-to-social 
 
 This doesn’t mean identity-first marketing is perfect. Not every wallet resolves. Not every resolved profile leads to engagement. A 22% identity rate means 78% of wallets remain anonymous.
 
-But 22% of a 10,000-holder community is 2,200 identified people, roughly 1,300 of them reachable on X or Farcaster. And because resolution skews toward more engaged, more connected holders, that 22% typically represents a disproportionate share of holdings, governance participation, and social influence.
+But 22% of a 10,000-holder community is 2,200 identified people, roughly 1,400 of them reachable on X or Farcaster. And because resolution skews toward more engaged, more connected holders, that 22% typically represents a disproportionate share of holdings, governance participation, and social influence.
 
 ## The practical implications
 
@@ -131,4 +131,4 @@ The spray-and-pray era is ending. The question is whether you’ll adopt identit
 
 **Start with identity.**
 
-[walletlink.social](https://walletlink.social) resolves wallet addresses to the identities behind them: about 22% of a typical list resolves to some identity, roughly 13% to an X or Farcaster account you can message, and each result is labeled reachable or not. See who your holders actually are, and build marketing that reaches them directly.
+[walletlink.social](https://walletlink.social) resolves wallet addresses to the identities behind them: about 22% of a typical list resolves to some identity, roughly 14% to an X or Farcaster account you can message, and each result is labeled reachable or not. See who your holders actually are, and build marketing that reaches them directly.
