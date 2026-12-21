@@ -16146,6 +16146,7 @@ async function main() {
     const { dropStaleRegistrations } = await import('@/lib/basenames');
     type Candidate = Parameters<typeof dropStaleRegistrations>[0][number];
     const realFetch = globalThis.fetch;
+    const realSetTimeout = globalThis.setTimeout;
     const candidate = (labelhash: string, writtenAt: number): Candidate => ({
       node: labelhash,
       wallet: '0x' + '1'.repeat(40),
@@ -16183,6 +16184,11 @@ async function main() {
           })),
       });
     }) as typeof fetch;
+    // The retries are real and their waits are not. The guard runs this file
+    // once per seeded defect, so 18 seconds of backoff here put every shard
+    // past its 40-minute limit.
+    globalThis.setTimeout = ((fn: () => void) =>
+      realSetTimeout(fn, 0)) as unknown as typeof setTimeout;
     try {
       const kept = await dropStaleRegistrations(
         [resold, sameOwner, inOneTx],
@@ -16214,6 +16220,7 @@ async function main() {
       );
     } finally {
       globalThis.fetch = realFetch;
+      globalThis.setTimeout = realSetTimeout;
     }
   }
 
