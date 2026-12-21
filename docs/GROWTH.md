@@ -515,11 +515,14 @@ Read the named-sources table on 2026-12-07.
 
 The entry below set the test: more than about 3 tagged sessions from 18 posts
 would show that writing for teams beats the developer mix. **The 18 posts of
-2026-10-16 to 2026-11-25 brought none.** Older posts brought 7 tagged sessions
-in the same weeks (6 of the 7 from Farcaster links), so the
-tags were being recorded. All 7 read one page and left.
+2026-10-16 to 2026-11-25 brought none, and that isn't a fair test: they went out
+on Farcaster only.** Typefully holds no post dated after 2026-10-09. The refill
+PR merged and nobody scheduled the X half, which nothing in the repo can see.
+Older posts brought 7 tagged sessions in the same weeks (6 of the 7 from
+Farcaster links), so the tags were being recorded. All 7 read one page and left.
 
-By that test the channel is presence only. The owner chose on 2026-12-21 to keep
+So the batch says something about Farcaster and nothing about X, and
+@walletlinkETH has had no scheduled post since 2026-10-09. The owner chose on 2026-12-21 to keep
 posting, for the reason given on 2026-10-13: a prospect who gets a cold message
 looks at the account, and an account that stopped reads as a product that
 stopped.

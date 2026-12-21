@@ -629,11 +629,11 @@
       "date": "2026-12-28",
       "slug": "tier-column",
       "x": {
-        "text": "your holder CSV has a tier column, a balance, maybe a note about each wallet\n\nall of it comes back in the export, with the X and Farcaster accounts beside it\n\nno rebuilding the sheet afterwards: https://walletlink.social/?ref=x-tier-column",
+        "text": "your holder CSV has a tier column, a region, maybe a note about each wallet\n\nall of it comes back in the export, with the X and Farcaster accounts beside it\n\nno rebuilding the sheet afterwards: https://walletlink.social/?ref=x-tier-column",
         "link": "https://walletlink.social/?ref=x-tier-column"
       },
       "fc": {
-        "text": "your holder CSV has a tier column, a balance, maybe a note about each wallet\n\nall of it comes back in the export, with the X and Farcaster accounts beside it\n\nno rebuilding the sheet afterwards\nhttps://walletlink.social/?ref=fc-tier-column",
+        "text": "your holder CSV has a tier column, a region, maybe a note about each wallet\n\nall of it comes back in the export, with the X and Farcaster accounts beside it\n\nno rebuilding the sheet afterwards\nhttps://walletlink.social/?ref=fc-tier-column",
         "link": "https://walletlink.social/?ref=fc-tier-column"
       }
     },
@@ -668,11 +668,11 @@
       "date": "2027-01-04",
       "slug": "living-list",
       "x": {
-        "text": "a wallet that resolved to nothing in the fall can resolve today\n\nthe index gains accounts every day, and a saved lookup marks the rows that gained one since you last opened it\n\nwith every pack: https://walletlink.social/?ref=x-living-list",
+        "text": "a wallet that resolved to nothing in the fall can resolve today\n\nthe index gains accounts every day, so take the rows that came back empty and run only those again\n\na miss still costs nothing: https://walletlink.social/?ref=x-living-list",
         "link": "https://walletlink.social/?ref=x-living-list"
       },
       "fc": {
-        "text": "a wallet that resolved to nothing in the fall can resolve today\n\nthe index gains accounts every day, and a saved lookup marks the rows that gained one since you last opened it\n\nwith every pack\nhttps://walletlink.social/?ref=fc-living-list",
+        "text": "a wallet that resolved to nothing in the fall can resolve today\n\nthe index gains accounts every day, so take the rows that came back empty and run only those again\n\na miss still costs nothing\nhttps://walletlink.social/?ref=fc-living-list",
         "link": "https://walletlink.social/?ref=fc-living-list"
       }
     },

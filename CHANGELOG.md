@@ -8,8 +8,9 @@ All notable changes to walletlink.social. Newest first.
 2026-11-25, and `daily-cast` had failed on every cast day since then.
 
 - **Each post states one thing the product does**, for a team that opens the
-  account to see who we are. The last 18 posts brought no tagged visits, so
-  this batch is judged as presence and not as traffic (`docs/GROWTH.md`).
+  account to see who we are. The last 18 posts brought no tagged visits, but
+  they went out on Farcaster only: the X half was never scheduled
+  (`docs/GROWTH.md`).
 - **No post quotes a match rate**, and none promotes contract import while
   STA-80 is open.
 - **`check:social` can record a gap that already happened.** `PAST_GAPS` names
