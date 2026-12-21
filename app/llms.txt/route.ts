@@ -180,7 +180,7 @@ The handle export leaves out the ones we checked and found dead, so a campaign i
 
 ## Coverage, in two numbers rather than one
 
-There is no single match rate, and quoting one hides the thing that decides a campaign. The chain matters more than the collection does. Measured on ${CHAIN_MATCH_RATES_MEASURED_ON} against our own index with no external calls: Base ${CHAIN_MATCH_RATES.base.either_pct}% and Ethereum ${CHAIN_MATCH_RATES.ethereum.either_pct}% of holders have an X or Farcaster account. Base is roughly three times Ethereum because Base is where Farcaster lives. Use the row for your chain, not an average; the full measured table is machine-readable as match_rates on GET /api/v1/stats.
+There is no single match rate, and quoting one hides what decides a campaign: the chain and the collection. Measured on ${CHAIN_MATCH_RATES_MEASURED_ON} against our own index with no external calls: Base ${CHAIN_MATCH_RATES.base.either_pct}% and Ethereum ${CHAIN_MATCH_RATES.ethereum.either_pct}% of holders have an X or Farcaster account. Base is roughly three times Ethereum because Base is where Farcaster lives, and single collections vary as much as chains do. Start from the row for your chain, not an average; the full measured table is machine-readable as match_rates on GET /api/v1/stats.
 
 Keep two separate numbers apart. “Has an identity” counts ENS and Lens and is a resolution rate. “Has an X or Farcaster account” is the smaller of the two, it is the number a campaign plans around, and it is the one that is billed. Tools that match wallets to social accounts typically publish rates in the low single digits.
 

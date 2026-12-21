@@ -1100,8 +1100,8 @@ paths:
 
         `match_rates` is different in kind from the counts around it: a dated
         measurement of real collections, served as constants so an agent can
-        plan a spend without reading a docs page. The chain decides a list’s
-        match rate more than anything else about it; use the row for your
+        plan a spend without reading a docs page. The chain and the
+        collection both move a list’s match rate; start from the row for your
         chain with [`POST /estimate`](/api-reference/estimate).
       x-match-credits: 0
       x-rate-limit-units: 0
@@ -1151,22 +1151,22 @@ paths:
                     avg_followers: 210
                     max_followers: 1200000
                   match_rates:
-                    measured_on: '2026-08-17'
-                    basis: Measured across 26 real collections and 72,318 holders, against the index alone.
-                    overall_either_pct: 30.8
+                    measured_on: '2026-12-21'
+                    basis: Measured across 44 real collections and 195,863 holders, against the index alone.
+                    overall_either_pct: 25.4
                     by_chain:
                       base:
                         collections: 8
-                        holders: 35294
-                        farcaster_pct: 44.4
-                        x_pct: 32.1
-                        either_pct: 46.2
+                        holders: 100517
+                        farcaster_pct: 36.0
+                        x_pct: 27.9
+                        either_pct: 38.3
                       ethereum:
-                        collections: 9
-                        holders: 17462
-                        farcaster_pct: 12.2
-                        x_pct: 12.6
-                        either_pct: 16.6
+                        collections: 18
+                        holders: 66076
+                        farcaster_pct: 7.1
+                        x_pct: 7.8
+                        either_pct: 10.6
                 meta:
                   generated_at: '2026-08-14T12:00:00.000Z'
                   as_of: '2026-08-14T04:30:00.000Z'
@@ -2074,8 +2074,8 @@ components:
               type: integer
               description: |
                 `low` plus the never-checked addresses at the measured
-                overall match rate. A band, not a quote; the chain decides
-                the real rate.
+                overall match rate. A band, not a quote; the chain and the
+                collection decide the real rate.
             note:
               type: string
               description: How to read the band, with the measured basis.

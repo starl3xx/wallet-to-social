@@ -24,6 +24,14 @@ function rotateProvider() {
 }
 
 /**
+ * True when ENS answered with a revert. That is a name that does not resolve,
+ * for anybody, every time; anything else is a lookup that never completed.
+ */
+function isRevert(error: unknown): boolean {
+  return (error as { code?: string } | null)?.code === 'CALL_EXCEPTION';
+}
+
+/**
  * Wraps a promise with a timeout
  * Rejects with a timeout error if the promise doesn't resolve in time
  */
@@ -51,7 +59,11 @@ export interface ENSResult {
   email: string | null;
 }
 
-export async function getENSName(wallet: string): Promise<string | null> {
+export async function getENSName(
+  wallet: string,
+  /** Told when no answer came, which `null` alone reads as "no name". */
+  onError?: () => void
+): Promise<string | null> {
   const provider = getProvider();
   try {
     const name = await withTimeout(
@@ -64,12 +76,17 @@ export async function getENSName(wallet: string): Promise<string | null> {
     if (error instanceof Error && error.message.includes('timed out')) {
       console.error(error.message);
     }
+    if (!isRevert(error)) onError?.();
     rotateProvider();
     return null;
   }
 }
 
-export async function getENSTextRecords(ensName: string): Promise<{
+export async function getENSTextRecords(
+  ensName: string,
+  /** Told when an X handle record could not be read, as `getENSName` is. */
+  onError?: () => void
+): Promise<{
   twitter: string | null;
   url: string | null;
   github: string | null;
@@ -122,6 +139,14 @@ export async function getENSTextRecords(ensName: string): Promise<{
         ),
       ]);
 
+    if (
+      [twitter1, twitter2, twitter3].some(
+        (t) => t.status === 'rejected' && !isRevert(t.reason)
+      )
+    ) {
+      onError?.();
+    }
+
     // Find first valid Twitter handle
     for (const t of [twitter1, twitter2, twitter3]) {
       if (t.status === 'fulfilled' && t.value) {
@@ -142,6 +167,7 @@ export async function getENSTextRecords(ensName: string): Promise<{
     if (error instanceof Error && error.message.includes('timed out')) {
       console.error(error.message);
     }
+    if (!isRevert(error)) onError?.();
     rotateProvider();
     return result;
   }
@@ -220,7 +246,16 @@ export async function batchLookupENS(
   onProgress?: (completed: number, found: number) => void,
   batchSize = 50,
   delayMs = 50,
-  opts?: { deadline?: number; failedWallets?: Set<string> }
+  opts?: {
+    deadline?: number;
+    failedWallets?: Set<string>;
+    /**
+     * Wallets ENS gave no answer for. Separate from `failedWallets`, which
+     * stops the job worker caching a wallet, so passing this changes nothing
+     * about what a lookup saves.
+     */
+    erroredWallets?: Set<string>;
+  }
 ): Promise<Map<string, ENSResult>> {
   const results = new Map<string, ENSResult>();
   let found = 0;
@@ -235,7 +270,9 @@ export async function batchLookupENS(
     const batchResults = await Promise.allSettled(
       batch.map(async (wallet) => ({
         wallet: wallet.toLowerCase(),
-        ensName: await getENSName(wallet),
+        ensName: await getENSName(wallet, () =>
+          opts?.erroredWallets?.add(wallet.toLowerCase())
+        ),
       }))
     );
 
@@ -267,7 +304,9 @@ export async function batchLookupENS(
     const batch = walletsWithENS.slice(i, i + batchSize);
     const batchResults = await Promise.allSettled(
       batch.map(async ([wallet, ensName]) => {
-        const records = await getENSTextRecords(ensName);
+        const records = await getENSTextRecords(ensName, () =>
+          opts?.erroredWallets?.add(wallet)
+        );
         const result: ENSResult = {
           wallet,
           ensName,

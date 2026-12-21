@@ -6,6 +6,8 @@ import {
   CHAIN_MATCH_RATES,
   CHAIN_MATCH_RATES_MEASURED_ON,
   CHAIN_MATCH_RATE_OVERALL_PCT,
+  CHAIN_MATCH_SAMPLE_COLLECTIONS,
+  CHAIN_MATCH_SAMPLE_HOLDERS,
 } from '@/lib/public-figures';
 
 export const runtime = 'nodejs';
@@ -29,7 +31,7 @@ const CREDITS_COST = 0;
 /**
  * The measured per-chain match rates, served where an agent plans a spend
  * (docs/AGENT-SYSTEM.md, gap 19). Constants, not database counts: they come
- * from the dated 26-collection measurement recorded in the coverage docs and
+ * from the dated 44-collection measurement recorded in the coverage docs and
  * registered in scripts/check-published-figures.ts, which is also what keeps
  * them from being quoted after they age out. Percentages are of holders with
  * an X or Farcaster account, the billable predicate; `either_pct` is the
@@ -38,8 +40,7 @@ const CREDITS_COST = 0;
  */
 const MATCH_RATES = {
   measured_on: CHAIN_MATCH_RATES_MEASURED_ON,
-  basis:
-    'Measured across 26 real collections and 72,318 holders, against the index alone. The chain decides this more than anything else about a collection; use the row for your chain, not the overall figure.',
+  basis: `Measured across ${CHAIN_MATCH_SAMPLE_COLLECTIONS} real collections and ${CHAIN_MATCH_SAMPLE_HOLDERS} holders, against the index alone. The chain and the collection both move this; start from the row for your chain, not the overall figure.`,
   overall_either_pct: CHAIN_MATCH_RATE_OVERALL_PCT,
   by_chain: CHAIN_MATCH_RATES,
 };

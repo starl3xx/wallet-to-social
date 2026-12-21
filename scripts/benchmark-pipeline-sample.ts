@@ -7,6 +7,12 @@
  * be compared directly and the site's headline match-rate claim can be checked
  * against something reproducible.
  *
+ * **The index is part of the pipeline, and until 2026-12-21 this script left it
+ * out** while this comment said it was in. The run answered for the live sources
+ * alone, which find fewer X handles than the index holds: 5.0% against 9.0% on
+ * one 600-wallet sample. Both halves are printed now, and the combined row is
+ * the one a customer gets and the one we publish.
+ *
  * Sampling rather than running all ~32k holders keeps the provider spend small.
  * A simple random sample of n from the pooled holder set gives a binomial
  * estimate; the 95% CI is printed so the claim can be stated honestly.
@@ -17,110 +23,14 @@
 import { batchFetchWeb3Bio } from '../lib/web3bio';
 import { batchFetchNeynar } from '../lib/neynar';
 import { batchLookupENS } from '../lib/ens';
-import { getContractHolders } from '../lib/contract-holders';
-import type { SupportedChain } from '../lib/chains';
+import { inArray } from 'drizzle-orm';
+import { getDb } from '../db';
+import { socialGraph } from '../db/schema';
+import { SAMPLE_COLLECTIONS } from './benchmark-collections';
+import { getAllHolders } from './benchmark-holders';
 
-const SAMPLE = Number(process.argv[2] ?? 500);
+const SAMPLE = Number(process.argv[2] ?? 2000);
 const SEED = Number(process.argv[3] ?? 42);
-
-// The exact collections measured by benchmark-match-rate.ts, recorded so this
-// sample is drawn from the same population and the two numbers are comparable.
-const COLLECTIONS: Array<{
-  chain: SupportedChain;
-  address: string;
-  name: string;
-}> = [
-  {
-    chain: 'ethereum',
-    address: '0x160629982602c135a92775e33771938d02dd79a5',
-    name: 'Fuego',
-  },
-  {
-    chain: 'ethereum',
-    address: '0x201ed6c53fe2ab2eaa7550a3cff0c06bf410781c',
-    name: 'ROCKATERAL',
-  },
-  {
-    chain: 'ethereum',
-    address: '0xa9cadbc8364cd1dd6c6c9f4172ab80d09b5c1ca3',
-    name: 'Unusual Society',
-  },
-  {
-    chain: 'ethereum',
-    address: '0x38793a3fdfd098e820ddf59706280681354341fc',
-    name: 'BRAINROT',
-  },
-  {
-    chain: 'ethereum',
-    address: '0x160960fe96d3d61d606c4ce5d39d0bb63758303a',
-    name: 'Rilato',
-  },
-  {
-    chain: 'ethereum',
-    address: '0xe21ebcd28d37a67757b9bc7b290f4c4928a430b1',
-    name: 'The Saudis',
-  },
-  {
-    chain: 'ethereum',
-    address: '0xed346cef754407662144336fd2835d3600168d1f',
-    name: 'Compas',
-  },
-  {
-    chain: 'ethereum',
-    address: '0x155ae5eec7bf1dc2dbee07ef0577fa74e8d8ecb8',
-    name: 'Rock Bottom',
-  },
-  {
-    chain: 'ethereum',
-    address: '0xb8ea78fcacef50d41375e44e6814ebba36bb33c4',
-    name: 'Good Vibes Club',
-  },
-  {
-    chain: 'robinhood',
-    address: '0xd6577124f96394faee65afd2408f2ffa88445f63',
-    name: 'Spritehood Wisp',
-  },
-  {
-    chain: 'robinhood',
-    address: '0x93facfffc40edd42898aa74a1f2ba8ff28662799',
-    name: 'fuwa',
-  },
-  {
-    chain: 'robinhood',
-    address: '0xf08c65564eb07d880021105489552080b08e4319',
-    name: 'Robinhood Punks',
-  },
-  {
-    chain: 'robinhood',
-    address: '0xb92a3a91849ebff6ed2ecc4a8a79c62a5106c7aa',
-    name: 'RoboBrokers',
-  },
-  {
-    chain: 'robinhood',
-    address: '0x14924807ff03f410f0965a25d66bf44e1e926841',
-    name: 'H00dle',
-  },
-  {
-    chain: 'robinhood',
-    address: '0xe3b34c4bb0f12c82143745eee6a6cf4e3154b1fa',
-    name: 'CASHCAT',
-  },
-  {
-    chain: 'robinhood',
-    address: '0x0130adfd81393dcb5f510469635413bae1cd6402',
-    name: 'Script Kiddies',
-  },
-  {
-    chain: 'robinhood',
-    address: '0xc06a2fa2dc084017e5c06a1ed0941042ab363784',
-    name: 'Hoodrats',
-  },
-  {
-    chain: 'robinhood',
-    address: '0x57069d845701b50f41327362c1c23789043f8dec',
-    name: 'PitBoys',
-  },
-];
 
 /** Deterministic PRNG so a stated sample can be reproduced exactly. */
 function mulberry32(a: number) {
@@ -134,15 +44,16 @@ function mulberry32(a: number) {
 }
 
 async function main() {
-  console.log(`Pooling holders from ${COLLECTIONS.length} collections…`);
+  console.log(`Pooling holders from ${SAMPLE_COLLECTIONS.length} collections…`);
   const pool = new Set<string>();
-  for (const c of COLLECTIONS) {
+  for (const c of SAMPLE_COLLECTIONS) {
     try {
-      const held = await getContractHolders(c.address, c.chain, 10000);
-      held.wallets.forEach((w) => pool.add(w.toLowerCase()));
-      process.stdout.write(`  ${c.name}: ${held.wallets.length}\n`);
+      const wallets = await getAllHolders(c);
+      wallets.forEach((w) => pool.add(w));
+      process.stdout.write(`  ${c.name}: ${wallets.length}\n`);
     } catch (e) {
-      console.log(`  ${c.name}: SKIPPED (${(e as Error).message})`);
+      // Fatal: a missing collection changes the population being sampled.
+      throw new Error(`${c.name}: ${(e as Error).message}`);
     }
   }
 
@@ -162,32 +73,104 @@ async function main() {
   if (!neynarKey) throw new Error('NEYNAR_API_KEY required');
 
   console.log('Running live pipeline…');
-  const web3bio = await batchFetchWeb3Bio(sample);
+  const failed = new Set<string>();
+  const web3bio = await batchFetchWeb3Bio(sample, undefined, undefined, {
+    failedWallets: failed,
+  });
   console.log(`  web3.bio: ${web3bio.size} responded`);
-  const neynar = await batchFetchNeynar(sample, neynarKey);
+  const neynar = await batchFetchNeynar(
+    sample,
+    neynarKey,
+    undefined,
+    undefined,
+    { failedWallets: failed }
+  );
   console.log(`  neynar:   ${neynar.size} responded`);
-  const ens = await batchLookupENS(sample);
-  console.log(`  ens:      ${ens.size} responded\n`);
+  // A failed lookup reads as "no identity" and would lower the published rate.
+  if (failed.size > 0) {
+    throw new Error(
+      `${failed.size} live lookups failed; do not publish this run`
+    );
+  }
 
-  let twitter = 0;
-  let farcaster = 0;
-  let either = 0;
-  let anyIdentity = 0;
+  let ensErrors = new Set<string>();
+  const ens = await batchLookupENS(sample, undefined, undefined, undefined, {
+    erroredWallets: ensErrors,
+  });
+  for (let round = 0; round < 3 && ensErrors.size > 0; round++) {
+    const again = new Set<string>();
+    const more = await batchLookupENS(
+      [...ensErrors],
+      undefined,
+      10,
+      undefined,
+      { erroredWallets: again }
+    );
+    for (const [wallet, result] of more) ens.set(wallet, result);
+    ensErrors = again;
+  }
+  console.log(
+    `  ens:      ${ens.size} responded, ${ensErrors.size} unanswered`
+  );
+  if (ensErrors.size > 0) {
+    throw new Error(
+      `${ensErrors.size} ENS lookups got no answer after three retries; do not publish this run`
+    );
+  }
+
+  const db = getDb();
+  if (!db) throw new Error('DATABASE_URL required');
+  const index = new Map<string, typeof socialGraph.$inferSelect>();
+  for (let i = 0; i < sample.length; i += 1000) {
+    const rows = await db
+      .select()
+      .from(socialGraph)
+      .where(inArray(socialGraph.wallet, sample.slice(i, i + 1000)));
+    for (const r of rows) index.set(r.wallet, r);
+  }
+  console.log(`  index:    ${index.size} rows\n`);
+
+  const tally = () => ({ twitter: 0, farcaster: 0, either: 0, anyIdentity: 0 });
+  const counts = { index: tally(), live: tally(), combined: tally() };
+  const count = (
+    t: ReturnType<typeof tally>,
+    tw: boolean,
+    fc: boolean,
+    other: boolean
+  ) => {
+    if (tw) t.twitter++;
+    if (fc) t.farcaster++;
+    if (tw || fc) t.either++;
+    if (tw || fc || other) t.anyIdentity++;
+  };
 
   for (const w of sample) {
+    const g = index.get(w);
     const b = web3bio.get(w);
     const n = neynar.get(w);
     const e = ens.get(w);
 
-    const tw = b?.twitter_handle || n?.twitter_handle || e?.twitter || null;
-    const fc = b?.farcaster || n?.farcaster || null;
-    const other =
-      b?.ens_name || e?.ensName || b?.lens || b?.github || e?.github || null;
+    const heldX = !!g?.twitterHandle;
+    const heldFc = !!g?.farcaster;
+    const heldOther = !!(g?.ensName || g?.lens || g?.github);
+    const liveX = !!(b?.twitter_handle || n?.twitter_handle || e?.twitter);
+    const liveFc = !!(b?.farcaster || n?.farcaster);
+    const liveOther = !!(
+      b?.ens_name ||
+      e?.ensName ||
+      b?.lens ||
+      b?.github ||
+      e?.github
+    );
 
-    if (tw) twitter++;
-    if (fc) farcaster++;
-    if (tw || fc) either++;
-    if (tw || fc || other) anyIdentity++;
+    count(counts.index, heldX, heldFc, heldOther);
+    count(counts.live, liveX, liveFc, liveOther);
+    count(
+      counts.combined,
+      heldX || liveX,
+      heldFc || liveFc,
+      heldOther || liveOther
+    );
   }
 
   const n = sample.length;
@@ -198,14 +181,21 @@ async function main() {
   };
 
   console.log(
-    `FULL PIPELINE on n=${n} random holders (18 collections, 2 chains)`
+    `FULL PIPELINE on n=${n} random holders (${SAMPLE_COLLECTIONS.length} collections, 2 chains)`
   );
-  console.log(`  Twitter/X:              ${twitter}  ${ci(twitter)}`);
-  console.log(`  Farcaster:              ${farcaster}  ${ci(farcaster)}`);
-  console.log(`  X or Farcaster:         ${either}  ${ci(either)}`);
-  console.log(
-    `  Any identity (incl ENS/Lens/GitHub): ${anyIdentity}  ${ci(anyIdentity)}`
-  );
+  for (const [label, t] of [
+    ['Index alone', counts.index],
+    ['Live sources alone', counts.live],
+    ['COMBINED, what a customer gets', counts.combined],
+  ] as const) {
+    console.log(`\n${label}`);
+    console.log(`  Twitter/X:              ${t.twitter}  ${ci(t.twitter)}`);
+    console.log(`  Farcaster:              ${t.farcaster}  ${ci(t.farcaster)}`);
+    console.log(`  X or Farcaster:         ${t.either}  ${ci(t.either)}`);
+    console.log(
+      `  Any identity (incl ENS/Lens/GitHub): ${t.anyIdentity}  ${ci(t.anyIdentity)}`
+    );
+  }
   console.log(`\n95% confidence intervals, normal approximation.`);
 }
 

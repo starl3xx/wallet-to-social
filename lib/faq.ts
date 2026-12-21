@@ -139,7 +139,7 @@ export const FAQ: readonly FaqEntry[] = [
     answer: [
       {
         kind: 'p',
-        text: 'There is no single match rate, and the chain matters more than anything else. Use the row for your chain rather than an average: an average of these collections describes no collection in particular.',
+        text: 'There is no single match rate, because the chain and the collection both move it. Start from the row for your chain rather than an average: an average of these collections describes no collection in particular.',
       },
       {
         kind: 'table',
@@ -153,7 +153,7 @@ export const FAQ: readonly FaqEntry[] = [
       },
       {
         kind: 'p',
-        text: 'Base is roughly three times Ethereum because Base is where Farcaster lives. Tools that match wallets to social accounts typically publish rates in the low single digits, so even the lowest chain here clears that by a wide margin.',
+        text: 'Base is roughly three times Ethereum because Base is where Farcaster lives. Collections vary as much as chains do: one built around Farcaster can match most of its holders, and a list from outside that community almost none. Tools that match wallets to social accounts typically publish rates in the low single digits, so even the lowest chain here clears that by a wide margin.',
       },
       {
         kind: 'p',

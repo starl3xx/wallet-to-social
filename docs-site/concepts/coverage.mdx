@@ -8,9 +8,9 @@ The single most common question is “what percentage of my list will match”. 
 ## Two different numbers
 
 <CardGroup cols={2}>
-  <Card title="16% to 46% has an X or Farcaster account">
-    The chain decides this, more than anything else about your collection. See
-    the measurements below.
+  <Card title="11% to 38% has an X or Farcaster account">
+    The chain moves this, and so does the collection. See the measurements
+    below.
   </Card>
   <Card title="Whether it still works is separate">
     Having an account and reaching it are different claims. We check every
@@ -22,24 +22,31 @@ The single most common question is “what percentage of my list will match”. 
 ## What a real collection resolves to
 
 There is no single match rate, and quoting one would hide the thing that matters
-most. We measured 26 collections across three chains on 2026-08-17, against our
+most. We measured 44 collections across three chains on 2026-12-21, against our
 own index only, with no external API calls at measurement time.
 
-| Chain           | Collections | Holders    | On Farcaster | With an X handle | Either    |
-| --------------- | ----------- | ---------- | ------------ | ---------------- | --------- |
-| Base            | 8           | 35,294     | 44.4%        | 32.1%            | **46.2%** |
-| Ethereum        | 9           | 17,462     | 12.2%        | 12.6%            | **16.6%** |
-| Robinhood Chain | 9           | 19,562     | 11.5%        | 12.2%            | **15.6%** |
-| **All three**   | **26**      | **72,318** |              |                  | **30.8%** |
+| Chain           | Collections | Holders     | On Farcaster | With an X handle | Either    |
+| --------------- | ----------- | ----------- | ------------ | ---------------- | --------- |
+| Base            | 8           | 100,517     | 36.0%        | 27.9%            | **38.3%** |
+| Ethereum        | 18          | 66,076      | 7.1%         | 7.8%             | **10.6%** |
+| Robinhood Chain | 18          | 29,270      | 10.9%        | 12.1%            | **14.9%** |
+| **All three**   | **44**      | **195,863** |              |                  | **25.4%** |
 
-**Base is roughly three times Ethereum**, and that is not a quirk of the
-collections we picked. Base is where Farcaster lives, so a Base collection’s
-holders are disproportionately people who have already linked a social account
-to a wallet. If you are planning a campaign, the chain your holders are on will
-move your reachable audience more than the size of your collection does.
+**Base is more than three times Ethereum.** Base is where Farcaster lives, so a
+Base collection’s holders are disproportionately people who have already linked
+a social account to a wallet.
 
-Use the row for your chain rather than the average. The average is the honest
-summary of these 26 collections and it describes no collection in particular.
+**Single collections vary even more than chains do.** On Base they ran from 0.6%
+to 86.0%, and the highest is a collection built around Farcaster: without it,
+Base is 26.0%. Ethereum ran from 5.7% to 29.2%, with the large 2021 collections
+at the low end. Robinhood Chain ran from 7.0% to 42.4%.
+
+These rates are lower than the ones this page showed from August 2026 (46.2%,
+16.6% and 15.6%). Most of the change is the sample, which now includes nine large
+2021 Ethereum collections, and not the index.
+
+Start from the row for your chain rather than the average. The average is the honest
+summary of these 44 collections and it describes no collection in particular.
 
 The same table is machine-readable as `match_rates` on
 [`GET /v1/stats`](/api-reference/stats), so an agent can plan a spend from it
@@ -94,7 +101,7 @@ X handles are a different shape of problem. There is no protocol-level registry 
 - We reviewed the record directly. Arrives as `manual`, and it is a handful of
   records rather than a route at scale.
 
-All four are attested rather than inferred, and together they account for **over 99.7% of the 1.20 million wallets with a linked X handle**.
+All four are attested rather than inferred, and together they account for **over 99.6% of the 1.20 million wallets with a linked X handle**.
 
 The third route is the newest and it is worth saying what it adds beyond reach.
 The first two record a handle as a string, captured once. Where the platform
@@ -119,11 +126,11 @@ Someone can verify a handle and later rename or lose that account. Nothing in
 any attestation notices, because an attestation records a name at a moment.
 
 So we resolve the X handles in the index against X itself, on a daily schedule.
-The job has resolved 493,452 handles so far, and today 99.9% of the distinct
+The job has resolved 494,537 handles so far, and today 99.9% of the distinct
 handles we hold carry a state; the daily job works through new arrivals and
 transport retries oldest-first. Of the handles that returned a state,
-**68.4% are live, 20.7% suspended and 10.9% no longer in use**. The resolved
-count runs slightly ahead of the 489,618 distinct handles we hold, because the
+**66.5% are live, 22.1% suspended and 11.4% no longer in use**. The resolved
+count runs slightly ahead of the 490,700 distinct handles we hold, because the
 checker keeps a state for every handle it has ever seen, replaced ones
 included.
 

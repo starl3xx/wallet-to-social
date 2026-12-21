@@ -4100,6 +4100,31 @@ const MUTATIONS: Mutation[] = [
     from: '      return `the ${n} ${subject.measuredNoun}${subject.ofCollection}`;',
     to: '      return `the ${n} ${subject.measuredNoun}${subject.ofCollection} the index imported`;',
   },
+  // --- STA-79: streams that never end, and a check that skipped itself ----
+  {
+    name: 'the MCP server advertises change notifications again, so a listen stream never ends',
+    file: 'app/api/mcp/route.ts',
+    from: '    capabilities: { tools: { listChanged: false } },',
+    to: '    capabilities: { tools: { listChanged: true } },',
+  },
+  {
+    name: 'the registration check starts at the head, so it never sees a re-registration',
+    file: 'lib/basenames.ts',
+    from: '    let block = Math.min(...chunk.map((c) => c.writtenAt));',
+    to: '    let block = headBlock;',
+  },
+  {
+    name: 'a registration check that cannot run passes every name again',
+    file: 'lib/basenames.ts',
+    from: '          throw new Error(\n            `Basenames: the registration check failed at block',
+    to: '          return candidates;\n          throw new Error(\n            `Basenames: the registration check failed at block',
+  },
+  {
+    name: 'a refused log range is asked for again on every quiet page',
+    file: 'lib/log-window.ts',
+    from: '    this.width = Math.min(this.width * 2, this.ceiling);',
+    to: '    this.width = this.width * 2;',
+  },
   // --- STA-39 C: who pays for MCP discovery ------------------------------
   {
     name: 'credentialed discovery keys on the shared egress address again',
@@ -6636,7 +6661,7 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'STA-54: the Apify README over-claims the attested share again (live 2026-09-17 to 2026-09-29)',
     file: 'integrations/apify-actor/README.md',
-    from: 'Over 99.7% of the wallets in the index with a linked X handle got that link by one of these four routes.',
+    from: 'Over 99.6% of the wallets in the index with a linked X handle got that link by one of these four routes.',
     to: 'Over 99.9% of the wallets in the index with a linked X handle got that link by one of the first two routes.',
   },
   {
@@ -6771,14 +6796,14 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'STA-54: the README counts the attested share per handle again',
     file: 'README.md',
-    from: 'Over 99.7% of X matches are links the wallet owner published themselves:',
-    to: 'Over 99.7% of handles were published by the wallet owner themselves:',
+    from: 'Over 99.6% of X matches are links the wallet owner published themselves:',
+    to: 'Over 99.6% of handles were published by the wallet owner themselves:',
   },
   {
     name: 'STA-54: the Apify README counts the attested share per handle again',
     file: 'integrations/apify-actor/README.md',
-    from: 'Over 99.7% of the wallets in the index with a linked X handle got that link by one of these four routes.',
-    to: 'Over 99.7% of the X handles in the index arrive by one of these four routes.',
+    from: 'Over 99.6% of the wallets in the index with a linked X handle got that link by one of these four routes.',
+    to: 'Over 99.6% of the X handles in the index arrive by one of these four routes.',
   },
   {
     name: 'STA-54: /vs/absolute-labs counts the attested share per handle again',
