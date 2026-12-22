@@ -49,7 +49,7 @@ if [ "${1:-}" = "--uninstall" ]; then
   exit 0
 fi
 
-if [ -z "${UD_WRITTEN_PERMISSION:-}" ]; then
+if ! [[ "${UD_WRITTEN_PERMISSION:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
   echo "Refused: Unstoppable Domains has not agreed to these harvests. See scripts/ud-permission.ts." >&2
   exit 1
 fi
@@ -79,6 +79,10 @@ EOF
   echo "created $ENV_FILE: run scripts/migrate-create-ud-harvester.ts to fill DATABASE_URL"
 fi
 chmod 600 "$ENV_FILE"
+# The agents do not inherit this shell, so the date goes where they read it.
+if ! grep -q '^UD_WRITTEN_PERMISSION=' "$ENV_FILE"; then
+  printf '\nUD_WRITTEN_PERMISSION=%s\n' "$UD_WRITTEN_PERMISSION" >>"$ENV_FILE"
+fi
 
 # 3. The agents.
 mkdir -p "$AGENTS" "$(dirname "$LOG")"

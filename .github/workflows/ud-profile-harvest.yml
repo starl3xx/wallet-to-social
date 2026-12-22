@@ -62,4 +62,6 @@ jobs:
       - run: npx tsx scripts/harvest-ud-profiles.ts --walk --commit --max-requests "$MAX_REQUESTS"
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Unset until UD agrees in writing (scripts/ud-permission.ts).
+          UD_WRITTEN_PERMISSION: ${{ vars.UD_WRITTEN_PERMISSION }}
           MAX_REQUESTS: ${{ inputs.max_requests || '3000' }}

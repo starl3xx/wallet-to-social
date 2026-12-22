@@ -63,5 +63,7 @@ jobs:
       - run: npx tsx scripts/harvest-ud-domains.ts --commit --max-reads "$MAX_READS"
         env:
           DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          # Unset until UD agrees in writing (scripts/ud-permission.ts).
+          UD_WRITTEN_PERMISSION: ${{ vars.UD_WRITTEN_PERMISSION }}
           ALCHEMY_KEY: ${{ secrets.ALCHEMY_KEY }}
           MAX_READS: ${{ inputs.max_reads || '40000' }}

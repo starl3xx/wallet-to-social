@@ -13,7 +13,9 @@
  * came within one command of installing them once more.
  *
  * When UD agrees, record the date and where the reply is kept in
- * `docs/OPERATIONS.md`, and set `UD_WRITTEN_PERMISSION` to that date.
+ * `docs/OPERATIONS.md`, and set `UD_WRITTEN_PERMISSION` to that date: in the
+ * shell for the Mac installer, which stores it for the agents, and as a GitHub
+ * repository variable for the workflows.
  */
 export function requireUdPermission(): void {
   const granted = process.env.UD_WRITTEN_PERMISSION ?? '';
