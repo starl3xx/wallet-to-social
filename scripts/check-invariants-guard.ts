@@ -5936,6 +5936,56 @@ const MUTATIONS: Mutation[] = [
     to: '',
   },
   {
+    name: 'STA-83 a saved row is marked new without comparing it',
+    file: 'lib/lookup-gains.ts',
+    from: '      if (row[field] || !stored[field]) continue;',
+    to: '      if (!stored[field]) continue;',
+  },
+  {
+    // The lock opens the first N matched rows, so a new match above a paid one
+    // pushes the paid one behind it.
+    name: 'STA-83 gains reach a lookup with locked rows',
+    file: 'app/api/history/[id]/route.ts',
+    from: 'canSeeEnrichment && lookup.matchesDelivered === null',
+    to: 'canSeeEnrichment',
+  },
+  {
+    name: 'STA-83 a removed identity is still announced as new',
+    file: 'lib/lookup-gains.ts',
+    from: '    if (Object.keys(patch).length === 0) return old;\n',
+    to: '',
+  },
+  {
+    name: 'STA-83 a removed handle leaves its companions behind',
+    file: 'lib/lookup-gains.ts',
+    from: '      if (old[field] || !row[field]) continue;',
+    to: '      if (old[field]) continue;',
+  },
+  {
+    name: 'STA-83 a gain overwrites a row that changed since it was read',
+    file: 'lib/lookup-gains.ts',
+    from: 'ON p.ord = r.ord AND p.was = r.item',
+    to: 'ON p.ord = r.ord',
+  },
+  {
+    name: 'STA-83 the count announces a removed identity',
+    file: 'lib/lookup-gains.ts',
+    from: ' AND ${notRemoved(f, KIND[f])})`',
+    to: ')`',
+  },
+  {
+    name: 'STA-83 a free lookup gains follower counts on some rows',
+    file: 'lib/lookup-gains.ts',
+    from: '    if (!scored) delete patch.fc_followers;\n',
+    to: '',
+  },
+  {
+    name: 'STA-83 a reopened lookup loses the uploaded columns',
+    file: 'lib/customer-columns.ts',
+    from: '      columns.add(key);\n',
+    to: '',
+  },
+  {
     name: 'STA-41 the frozen refusal offers a purchase',
     file: 'lib/account-freeze.ts',
     from: "      code: 'ACCOUNT_SUSPENDED',\n    },\n    { status: 403 }",

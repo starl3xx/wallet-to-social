@@ -78,11 +78,10 @@ export default function DashboardPage() {
    *
    * This takes the id and nothing else, through `onSelectLookup`, so the row
    * does not fetch the rows it would immediately throw away. That is not a
-   * spared request: `GET /api/history/[id]` marks the lookup viewed, and
-   * `enrichedWallets` is measured from that timestamp, so fetching here and
-   * again on arrival would compare "new since last look" against a moment ago
-   * and the paid new-match highlights would never appear. The row would spend
-   * the feature it is advertising.
+   * spared request: `GET /api/history/[id]` writes what the lookup gained into
+   * its saved rows, so fetching here and again on arrival would leave nothing
+   * new to mark, and the paid `NEW` marks would never appear. The row would
+   * spend the feature it is advertising.
    */
   const handleSelectLookup = useCallback(
     (lookupId: string) => {

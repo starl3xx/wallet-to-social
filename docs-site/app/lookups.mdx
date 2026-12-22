@@ -158,7 +158,7 @@ With a pack, a saved lookup is a living list rather than a snapshot. Every
 pack includes this.
 
 - **Add addresses** to it later. They are resolved and merged into the existing result rather than starting a separate one, so a holder list that grows stays in one place.
-- **See what is new since you last opened it.** The index gains identities every day, so a wallet that resolved to nothing in March may resolve now. Rows that gained an identity since your last visit are marked `NEW` when you reopen the lookup, which means a list you ran once keeps paying out without you re-running anything.
+- **See what is new since you last opened it.** The index gains identities every day, so a wallet that resolved to nothing in March may resolve now. Reopen the lookup and each row that gained an identity since your last visit shows it, marked `NEW`. This uses no credits, so a list you ran once keeps paying out without you re-running anything. A lookup with locked rows starts gaining once you unlock it.
 
 Added addresses are billed like any others: a match each, and nothing for a miss.
 

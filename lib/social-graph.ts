@@ -1304,39 +1304,6 @@ export async function upsertManualSocialGraph(
 }
 
 /**
- * Find wallets that have been updated/enriched since a given date
- * Used to show "new matches" notifications for users
- */
-export async function getEnrichedWalletsSince(
-  wallets: string[],
-  since: Date
-): Promise<string[]> {
-  const db = getDb();
-  if (!db || wallets.length === 0) return [];
-
-  const lowercaseWallets = wallets.map((w) => w.toLowerCase());
-
-  try {
-    const rows = await db
-      .select({ wallet: socialGraph.wallet })
-      .from(socialGraph)
-      .where(
-        // The has-social clause keeps negative re-checks (which bump
-        // last_updated_at without adding data) out of "new matches" badges
-        sql`${socialGraph.wallet} IN ${lowercaseWallets} AND ${socialGraph.lastUpdatedAt} > ${since}
-            AND (${socialGraph.twitterHandle} IS NOT NULL OR ${socialGraph.farcaster} IS NOT NULL
-                 OR ${socialGraph.ensName} IS NOT NULL OR ${socialGraph.lens} IS NOT NULL
-                 OR ${socialGraph.github} IS NOT NULL)`
-      );
-
-    return rows.map((r) => r.wallet);
-  } catch (error) {
-    console.error('Enriched wallets query error:', error);
-    return [];
-  }
-}
-
-/**
  * Get a single wallet from social_graph by address
  */
 export async function getSocialGraphWallet(

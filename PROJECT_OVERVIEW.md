@@ -679,6 +679,13 @@ primary key). Opening a saved lookup navigates to `/?lookup=<id>`, because the
 results view is a virtualized working surface entangled with `app/page.tsx` and
 a dashboard that also rendered it would be two products sharing a URL.
 
+**A reopened lookup shows what the index has learned since** (`lib/lookup-gains.ts`,
+every pack). A gain is an identity the index has and the saved row has not. The
+`GET` folds gains into the rows, returns their wallets as `enrichedWallets` for
+the `NEW` mark, and writes them back, so the next visit marks only what is newer
+still. It uses no credit, never replaces a saved value, and skips a lookup with
+locked rows. The "N new" pill counts with the same SQL condition.
+
 **The homepage no longer lists saved lookups.** It carried the same card behind
 an `id="my-lookups"` anchor, and `/success` and `/dashboard` both routed to that
 anchor rather than to a lookup. The list has one home now, and

@@ -4,11 +4,11 @@ import {
   getLookupHistory,
   getHistorySummaries,
   getHistoryCount,
-  getEnrichmentCounts,
 } from '@/lib/history';
 import { validateSession, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { getUserAccess } from '@/lib/access';
 import { hasPaidAccess } from '@/lib/credits';
+import { countLookupGains } from '@/lib/lookup-gains';
 import { scrubSuppressed } from '@/lib/suppression';
 
 export async function GET(request: NextRequest) {
@@ -76,12 +76,11 @@ export async function GET(request: NextRequest) {
     const totalCount = includeCount ? await getHistoryCount(userId) : undefined;
 
     /**
-     * Enrichment counts are the "N new matches" pills on the history list, and
-     * they are the same paid feature as the NEW row markers inside a
-     * lookup. Gating one and not the other was worse than gating neither: the
-     * list advertised new matches, opening the lookup showed none, and the act
-     * of opening it advanced `lastViewedAt` and destroyed the window those
-     * matches were counted against.
+     * Enrichment counts are the "N new" pills on the history list, and they
+     * are the same paid feature as the NEW row markers inside a lookup. Gating
+     * one and not the other was worse than gating neither: the list advertised
+     * something new and opening the lookup showed nothing. Both read one
+     * definition (lib/lookup-gains.ts).
      */
     const access = await getUserAccess(session.user.email ?? undefined);
     const canSeeEnrichment = await hasPaidAccess(userId, access.tier);
@@ -89,7 +88,7 @@ export async function GET(request: NextRequest) {
     let enrichmentCounts: Record<string, number> | undefined;
     if (includeEnrichment && canSeeEnrichment && history.length > 0) {
       const lookupIds = history.map((h) => h.id);
-      const countsMap = await getEnrichmentCounts(lookupIds);
+      const countsMap = await countLookupGains(lookupIds);
       enrichmentCounts = Object.fromEntries(countsMap);
     }
 

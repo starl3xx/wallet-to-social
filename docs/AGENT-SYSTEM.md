@@ -141,7 +141,7 @@ the layer with the largest gaps:
   key-authenticated surface was sync-only, so a 10,000-address job was 200
   paced calls across two UTC days. Now it is one submission and a free poll.
 - **Deltas**, missing: the server holds three forms of “what changed since
-  last week” (`getEnrichedWalletsSince`, `social_graph_history`, `x_accounts`
+  last week” (`lib/lookup-gains.ts`, `social_graph_history`, `x_accounts`
   transitions) and exposes none of them to a key, so a weekly agent re-buys
   ~2,370 matches (10,000 × the measured 23.7% rate) to learn that mostly
   nothing changed.
@@ -474,7 +474,8 @@ fixture-first) to refuse drift the way figures drift is refused today.
     wallet set once (or references a `lookup_history` row it owns); a call
     priced by principle 5 (the outcome “nothing changed” is small) answers “N
     of your wallets changed since your watermark”; expanding the N bills
-    normally. Backed by `getEnrichedWalletsSince` plus
+    normally. Backed by the row comparison in `lib/lookup-gains.ts` (never
+    `last_updated_at` alone, which moves on every refresh: STA-83) plus
     `x_accounts` status transitions (which today never touch
     `last_updated_at`, so include them explicitly). Scope strictly to wallets
     the account was previously billed for. **Constraint: principle 8 applies
