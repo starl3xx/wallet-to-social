@@ -15371,15 +15371,102 @@ async function main() {
       readFileSync('app/api/history/[id]/route.ts', 'utf8')
     ).replace(/\s+/g, ' ');
     ok(
-      'a saved lookup ships scrubbed rows and drops suppressed wallets from the enriched list',
+      'a saved lookup scrubs its rows and its gains before it serves, marks or stores either',
       histId.includes(
-        'await scrubSuppressed([ lookup.results as WalletSocialResult[], ])'
+        'await scrubSuppressed([savedRows, current.rows]); const gains = survivingGains( scrub.rowSets[0], scrub.rowSets[1], current.gained ); let servedResults = gains.rows;'
       ) &&
         histId.includes('results: servedResults,') &&
-        histId.includes(
-          'enrichedWallets = enrichedWallets.filter( (w) => !scrub.suppressedWallets.has(w.toLowerCase()) );'
-        )
+        histId.includes('await saveLookupGains(id, gains.patches);') &&
+        histId.includes('enrichedWallets: Object.keys(gains.patches),')
     );
+    ok(
+      'only an entitled account, on a lookup with nothing locked, is given gains',
+      histId.includes(
+        'canSeeEnrichment && lookup.matchesDelivered === null ? await withLookupGains(id, savedRows) : { rows: savedRows, gained: new Set<string>() }'
+      )
+    );
+
+    /**
+     * What a reopened lookup marks as new (STA-83).
+     *
+     * The mark used to be a date on the index row, which several writers move
+     * on every refresh: 6,660 rows marked where 940 had gained an account, and
+     * the account itself never reached the row. Driven through the real
+     * functions, as refusals.
+     */
+    {
+      const gainsLib = await import('@/lib/lookup-gains');
+      const { customerColumns } = await import('@/lib/customer-columns');
+      type Row = import('@/lib/types').WalletSocialResult;
+      type GraphRow = import('@/db').SocialGraph;
+      const graph = (wallet: string, fields: Partial<GraphRow>) =>
+        [
+          wallet,
+          { wallet, lastUpdatedAt: new Date(), ...fields } as GraphRow,
+        ] as const;
+      const saved: Row[] = [
+        { wallet: '0xaa', source: ['none'], priority_score: 1, Tier: 'gold' },
+        { wallet: '0xbb', source: ['graph'], twitter_handle: 'old' },
+        { wallet: '0xcc', source: ['none'] },
+      ];
+      const { rows, gained } = gainsLib.foldGains(
+        saved,
+        new Map([
+          graph('0xaa', { farcaster: 'alice', fcFollowers: 9 }),
+          graph('0xbb', { twitterHandle: 'new' }),
+          graph('0xcc', {}),
+        ])
+      );
+      ok(
+        'a refreshed index row with nothing new is not marked as new',
+        gained.length === 1 && gained[0].wallet === '0xaa'
+      );
+      ok(
+        'a marked row carries the account that made it new',
+        rows[0].farcaster === 'alice' &&
+          rows[0].Tier === 'gold' &&
+          !rows[0].source.includes('none')
+      );
+      ok(
+        'an account the customer already has is never replaced',
+        rows[1] === saved[1]
+      );
+      ok(
+        'a lookup saved without the paid columns does not gain them on some rows',
+        gainsLib.foldGains(
+          [{ wallet: '0xaa', source: ['none'] }],
+          new Map([graph('0xaa', { farcaster: 'alice', fcFollowers: 9 })])
+        ).rows[0].fc_followers === undefined
+      );
+      const removed = gainsLib.survivingGains(
+        saved,
+        [
+          { wallet: '0xaa', source: ['graph'], priority_score: 7 },
+          ...rows.slice(1),
+        ],
+        new Set(['0xaa'])
+      );
+      ok(
+        'a gain the suppression scrub removed leaves no trace on the row',
+        removed.rows[0] === saved[0] &&
+          Object.keys(removed.patches).length === 0
+      );
+      const gainsSrc = withoutComments(
+        readFileSync('lib/lookup-gains.ts', 'utf8')
+      );
+      ok(
+        'every gains statement leaves a locked lookup alone, and none debits a credit',
+        gainsSrc.split('h.matches_delivered IS NULL').length - 1 === 3 &&
+          !/credit_ledger|credit_lots|chargeFor|drawDown/.test(gainsSrc)
+      );
+      ok(
+        'a reopened lookup names the uploaded columns, and none of ours',
+        customerColumns([
+          ...rows,
+          { wallet: '0xdd', source: [], Bag: '3', Note: '', locked: true },
+        ]).join() === 'Tier'
+      );
+    }
     ok(
       'a throw on the saved-lookup read lands in a catch that refuses',
       histId.includes(
@@ -18768,10 +18855,9 @@ async function main() {
        *
        * `onLoadLookup` makes the component fetch and hand over the results;
        * a caller that only navigates would discard them. That is not a spared
-       * request: `GET /api/history/[id]` marks the lookup viewed, and
-       * `enrichedWallets` is measured from that timestamp, so fetching twice
-       * compares "new since last look" against a moment ago and the paid
-       * new-match highlights never appear. `onSelectLookup` short-circuits
+       * request: `GET /api/history/[id]` writes what the lookup gained into
+       * its saved rows, so the second of two fetches finds nothing new and the
+       * paid `NEW` marks never appear. `onSelectLookup` short-circuits
        * before the fetch, and the component must keep offering that door.
        */
       ok(

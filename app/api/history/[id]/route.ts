@@ -5,11 +5,14 @@ import {
   updateLookup,
   updateLookupName,
   markLookupViewed,
-  getLookupLastViewedAt,
   deleteLookup,
   clearLookupGateById,
 } from '@/lib/history';
-import { getEnrichedWalletsSince } from '@/lib/social-graph';
+import {
+  saveLookupGains,
+  survivingGains,
+  withLookupGains,
+} from '@/lib/lookup-gains';
 import { validateSession, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { getUserAccess } from '@/lib/access';
 import { hasPaidAccess } from '@/lib/credits';
@@ -104,8 +107,8 @@ export async function GET(
      * matches they hold, not in which features they unlock.
      *
      * Gating it here also skips the query rather than hiding its result: the
-     * enrichment scan reads every wallet in the lookup against the graph, which
-     * is the most expensive thing this endpoint does, and there is no reason to
+     * comparison reads every wallet in the lookup against the graph, which is
+     * the most expensive thing this endpoint does, and there is no reason to
      * pay for an answer nobody is entitled to see.
      */
     const access = await getUserAccess(validation.email ?? undefined);
@@ -114,21 +117,16 @@ export async function GET(
       access.tier
     );
 
-    // Get the lastViewedAt BEFORE we update it (to find enrichments since last view)
-    let enrichedWallets: string[] = [];
-    if (canSeeEnrichment) {
-      const lastViewedAt = await getLookupLastViewedAt(id);
-      if (lastViewedAt) {
-        const wallets = (lookup.results as WalletSocialResult[]).map(
-          (r) => r.wallet
-        );
-        enrichedWallets = await getEnrichedWalletsSince(wallets, lastViewedAt);
-      }
-    }
+    // A gated lookup is left alone: its lock counts rows in stored order
+    // (lib/lookup-gains.ts).
+    const savedRows = lookup.results as WalletSocialResult[];
+    const current =
+      canSeeEnrichment && lookup.matchesDelivered === null
+        ? await withLookupGains(id, savedRows)
+        : { rows: savedRows, gained: new Set<string>() };
 
     // Mark viewed for everyone, whatever their plan. It is a record of when the
-    // lookup was opened, and keeping it accurate means the window is already
-    // correct on the day somebody upgrades.
+    // lookup was opened; what is new is a comparison of rows, never this date.
     await markLookupViewed(id);
 
     /**
@@ -136,23 +134,24 @@ export async function GET(
      *
      * Removed identifiers are stripped from the stored rows on the way out;
      * every wallet row stays, mapping fields removed, so the table the
-     * customer reopens has the same rows in the same order. The enriched
-     * list is filtered with the same read: "this wallet has new data" is
-     * itself a claim about a suppressed wallet, so it must not survive the
-     * row being stripped.
+     * customer reopens has the same rows in the same order. The gains go
+     * through the same read before anything is marked or written: "this
+     * wallet has new data" is itself a claim about a suppressed wallet, so it
+     * must not survive the row being stripped.
      *
      * Fail closed: a throw lands in the catch below and the request errors
      * rather than serving the stored payload unfiltered.
      */
-    const scrub = await scrubSuppressed([
-      lookup.results as WalletSocialResult[],
-    ]);
-    let servedResults = scrub.rowSets[0];
-    if (scrub.suppressedWallets.size > 0) {
-      enrichedWallets = enrichedWallets.filter(
-        (w) => !scrub.suppressedWallets.has(w.toLowerCase())
-      );
-    }
+    const scrub = await scrubSuppressed([savedRows, current.rows]);
+    const gains = survivingGains(
+      scrub.rowSets[0],
+      scrub.rowSets[1],
+      current.gained
+    );
+    let servedResults = gains.rows;
+    // Written back, so the next visit starts from here and marks only what is
+    // newer still.
+    await saveLookupGains(id, gains.patches);
 
     /**
      * The match gate, mirrored from the job that saved this lookup. History
@@ -169,7 +168,8 @@ export async function GET(
 
     return NextResponse.json({
       results: servedResults,
-      enrichedWallets, // wallets that were updated since last view
+      // wallets whose saved row just gained an identity
+      enrichedWallets: Object.keys(gains.patches),
       /**
        * The lookup's own name.
        *

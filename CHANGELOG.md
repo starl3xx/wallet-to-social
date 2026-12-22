@@ -2,6 +2,29 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-21 (a reopened lookup shows what it gained)
+
+**Saved lookups marked rows `NEW` that had nothing new, and never showed the
+account when they did (STA-83).** The mark was a date that moves on every
+refresh. Across all saved lookups it marked 6,660 rows, and 940 of them had
+gained an X or Farcaster account.
+
+- **A row is new when the index has an identity and the saved row does not.**
+  Nothing else marks it (`lib/lookup-gains.ts`).
+- **The identity is now on the row,** with its reachability and, on a lookup
+  saved with them, its follower counts and score. It is written back, so the
+  next visit marks only what is newer still.
+- **It uses no credits,** as the docs implied. They now say it.
+- **A value the customer already has is never replaced.** A lookup with locked
+  rows is left alone until it is unlocked, and a removed identity is never
+  marked, shown or stored.
+- **The "N new" pill counts the same rows the lookup marks.** It counted by the
+  date too.
+- **Uploaded columns come back.** A reopened lookup left them out of the table
+  and the CSV, although every value was saved.
+- Eight new assertions, one rewritten, and five seeded defects that each fail
+  them.
+
 ### 2026-12-21 (NFT imports read every holder)
 
 **A large NFT collection could import as a partial holder list that said it was

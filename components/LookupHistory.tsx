@@ -65,10 +65,9 @@ interface LookupHistoryProps {
    * skipped entirely when this is passed.
    *
    * It exists because fetching and discarding is not free. `GET
-   * /api/history/[id]` marks the lookup viewed, and `enrichedWallets` is
-   * measured from that timestamp, so fetching here and again at the
-   * destination compares "new since last look" against a moment ago and the
-   * paid new-match highlights never appear.
+   * /api/history/[id]` writes what the lookup gained into its saved rows, so
+   * fetching here and again at the destination leaves the second read with
+   * nothing new and the paid `NEW` marks never appear.
    */
   onSelectLookup?: (id: string, name: string | null) => void;
 }
@@ -173,11 +172,10 @@ export const LookupHistory = memo(function LookupHistory({
        * A caller that navigates takes the id and nothing else.
        *
        * Fetching first and discarding the result is not merely a wasted
-       * request. `GET /api/history/[id]` marks the lookup viewed, and
-       * `enrichedWallets` is computed against that timestamp, so a fetch here
-       * followed by a real one at the destination measures "new since last
-       * look" against a moment ago and the paid new-match highlights never
-       * appear. The row would quietly spend the feature it is advertising.
+       * request. `GET /api/history/[id]` writes the gains into the saved rows,
+       * so a fetch here followed by a real one at the destination finds
+       * nothing new and the paid `NEW` marks never appear. The row would
+       * quietly spend the feature it is advertising.
        */
       if (onSelectLookup) {
         onSelectLookup(id, name);
@@ -313,7 +311,7 @@ export const LookupHistory = memo(function LookupHistory({
                   {enrichmentCount > 0 && (
                     <Badge
                       tone="attested"
-                      title={`${enrichmentCount} new match${enrichmentCount !== 1 ? 'es' : ''}`}
+                      title={`${enrichmentCount} wallet${enrichmentCount !== 1 ? 's' : ''} gained an identity`}
                     >
                       {enrichmentCount} new
                     </Badge>

@@ -5936,6 +5936,38 @@ const MUTATIONS: Mutation[] = [
     to: '',
   },
   {
+    name: 'STA-83 a saved row is marked new without comparing it',
+    file: 'lib/lookup-gains.ts',
+    from: '      if (row[field] || !stored[field]) continue;',
+    to: '      if (!stored[field]) continue;',
+  },
+  {
+    // The lock opens the first N matched rows, so a new match above a paid one
+    // pushes the paid one behind it.
+    name: 'STA-83 gains reach a lookup with locked rows',
+    file: 'app/api/history/[id]/route.ts',
+    from: 'canSeeEnrichment && lookup.matchesDelivered === null',
+    to: 'canSeeEnrichment',
+  },
+  {
+    name: 'STA-83 a removed identity is still announced as new',
+    file: 'lib/lookup-gains.ts',
+    from: '    if (!GAIN_FIELDS.some((f) => row[f] && !old[f])) return old;\n',
+    to: '',
+  },
+  {
+    name: 'STA-83 a free lookup gains follower counts on some rows',
+    file: 'lib/lookup-gains.ts',
+    from: '    if (!scored) delete patch.fc_followers;\n',
+    to: '',
+  },
+  {
+    name: 'STA-83 a reopened lookup loses the uploaded columns',
+    file: 'lib/customer-columns.ts',
+    from: '      columns.add(key);\n',
+    to: '',
+  },
+  {
     name: 'STA-41 the frozen refusal offers a purchase',
     file: 'lib/account-freeze.ts',
     from: "      code: 'ACCOUNT_SUSPENDED',\n    },\n    { status: 403 }",

@@ -114,6 +114,7 @@ import {
 } from '@/lib/notifications';
 import type { WalletSocialResult, LookupProgress } from '@/lib/types';
 import { asSourceList } from '@/lib/api-sources';
+import { customerColumns } from '@/lib/customer-columns';
 
 type AppState = 'upload' | 'ready' | 'processing' | 'complete' | 'error';
 
@@ -1523,6 +1524,13 @@ export default function Home() {
                 if (saved.ok) {
                   setMergeWarning(null);
                   setResults(mergedResults);
+                  setExtraColumns(customerColumns(mergedResults));
+                  // Reading the saved rows also brought in what they gained,
+                  // and wrote it back, so this is the only visit that can
+                  // mark it.
+                  setEnrichedWallets(
+                    new Set<string>(existingData.enrichedWallets ?? [])
+                  );
                 } else {
                   const reason = await saved.json().catch(() => null);
                   console.error('Merge save rejected:', reason);
@@ -1750,7 +1758,8 @@ export default function Home() {
       // A gated saved lookup carries the job its unlock is keyed on.
       setUnlockJobId(gatedJobId ?? null);
       setUnlockError(null);
-      setExtraColumns([]);
+      // The uploaded columns are on the rows; only their names were lost.
+      setExtraColumns(customerColumns(loadedResults));
       setCacheHits(0);
       setCurrentLookupId(lookupId || null);
       // A saved lookup with no name is named by its size, as the history card
