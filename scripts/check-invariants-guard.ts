@@ -5952,8 +5952,26 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'STA-83 a removed identity is still announced as new',
     file: 'lib/lookup-gains.ts',
-    from: '    if (!GAIN_FIELDS.some((f) => row[f] && !old[f])) return old;\n',
+    from: '    if (Object.keys(patch).length === 0) return old;\n',
     to: '',
+  },
+  {
+    name: 'STA-83 a removed handle leaves its companions behind',
+    file: 'lib/lookup-gains.ts',
+    from: '      if (old[field] || !row[field]) continue;',
+    to: '      if (old[field]) continue;',
+  },
+  {
+    name: 'STA-83 a gain overwrites a row that changed since it was read',
+    file: 'lib/lookup-gains.ts',
+    from: 'ON p.ord = r.ord AND p.was = r.item',
+    to: 'ON p.ord = r.ord',
+  },
+  {
+    name: 'STA-83 the count announces a removed identity',
+    file: 'lib/lookup-gains.ts',
+    from: ' AND ${notRemoved(f, KIND[f])})`',
+    to: ')`',
   },
   {
     name: 'STA-83 a free lookup gains follower counts on some rows',

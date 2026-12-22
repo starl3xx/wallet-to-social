@@ -151,7 +151,7 @@ export async function GET(
     let servedResults = gains.rows;
     // Written back, so the next visit starts from here and marks only what is
     // newer still.
-    await saveLookupGains(id, gains.patches);
+    await saveLookupGains(id, savedRows, gains.patches);
 
     /**
      * The match gate, mirrored from the job that saved this lookup. History
@@ -169,7 +169,7 @@ export async function GET(
     return NextResponse.json({
       results: servedResults,
       // wallets whose saved row just gained an identity
-      enrichedWallets: Object.keys(gains.patches),
+      enrichedWallets: gains.wallets,
       /**
        * The lookup's own name.
        *

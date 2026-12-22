@@ -15376,8 +15376,10 @@ async function main() {
         'await scrubSuppressed([savedRows, current.rows]); const gains = survivingGains( scrub.rowSets[0], scrub.rowSets[1], current.gained ); let servedResults = gains.rows;'
       ) &&
         histId.includes('results: servedResults,') &&
-        histId.includes('await saveLookupGains(id, gains.patches);') &&
-        histId.includes('enrichedWallets: Object.keys(gains.patches),')
+        histId.includes(
+          'await saveLookupGains(id, savedRows, gains.patches);'
+        ) &&
+        histId.includes('enrichedWallets: gains.wallets,')
     );
     ok(
       'only an entitled account, on a lookup with nothing locked, is given gains',
@@ -15449,7 +15451,36 @@ async function main() {
       ok(
         'a gain the suppression scrub removed leaves no trace on the row',
         removed.rows[0] === saved[0] &&
-          Object.keys(removed.patches).length === 0
+          Object.keys(removed.patches).length === 0 &&
+          removed.wallets.length === 0
+      );
+      const partly = gainsLib.survivingGains(
+        [{ wallet: '0xaa', source: ['none'] }],
+        [
+          {
+            wallet: '0xaa',
+            source: ['graph'],
+            ens_name: 'kept.eth',
+            twitter_renamed_from: 'removed_before',
+            twitter_also: { handle: 'removed_too', url: '', source: '' },
+          },
+        ],
+        new Set(['0xaa'])
+      );
+      ok(
+        'a removed handle leaves nothing of its own beside a gain that survives',
+        partly.rows[0].ens_name === 'kept.eth' &&
+          partly.wallets.length === 1 &&
+          !/removed/.test(JSON.stringify([partly.rows, partly.patches]))
+      );
+      ok(
+        'a flag saved while a row had no account does not describe the one it gains',
+        gainsLib.foldGains(
+          [{ wallet: '0xaa', source: ['none'], twitter_verified: false }],
+          new Map([
+            graph('0xaa', { twitterHandle: 'alice', twitterVerified: true }),
+          ])
+        ).rows[0].twitter_verified === true
       );
       const gainsSrc = withoutComments(
         readFileSync('lib/lookup-gains.ts', 'utf8')
@@ -15458,6 +15489,16 @@ async function main() {
         'every gains statement leaves a locked lookup alone, and none debits a credit',
         gainsSrc.split('h.matches_delivered IS NULL').length - 1 === 3 &&
           !/credit_ledger|credit_lots|chargeFor|drawDown/.test(gainsSrc)
+      );
+      ok(
+        'a gain is written only onto the row it was worked out from',
+        gainsSrc.includes('ON p.ord = r.ord AND p.was = r.item')
+      );
+      ok(
+        'the count of gains reads the removal list, for the wallet and each identity',
+        gainsSrc.includes("sql`${notRemoved('wallet', 'wallet')} AND (") &&
+          gainsSrc.includes("= '' AND ${notRemoved(f, KIND[f])})`") &&
+          gainsSrc.split('AND (${gained})').length - 1 === 2
       );
       ok(
         'a reopened lookup names the uploaded columns, and none of ours',
