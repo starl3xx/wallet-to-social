@@ -525,9 +525,9 @@ export default function McpPage() {
               Post with no payment and it answers 402 with a challenge
               describing what to pay. Pay {AGENT_PRICE} in USDC on Base and the
               response carries a fresh API key with {AGENT_MATCHES} match
-              credits behind it, which is roughly {AGENT_ADDRESSES} resolvable
-              addresses at our measured rate, or one full batch call. Any x402
-              client signs and reposts for you.
+              credits behind it, which is roughly {AGENT_ADDRESSES} addresses at
+              our measured rate, enough for one full batch call. Any x402 client
+              signs and reposts for you.
             </p>
             <p className="max-w-[65ch]">
               That key resolves addresses. The two reverse tools, from a handle

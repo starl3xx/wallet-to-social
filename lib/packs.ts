@@ -1,3 +1,5 @@
+import { CHAIN_MATCH_RATES } from '@/lib/public-figures';
+
 /**
  * What we sell, in one place.
  *
@@ -37,10 +39,38 @@
  * `scripts/analyse-pack-fit.ts` recomputes the anchors against live data.
  */
 
-/** Matches per submitted wallet, measured 2026-08-13 on n=600 across 18
- *  collections, 95% CI 20.3-27.1%. Used only to convert a pack into a rough
- *  wallet count for display; never used to bill. */
-export const MEASURED_MATCH_RATE = 0.237;
+/**
+ * Matches per submitted wallet: the share of a list that resolves to an X or
+ * Farcaster account, which is what a pack is billed in. Measured 2026-12-21 on
+ * a random 2,000 holders across 18 collections, 95% CI 13.0-16.1%
+ * (`scripts/benchmark-pipeline-sample.ts`). Used to size a list against a
+ * pack; never used to bill.
+ *
+ * Until 2026-12-21 this was 0.237, and that was the wrong rate rather than an
+ * old one: the August sample's share with ANY identity, so it counted ENS,
+ * Lens and GitHub rows that cost nothing. Every estimate built on it told
+ * buyers a pack covered fewer wallets than it does (STA-81).
+ */
+export const MEASURED_MATCH_RATE_PCT = 14.5;
+export const MEASURED_MATCH_RATE = MEASURED_MATCH_RATE_PCT / 100;
+
+/**
+ * The rate to plan a list with, given the chain its holders came from.
+ *
+ * Only a chain that matches MORE than the general rate moves it. The sample
+ * behind `MEASURED_MATCH_RATE` holds no Base collections, and a Base list
+ * matches at more than twice that rate, so the general rate would fill a
+ * Trial pack with a Base import that matches far more than it can open. A
+ * chain below it keeps the general rate: that error leaves credits over.
+ */
+export function plannedMatchRate(chain?: string | null): number {
+  const measured =
+    chain && Object.hasOwn(CHAIN_MATCH_RATES, chain)
+      ? CHAIN_MATCH_RATES[chain as keyof typeof CHAIN_MATCH_RATES].either_pct /
+        100
+      : 0;
+  return Math.max(MEASURED_MATCH_RATE, measured);
+}
 
 export type PackId = 'trial' | 'campaign' | 'scale' | 'index';
 
@@ -63,8 +93,8 @@ export const PACKS: Record<PackId, Pack> = {
     name: 'Trial',
     priceCents: 2900,
     matches: 250,
-    // ~1,055 wallets at the measured rate. The modal person-month consumed
-    // under 1,000 wallets, so this is the exact-fit first purchase.
+    // ~1,720 wallets at the measured rate. The modal person-month consumed
+    // under 1,000 wallets, so this covers a first purchase with room.
     fits: 'One list, once',
     priceEnvVar: 'STRIPE_PRICE_PACK_TRIAL',
   },
@@ -82,7 +112,7 @@ export const PACKS: Record<PackId, Pack> = {
     name: 'Scale',
     priceCents: 29900,
     matches: 6000,
-    // ~25,300 wallets, which is 1.9x the largest job ever run (13,294). A real
+    // ~41,400 wallets, which is 3.1x the largest job ever run (13,294). A real
     // campaign should be one purchase, not a decision about how to split it.
     fits: 'Several lists, or one large one',
     priceEnvVar: 'STRIPE_PRICE_PACK_SCALE',
@@ -169,9 +199,9 @@ export const CREDIT_LIFETIME_MONTHS = Math.round(CREDIT_LIFETIME_DAYS / 30.44);
  * the honest user and rewards splitting a file; a rolling cumulative one makes
  * splitting pointless.
  *
- * 100 matches is roughly 420 submitted wallets at the measured rate, so it
- * stays close to the 500-per-lookup people already know, while ending the
- * unlimited part.
+ * 100 matches is roughly 690 submitted wallets at the measured rate, so it
+ * covers the 500-per-lookup people already know, while ending the unlimited
+ * part.
  */
 export const FREE_MATCHES_PER_WINDOW = 100;
 export const FREE_WINDOW_DAYS = 30;
@@ -181,15 +211,16 @@ export const FREE_WINDOW_DAYS = 30;
  *
  * "You only pay for matches" is exploitable without it: submit a million junk
  * addresses, match nothing, pay nothing, and burn our upstream credits. At the
- * measured 23.7% rate a real list needs about 4.2x, so 10x carries a 2.4x
- * safety factor and cannot bite anyone whose list resembles a real one.
+ * measured 14.5% rate a real list needs about 6.9x, and an Ethereum list at
+ * 10.6% needs about 9.4x, so 10x clears both. A list that matches below 10%
+ * can meet it before the credits run out.
  *
  * It is a guard against enumeration, not a quota, which is why it is generous.
  *
  * Its generosity is also, exactly, the room a pack used to be overspent in,
  * and the two facts are the same arithmetic read twice: 10x wallets at the
- * measured rate is 2.37x the matches. A Trial holder could submit 2,500
- * wallets against 250 matches, resolve about 593, and be shown every one. So
+ * measured rate is 1.45x the matches. A Trial holder could submit 2,500
+ * wallets against 250 matches, resolve about 363, and be shown every one. So
  * this bound answers "is this list real", and `deliverableMatches` below
  * answers "what has this account paid for". Letting one number answer both
  * questions is what made the second one unanswered.
@@ -219,8 +250,11 @@ export const GOODWILL_OVERAGE_RATE = 0.1;
  * what a list will cost. It is an estimate and is never billed: billing
  * counts matches that actually resolved.
  */
-export function expectedMatches(walletCount: number): number {
-  return Math.ceil(Math.max(0, walletCount) * MEASURED_MATCH_RATE);
+export function expectedMatches(
+  walletCount: number,
+  chain?: string | null
+): number {
+  return Math.ceil(Math.max(0, walletCount) * plannedMatchRate(chain));
 }
 
 /**
@@ -232,8 +266,11 @@ export function expectedMatches(walletCount: number): number {
  * wrong one. Filling to the enumeration ceiling put every contract import on
  * the worst case by construction rather than by accident.
  */
-export function walletsCoveredBy(matches: number): number {
-  return Math.floor(Math.max(0, matches) / MEASURED_MATCH_RATE);
+export function walletsCoveredBy(
+  matches: number,
+  chain?: string | null
+): number {
+  return Math.floor(Math.max(0, matches) / plannedMatchRate(chain));
 }
 
 /**
@@ -293,11 +330,12 @@ export const X402_PACKS: Record<
     /**
      * $1, and the point is the per-address number rather than the headline.
      *
-     * 12 matches is about 50 resolvable addresses at the measured 23.7%
-     * rate, which is one full `/v1/batch` call: the smallest purchase that
-     * still lets a machine do a whole unit of work. At $0.0197 an address it
-     * undercuts the nearest comparable per-request wallet-profile service by
-     * roughly 2.5x, which is the entire reason this rail exists.
+     * 12 matches is about 83 submitted addresses at the measured 14.5%
+     * rate, which covers one full `/v1/batch` call of 50: the smallest
+     * purchase that still lets a machine do a whole unit of work. At $0.0121
+     * an address it undercuts the nearest comparable per-request
+     * wallet-profile service by roughly 4x, which is the entire reason this
+     * rail exists.
      *
      * It prices above Campaign per match, correctly, because it is
      * zero-commitment, and below Trial per match, correctly, because it is

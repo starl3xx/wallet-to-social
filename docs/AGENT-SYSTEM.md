@@ -143,7 +143,7 @@ the layer with the largest gaps:
 - **Deltas**, missing: the server holds three forms of “what changed since
   last week” (`getEnrichedWalletsSince`, `social_graph_history`, `x_accounts`
   transitions) and exposes none of them to a key, so a weekly agent re-buys
-  ~2,370 matches (10,000 × the measured 23.7% rate) to learn that mostly
+  ~1,450 matches (10,000 × the measured 14.5% rate) to learn that mostly
   nothing changed.
 - **Purchase memory**, missing: re-resolving a wallet the account already paid
   for bills again, and the docs’ advice is client-side caching, which a

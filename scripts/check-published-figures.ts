@@ -755,8 +755,25 @@ const MEASUREMENTS: Measurement[] = [
     rates: {
       anyIdentity: /verified [0-9-]{10}:\*\* ([0-9]{2}\.[0-9])% any-identity/,
       reachable: /"reachable on X or Farcaster" \(~([0-9]{2})%\)/,
+      /** The same rate to a decimal: what a pack is billed in, and sized with. */
+      billed: /The second rate measured ([0-9]{2}\.[0-9])%/,
     },
     published: [
+      {
+        /**
+         * Every "this pack covers about N wallets" is derived from this one
+         * constant. It held the any-identity rate until 2026-12-21, and nothing
+         * compared it with the record, so nothing said so.
+         */
+        file: 'lib/packs.ts',
+        pattern: /MEASURED_MATCH_RATE_PCT = ([0-9]{2}\.[0-9]);/,
+        rate: 'billed',
+      },
+      {
+        file: 'content/published/twenty-two-percent-match-rate.md',
+        pattern: /\| X or Farcaster\s+\| ([0-9]{2}\.[0-9])%/,
+        rate: 'billed',
+      },
       {
         file: 'app/opengraph-image.tsx',
         /**

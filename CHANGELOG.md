@@ -2,6 +2,28 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-21 (packs are sized with the rate they are billed in)
+
+**Every "this pack covers about N wallets" used the wrong rate (STA-81).** It
+was 23.7%, the share of a list with any identity. A pack is billed only for X
+and Farcaster accounts, and that share measured 14.5% on 2,000 sampled holders.
+
+- **Each pack now shows about 1.6 times as many wallets.** Trial goes from about
+  1,100 to 1,700. Prices and credits do not change.
+- **The worked example on `/pricing` and `/vs/formo` moves from Scale to
+  Campaign:** 10,000 wallets is about 1,450 matches, not 2,370.
+- **`high` in `/v1/estimate` is lower,** because it adds the never-checked
+  addresses at the same rate. `low` was always exact.
+- **An imported list is planned with its own chain when that chain matches more
+  often.** A Base list matches at 38.3%, so the general rate would fill a
+  balance with far more matches than it can open. The importer, the warning
+  before you start and the buy window all use the same rate.
+- **The Monday figures check now compares the constant with the recorded
+  measurement.** Nothing did before.
+- The docs said a real list never meets the ten-times submission limit. One that
+  matches below 10% can, and the docs now say so.
+- Four new assertions, and four seeded defects that each fail them.
+
 ### 2026-12-21 (NFT imports read every holder)
 
 **A large NFT collection could import as a partial holder list that said it was

@@ -148,12 +148,12 @@ export async function POST(request: NextRequest) {
      * number meant every contract import filled to the widest list the
      * account could submit rather than the largest it could afford: a Trial
      * holder importing a 10,000-holder contract got 2,500 wallets, worth
-     * about 593 matches against a 250-match pack, and met the gate with a
-     * third of the file locked. The ceiling was doing its job; it was simply
+     * hundreds more matches than a 250-match pack holds, and met the gate with
+     * part of the file locked. The ceiling was doing its job; it was simply
      * never the right ceiling for this button.
      *
      * `walletsCoveredBy` inverts the measured rate instead, so the import is
-     * the size the pack can actually cover, and `coverageCap` travels in the
+     * the size the pack can actually cover on this chain, and `coverageCap` travels in the
      * response so the modal can say WHY it stopped there. A truncation the
      * person cannot explain is the surprise this is meant to avoid.
      *
@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
         : undefined;
     } else {
       const verdict = await canSubmit(session.user.id, 0, access.tier);
-      coverageCap = walletsCoveredBy(verdict.balance.available);
+      coverageCap = walletsCoveredBy(verdict.balance.available, chain);
       // The enumeration bound still applies; this only ever tightens it.
       importCap = Math.min(verdict.maxWallets, Math.max(1, coverageCap ?? 0));
     }

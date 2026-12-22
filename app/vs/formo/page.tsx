@@ -105,7 +105,7 @@ const jsonLd = {
   // The file's last authored change (`git log -1 -- app/vs/formo/page.tsx`),
   // not the render date: a dateModified taken from the clock tells a crawler
   // every page changed today, on every request. Move it when the copy moves.
-  dateModified: '2026-09-01',
+  dateModified: '2026-12-21',
   keywords:
     'Formo alternative, wallet profiles, wallet to social, DeFi analytics',
 };
