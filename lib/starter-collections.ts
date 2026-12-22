@@ -52,8 +52,8 @@ import {
  * to try your own list with.
  *
  * A quarter of the allowance is what a demonstration may cost. It leaves 75
- * matches, which at `MEASURED_MATCH_RATE` is about 316 wallets, a whole median
- * real list. `scripts/check-invariants.ts` holds the ratio, because this is a
+ * matches, which at `MEASURED_MATCH_RATE` is about 517 wallets, more than a
+ * median real list. `scripts/check-invariants.ts` holds the ratio, because this is a
  * bound that a later "make the sample bigger" would quietly remove.
  */
 export const STARTER_WALLET_CAP = Math.round(FREE_MATCHES_PER_WINDOW / 4);

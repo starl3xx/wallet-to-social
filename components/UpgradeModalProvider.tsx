@@ -25,9 +25,10 @@ interface UpgradeModalContextValue {
    * than a feature gate. `trigger` names the gate that opened the modal
    * ('export-x', 'column-priority', 'reverse', 'header', ...) so the
    * analytics can say which gate converts; without it the open logs as the
-   * generic 'limit' or 'feature'.
+   * generic 'limit' or 'feature'. `chain` is where an imported list came from:
+   * chains match at very different rates, so it decides which pack fits.
    */
-  open: (walletCount?: number, trigger?: string) => void;
+  open: (walletCount?: number, trigger?: string, chain?: string) => void;
   close: () => void;
 }
 
@@ -52,13 +53,15 @@ export function UpgradeModalProvider({ children }: { children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false);
   const [walletCount, setWalletCount] = useState<number | undefined>();
   const [trigger, setTrigger] = useState<string | undefined>();
+  const [chain, setChain] = useState<string | undefined>();
   // The chunk is not fetched until the first open. Once it has been, the
   // modal stays mounted so Radix can run its exit animation on close.
   const [everOpened, setEverOpened] = useState(false);
 
-  const open = useCallback((count?: number, source?: string) => {
+  const open = useCallback((count?: number, source?: string, on?: string) => {
     setWalletCount(count);
     setTrigger(source);
+    setChain(on);
     setEverOpened(true);
     setIsOpen(true);
   }, []);
@@ -76,6 +79,7 @@ export function UpgradeModalProvider({ children }: { children: ReactNode }) {
           currentTier={user?.tier ?? 'free'}
           walletCount={walletCount}
           trigger={trigger}
+          chain={chain}
         />
       )}
     </UpgradeModalContext.Provider>

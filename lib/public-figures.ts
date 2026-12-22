@@ -314,9 +314,10 @@ export const KNOWN_AGENTS_SHORT = '13K+';
  * predicate; `either_pct` is the campaign-planning number.
  *
  * `MEASURED_MATCH_RATE` in lib/packs.ts is a different measurement (matches
- * per submitted wallet on a random 600-holder sample, used for pack sizing)
- * and deliberately stays separate: one is what a pack is worth, this is what
- * a chain's list will match.
+ * per submitted wallet on a random 2,000-holder sample of Ethereum and
+ * Robinhood Chain, used for pack sizing) and deliberately stays separate: one
+ * sizes a list whose chain nobody knows, this is what a chain's list will
+ * match. `plannedMatchRate` there reads this table when the chain is known.
  */
 export const CHAIN_MATCH_RATES_MEASURED_ON = '2026-12-21';
 export const CHAIN_MATCH_RATES = {

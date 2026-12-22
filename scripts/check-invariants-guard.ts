@@ -812,8 +812,34 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'PACK_IDS stops ascending, so the pack finder recommends too large a pack',
     file: 'lib/packs.ts',
-    from: '    matches: 250,\n    // ~1,055 wallets',
-    to: '    matches: 2000,\n    // ~1,055 wallets',
+    from: '    matches: 250,\n    // ~1,720 wallets',
+    to: '    matches: 2000,\n    // ~1,720 wallets',
+  },
+  {
+    // The four-month defect itself: the any-identity rate where the billed one
+    // belongs. Every wallet count on the price page read low.
+    name: 'STA-81 a pack is sized with the any-identity rate again',
+    file: 'lib/packs.ts',
+    from: 'export const MEASURED_MATCH_RATE_PCT = 14.5;',
+    to: 'export const MEASURED_MATCH_RATE_PCT = 23.7;',
+  },
+  {
+    name: 'STA-81 a Base import is filled at the general rate',
+    file: 'lib/packs.ts',
+    from: '  return Math.max(MEASURED_MATCH_RATE, measured);',
+    to: '  return Math.min(MEASURED_MATCH_RATE, measured || 1);',
+  },
+  {
+    name: 'STA-81 the importer forgets which chain it is importing from',
+    file: 'app/api/contract-holders/route.ts',
+    from: 'walletsCoveredBy(verdict.balance.available, chain)',
+    to: 'walletsCoveredBy(verdict.balance.available)',
+  },
+  {
+    name: 'STA-81 the buy window calls a pack a fit at the general rate',
+    file: 'components/UpgradeModal.tsx',
+    from: '  const matchRate = plannedMatchRate(chain);',
+    to: '  const matchRate = plannedMatchRate();',
   },
   {
     name: 'two packs resolve to the same Stripe price (the env var copy-paste)',

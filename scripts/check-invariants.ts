@@ -17736,9 +17736,9 @@ async function main() {
      * pack job was billed for every match, `drawDown` collected what the lots
      * held and the rest was given away with no row, log or query able to see
      * it. The size of the giveaway was not incidental: `canSubmit` allows ten
-     * times the balance in WALLETS, and ten times the wallets is 2.37 times
-     * the matches at the measured rate, so a 250-match Trial could be shown
-     * about 593 — and the contract importer asked for exactly that ceiling,
+     * times the balance in WALLETS, and ten times the wallets is 1.45 times
+     * the matches at the measured rate (3.8 times on Base), so a 250-match
+     * Trial could be shown hundreds too many, and the contract importer asked for exactly that ceiling,
      * putting every import on the worst case by construction.
      *
      * Asserted through the real functions, as refusals: the margin is
@@ -17750,7 +17750,7 @@ async function main() {
       const packs = await import('@/lib/packs');
       ok(
         'the deliverable margin is bounded and scales with what is left',
-        // 250 -> 275, never the 593 the enumeration ceiling would have paid.
+        // 250 -> 275, never what the enumeration ceiling would have paid.
         packs.deliverableMatches(250) === 275 &&
           packs.deliverableMatches(0) === 0 &&
           packs.deliverableMatches(250) <
@@ -17765,7 +17765,7 @@ async function main() {
       );
       ok(
         'the importer sizes on what a balance covers, not on the enumeration bound',
-        // 250 matches is ~1,054 wallets at the measured rate, against the
+        // 250 matches is ~1,724 wallets at the measured rate, against the
         // 2,500 the anti-enumeration multiplier would have allowed. The two
         // bounds answer different questions and this keeps them apart.
         packs.walletsCoveredBy(250) < 250 * packs.SUBMISSION_MULTIPLIER &&
@@ -17780,6 +17780,56 @@ async function main() {
         packs.expectedMatches(packs.walletsCoveredBy(250)) <= 250 &&
           packs.expectedMatches(1500) ===
             Math.ceil(1500 * packs.MEASURED_MATCH_RATE)
+      );
+
+      /**
+       * The sizing rate is the BILLED rate (STA-81).
+       *
+       * It was 0.237 for four months: the share of a sample with any identity,
+       * ENS and Lens included, on a product that bills X and Farcaster only.
+       * Both numbers are published, so both are at hand to be swapped again.
+       */
+      const figures = await import('@/lib/public-figures');
+      const { SUPPORTED_CHAINS } = await import('@/lib/chains');
+      ok(
+        'a pack is sized with the X-or-Farcaster rate, not the any-identity rate',
+        // The published any-identity figure is 22%, the billed one ~14%.
+        packs.MEASURED_MATCH_RATE_PCT < 18 &&
+          packs.MEASURED_MATCH_RATE === packs.MEASURED_MATCH_RATE_PCT / 100
+      );
+      ok(
+        'a chain that matches more than the general rate is sized at its own',
+        // Refusal: a Base import may not be filled at the general rate, which
+        // would find more than twice the matches the balance can open.
+        packs.plannedMatchRate('base') ===
+          figures.CHAIN_MATCH_RATES.base.either_pct / 100 &&
+          packs.walletsCoveredBy(250, 'base') < packs.walletsCoveredBy(250) &&
+          packs.expectedMatches(1000, 'base') > packs.expectedMatches(1000)
+      );
+      ok(
+        'no chain, and no unknown name, plans below the general rate',
+        [...SUPPORTED_CHAINS, undefined, null, '', 'toString'].every(
+          (c) => packs.plannedMatchRate(c) >= packs.MEASURED_MATCH_RATE
+        )
+      );
+      const importRoute = withoutComments(
+        readFileSync('app/api/contract-holders/route.ts', 'utf8')
+      );
+      const homeRates = withoutComments(readFileSync('app/page.tsx', 'utf8'));
+      const buyModal = withoutComments(
+        readFileSync('components/UpgradeModal.tsx', 'utf8')
+      );
+      ok(
+        'the importer, the submit warning and the buy window plan with the same chain',
+        /walletsCoveredBy\(\s*verdict\.balance\.available,\s*chain\s*\)/.test(
+          importRoute
+        ) &&
+          /expectedMatches\(\s*wallets\.length,\s*sourceContract\?\.chain\s*\)/.test(
+            homeRates
+          ) &&
+          /source,\s*sourceContract\?\.chain\s*\)/.test(homeRates) &&
+          /matchRate = plannedMatchRate\(chain\)/.test(buyModal) &&
+          !buyModal.includes('MEASURED_MATCH_RATE')
       );
 
       const credits = readFileSync('lib/credits.ts', 'utf8');

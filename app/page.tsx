@@ -329,6 +329,12 @@ export default function Home() {
   })();
   const overWalletLimit = walletLimit !== null && wallets.length > walletLimit;
 
+  // The contract behind a contract import. Sent with the job so the admin Jobs
+  // table can name what was looked up, not only how many wallets it held.
+  const [sourceContract, setSourceContract] = useState<ImportedContract | null>(
+    null
+  );
+
   /**
    * What this list is likely to cost, against what is held.
    *
@@ -341,8 +347,11 @@ export default function Home() {
    * Unmetered and free-allowance accounts are excluded: the first is not
    * metered at all, and the second is already told about locked rows by the
    * results banner in terms that fit it.
+   *
+   * The chain an import came from is passed along, because a Base list matches
+   * at more than twice the general rate (`plannedMatchRate`).
    */
-  const likelyMatches = expectedMatches(wallets.length);
+  const likelyMatches = expectedMatches(wallets.length, sourceContract?.chain);
   const overBalance =
     !credits.loading &&
     !credits.unmetered &&
@@ -357,11 +366,6 @@ export default function Home() {
   const [inputSource, setInputSource] = useState<
     'file_upload' | 'text_input' | 'contract_import'
   >('file_upload');
-  // The contract behind a contract import. Sent with the job so the admin Jobs
-  // table can name what was looked up, not only how many wallets it held.
-  const [sourceContract, setSourceContract] = useState<ImportedContract | null>(
-    null
-  );
   // The uploaded file's name without its extension, for the lookup name.
   // A default is never a generic noun where a real one can be derived
   // (docs/DESIGN-LANGUAGE.md), and the file name is the one the person chose.
@@ -691,10 +695,11 @@ export default function Home() {
     (source?: string) => {
       upgradeModal.open(
         wallets.length > 0 ? wallets.length : undefined,
-        source
+        source,
+        sourceContract?.chain
       );
     },
-    [upgradeModal, wallets.length]
+    [upgradeModal, wallets.length, sourceContract]
   );
 
   /**

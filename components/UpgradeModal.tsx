@@ -27,7 +27,7 @@ import {
 import {
   PACKS,
   PACK_IDS,
-  MEASURED_MATCH_RATE,
+  plannedMatchRate,
   SUBMISSION_MULTIPLIER,
   CREDIT_LIFETIME_MONTHS,
   type PackId,
@@ -47,6 +47,8 @@ interface UpgradeModalProps {
   walletCount?: number;
   /** The gate that opened the modal, for the analytics; see UpgradeModalProvider. */
   trigger?: string;
+  /** The chain an imported list came from, when that is known. */
+  chain?: string;
 }
 
 /**
@@ -55,11 +57,11 @@ interface UpgradeModalProps {
  * Deliberately approximate and deliberately shown. The buyer thinks in wallets
  * because that is what they have in a file, and refusing to translate would
  * make the price sheet unreadable. Rounded to two significant figures so it
- * reads as the estimate it is: "≈1,100 wallets" invites a sanity check in a way
- * that "1,055 wallets" does not.
+ * reads as the estimate it is: "≈1,700 wallets" invites a sanity check in a way
+ * that "1,724 wallets" does not.
  */
-function approxWallets(matches: number): string {
-  const raw = matches / MEASURED_MATCH_RATE;
+function approxWallets(matches: number, rate: number): string {
+  const raw = matches / rate;
   const magnitude = Math.pow(10, Math.floor(Math.log10(raw)) - 1);
   return (Math.round(raw / magnitude) * magnitude).toLocaleString();
 }
@@ -129,6 +131,7 @@ export function UpgradeModal({
   currentTier = 'free',
   walletCount,
   trigger,
+  chain,
 }: UpgradeModalProps) {
   const { user } = useAuth();
   const [email, setEmail] = useState('');
@@ -236,13 +239,13 @@ export function UpgradeModal({
    * with most of their file still locked.
    *
    * So headroom stays as the floor and expected matches join it as the test.
-   * The estimate uses the same constant `approxWallets` already prints on every
-   * card, in the opposite direction, so the badge and the wallet count beneath
-   * it can no longer disagree.
+   * The estimate uses the same rate `approxWallets` prints under the cards, in
+   * the opposite direction, so the badge and the wallet count beneath it can no
+   * longer disagree. It is also the rate behind the submit warning on the page
+   * that opened this, for the same list on the same chain.
    */
-  const expectedMatches = walletCount
-    ? Math.ceil(walletCount * MEASURED_MATCH_RATE)
-    : 0;
+  const matchRate = plannedMatchRate(chain);
+  const expectedMatches = walletCount ? Math.ceil(walletCount * matchRate) : 0;
   const fitting: PackId | undefined = walletCount
     ? PACK_IDS.find(
         (id) =>
@@ -545,9 +548,9 @@ export function UpgradeModal({
               <span className="font-medium text-foreground">
                 {chosenPack.matches.toLocaleString()} matches
               </span>{' '}
-              cover approximately {approxWallets(chosenPack.matches)} wallets at
-              our measured {(MEASURED_MATCH_RATE * 100).toFixed(1)}% match rate.
-              Your results will vary.
+              cover approximately {approxWallets(chosenPack.matches, matchRate)}{' '}
+              wallets at our measured {(matchRate * 100).toFixed(1)}% match
+              rate. Your results will vary.
             </p>
             <p className="min-h-4 text-attested">
               {savingsVsSmallestPack(chosen) > 0
