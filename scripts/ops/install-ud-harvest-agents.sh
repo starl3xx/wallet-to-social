@@ -19,6 +19,9 @@
 #
 # The times match the old workflow crons in CDT (14:15/02:15 and Sunday 07:45
 # UTC). launchd runs a slot missed while the Mac slept once it wakes.
+#
+# STOPPED: UD's terms need written permission for these harvests, so this
+# refuses to install them without it (scripts/ud-permission.ts, STA-13).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && git rev-parse --show-toplevel)"
@@ -44,6 +47,11 @@ if [ "${1:-}" = "--uninstall" ]; then
   done
   echo "Kept $WT and $ENV_FILE. Delete them by hand if you want them gone."
   exit 0
+fi
+
+if [ -z "${UD_WRITTEN_PERMISSION:-}" ]; then
+  echo "Refused: Unstoppable Domains has not agreed to these harvests. See scripts/ud-permission.ts." >&2
+  exit 1
 fi
 
 # 1. The dedicated worktree, detached at origin/main.

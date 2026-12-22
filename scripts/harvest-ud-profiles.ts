@@ -15,12 +15,12 @@
  *   GET /profile/public/{domain}?fields=socialAccounts
  *
  * The provider is mid-rebrand and its partner program is gone (the old
- * dashboard answers 410), so these endpoints have no published terms, no
- * published limits, and no promised lifetime. That cuts both ways: nothing
- * gates access today, and nothing says it still answers next quarter. The
- * harvest is therefore checkpointed and budgeted so an endpoint change
- * mid-walk loses nothing, and the pause is generous because the only rate
- * limit is whatever does not draw attention.
+ * dashboard answers 410), so these endpoints have no published limits and no
+ * promised lifetime. The harvest is therefore checkpointed and budgeted so an
+ * endpoint change mid-walk loses nothing.
+ *
+ * STOPPED. The provider's site terms forbid systematic retrieval without
+ * written permission, so this refuses to run: see `ud-permission.ts`.
  *
  * Two shapes, one script:
  *   default          a one-shot targeted batch: wallets we know are real (a
@@ -51,6 +51,7 @@ import {
   type AttestedLink,
   type LinkSource,
 } from '../lib/attested-links';
+import { requireUdPermission } from './ud-permission';
 
 const SOURCE: LinkSource = {
   id: 'ud_profile',
@@ -416,6 +417,7 @@ async function runWalk(args: Args) {
 }
 
 async function main() {
+  requireUdPermission();
   const args = parseArgs(process.argv.slice(2));
   if (!process.env.DATABASE_URL) {
     console.error('DATABASE_URL is required');

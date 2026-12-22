@@ -2,6 +2,19 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-21 (the Unstoppable Domains harvest stays off until they agree)
+
+**Both harvests now refuse to run without written permission (STA-82, STA-13).**
+The provider's terms forbid systematic retrieval without it. We asked on
+2026-09-24 and have no answer on record.
+
+- `docs/OPERATIONS.md` still said the harvests were running, which is how they
+  ran again in October and were almost installed a third time. The row now says
+  why they are stopped.
+- `scripts/ud-permission.ts` holds the reason and the one switch. Both scripts,
+  both workflows and the Mac installer go through it.
+- No customer loses anything: the source holds 3 wallets.
+
 ### 2026-12-21 (NFT imports read every holder)
 
 **A large NFT collection could import as a partial holder list that said it was
