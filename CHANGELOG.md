@@ -2,6 +2,23 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-21 (NFT imports read every holder)
+
+**A large NFT collection could import as a partial holder list that said it was
+complete (STA-80).** The owner index answers 50,000 token balances at a time,
+and the import read only the first page and reported its count as the total.
+
+- **Chonks imported as 7,860 of 7,860 holders. It has 13,315.** BasePaint said
+  10,934 in total and has 34,922. Collections with fewer than 50,000 items were
+  always right.
+- **Every page is read now,** inside the same time budget. The largest one
+  tested took three pages and under two seconds.
+- **A list that is cut off says so.** It is marked truncated and claims no
+  total, and the import window says the contract has more holders.
+- **The import window names your credits as the reason only when they are.** It
+  used to say so on any truncated list.
+- Five new assertions, and four seeded defects that each fail them.
+
 ### 2026-12-21 (the social queue is full again, to 2027-02-05)
 
 **18 new posts, from 2026-12-28 to 2027-02-05 (STA-79).** The queue ran dry on

@@ -9978,6 +9978,94 @@ async function main() {
     }
 
     /**
+     * An NFT list that stopped early never reads as complete (STA-80).
+     *
+     * The index is faked at `fetch`, so the paging is the real one. Until
+     * 2026-12-21 page one was the whole answer: 7,860 owners came back as
+     * "7,860 of 7,860" for a collection with 13,315.
+     */
+    {
+      const { getERC721Holders, isTruncatedList } =
+        await import('@/lib/contract-holders');
+      const contract = '0x' + '9'.repeat(40);
+      const owner = (n: number, items: number) => ({
+        ownerAddress: '0x' + n.toString(16).padStart(40, '0'),
+        tokenBalances: Array.from({ length: items }, () => ({ balance: '1' })),
+      });
+      // Owner 2 straddles the page break, as one BasePaint owner does.
+      const pages = [
+        { owners: [owner(1, 1), owner(2, 3)], pageKey: 'p2=' },
+        { owners: [owner(2, 2), owner(3, 1)], pageKey: 'p3=' },
+        { owners: [owner(4, 1)] },
+      ];
+      const realFetch = globalThis.fetch;
+      const realWarn = console.warn;
+      const realError = console.error;
+      const realKey = process.env.ALCHEMY_KEY;
+      process.env.ALCHEMY_KEY = 'test';
+      console.warn = () => {};
+      console.error = () => {};
+      let failFrom = Infinity;
+      let requests = 0;
+      globalThis.fetch = (async (input: unknown) => {
+        requests++;
+        const key = new URL(String(input)).searchParams.get('pageKey');
+        const index = key ? pages.findIndex((p) => p.pageKey === key) + 1 : 0;
+        if (index >= failFrom) return new Response('{}', { status: 500 });
+        return Response.json(pages[index]);
+      }) as typeof fetch;
+      const read = (budgetMs = 60_000) =>
+        getERC721Holders(contract, 'base', 100, Date.now() + budgetMs);
+      try {
+        const whole = await read();
+        ok(
+          'an NFT import reads every page of owners',
+          whole.wallets.length === 4 &&
+            whole.totalHolders === 4 &&
+            !isTruncatedList(whole, 100)
+        );
+        ok(
+          'an owner on two pages is one holder with both pages of items',
+          whole.balances.get(owner(2, 0).ownerAddress) === '5'
+        );
+        failFrom = 1;
+        const cut = await read();
+        ok(
+          'an NFT list cut off by a failed page is marked truncated and claims no total',
+          cut.wallets.length === 2 &&
+            cut.totalHolders === 0 &&
+            isTruncatedList(cut, 100)
+        );
+        failFrom = Infinity;
+        requests = 0;
+        const late = await read(-1);
+        ok(
+          'an NFT list cut off by the time budget is marked truncated and claims no total',
+          requests === 1 &&
+            late.totalHolders === 0 &&
+            isTruncatedList(late, 100)
+        );
+        failFrom = 0;
+        let threw = false;
+        try {
+          await read();
+        } catch {
+          threw = true;
+        }
+        ok(
+          'a first page that fails throws, so the second index is tried',
+          threw
+        );
+      } finally {
+        globalThis.fetch = realFetch;
+        console.warn = realWarn;
+        console.error = realError;
+        if (realKey === undefined) delete process.env.ALCHEMY_KEY;
+        else process.env.ALCHEMY_KEY = realKey;
+      }
+    }
+
+    /**
      * Every supported chain can serve an NFT holder list some way.
      *
      * The picker is built from SUPPORTED_CHAINS, so a chain that reaches it

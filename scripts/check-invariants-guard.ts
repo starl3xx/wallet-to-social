@@ -4100,6 +4100,31 @@ const MUTATIONS: Mutation[] = [
     from: '      return `the ${n} ${subject.measuredNoun}${subject.ofCollection}`;',
     to: '      return `the ${n} ${subject.measuredNoun}${subject.ofCollection} the index imported`;',
   },
+  // --- STA-80: a partial NFT holder list that said it was complete -------
+  {
+    name: 'an NFT import stops after the first page of owners again',
+    file: 'lib/contract-holders.ts',
+    from: '  for (let read = 1; page.pageKey; read++) {',
+    to: '  for (let read = 1; false; read++) {',
+  },
+  {
+    name: 'a cut-off NFT list reports its own length as the total',
+    file: 'lib/contract-holders.ts',
+    from: '    totalHolders: incomplete ? 0 : uniqueOwners.length,',
+    to: '    totalHolders: uniqueOwners.length,',
+  },
+  {
+    name: 'a holder list that stopped early is not marked truncated',
+    file: 'lib/contract-holders.ts',
+    from: '  if (result.incomplete) return true;',
+    to: '',
+  },
+  {
+    name: 'an owner on two pages keeps only the last page of items',
+    file: 'lib/contract-holders.ts',
+    from: 'String(total + Number(balances.get(addr) || 0))',
+    to: 'String(total)',
+  },
   // --- STA-79: streams that never end, and a check that skipped itself ----
   {
     name: 'the MCP server advertises change notifications again, so a listen stream never ends',
