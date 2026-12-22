@@ -19,6 +19,9 @@
 #
 # The times match the old workflow crons in CDT (14:15/02:15 and Sunday 07:45
 # UTC). launchd runs a slot missed while the Mac slept once it wakes.
+#
+# STOPPED: UD's terms need written permission for these harvests, so this
+# refuses to install them without it (scripts/ud-permission.ts, STA-13).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && git rev-parse --show-toplevel)"
@@ -46,6 +49,11 @@ if [ "${1:-}" = "--uninstall" ]; then
   exit 0
 fi
 
+if ! [[ "${UD_WRITTEN_PERMISSION:-}" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+  echo "Refused: Unstoppable Domains has not agreed to these harvests. See scripts/ud-permission.ts." >&2
+  exit 1
+fi
+
 # 1. The dedicated worktree, detached at origin/main.
 git -C "$REPO" fetch -q origin main
 if [ ! -d "$WT" ]; then
@@ -71,6 +79,10 @@ EOF
   echo "created $ENV_FILE: run scripts/migrate-create-ud-harvester.ts to fill DATABASE_URL"
 fi
 chmod 600 "$ENV_FILE"
+# The agents do not inherit this shell, so the date goes where they read it.
+if ! grep -q '^UD_WRITTEN_PERMISSION=' "$ENV_FILE"; then
+  printf '\nUD_WRITTEN_PERMISSION=%s\n' "$UD_WRITTEN_PERMISSION" >>"$ENV_FILE"
+fi
 
 # 3. The agents.
 mkdir -p "$AGENTS" "$(dirname "$LOG")"

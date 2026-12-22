@@ -59,6 +59,7 @@ import {
   type AttestedLink,
   type LinkSource,
 } from '../lib/attested-links';
+import { requireUdPermission } from './ud-permission';
 
 const SOURCE: LinkSource = {
   id: 'ud_profile',
@@ -622,6 +623,7 @@ async function walkRegistry(
 }
 
 async function main() {
+  requireUdPermission();
   const args = parseArgs(process.argv.slice(2));
   if (!process.env.DATABASE_URL) {
     console.error('DATABASE_URL is required');
