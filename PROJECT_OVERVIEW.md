@@ -1222,6 +1222,11 @@ The classifier reads only the parts that say where a browser came from, never
 `ref:`, so a campaign named after an assistant cannot manufacture arrivals
 from it.
 
+**Browser events** go to `POST /api/analytics/track` by beacon or a keepalive
+fetch. The browser continues immediately. The handler awaits `trackEvent` so
+the serverless invocation stays alive while the insert runs. Write errors are
+logged and the response stays best effort. A 200 alone cannot prove storage.
+
 **Crawlers are tagged, not dropped** (`lib/bots.ts`, STA-56). The analytics
 ingest sets `metadata.bot` on every event from the request’s own User-Agent:
 `true` with the recognizing token in `metadata.crawler` for a listed crawler, or

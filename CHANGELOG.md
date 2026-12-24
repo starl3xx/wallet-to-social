@@ -27,6 +27,15 @@ where the API had charged 129 matches.
 - Admin only. No public response changed: `/v1/usage` still reports
   `total_credits` under its historical name.
 
+### 2026-12-23 (analytics waits for the database)
+
+- The tracking handler now waits for the event write to finish before replying.
+  Previously the function could stop while a landing page view was still being
+  saved, leaving later lookups without a referral source. The browser continues
+  to send events asynchronously.
+- Added an offline regression check that holds the database response open and
+  verifies the handler waits. Run `npx tsx scripts/check-analytics-ingest.ts`.
+
 ### 2026-12-23 (a card sale records that it was a card sale)
 
 **The first card pack was stored with no payment rail.** A Campaign pack sold
