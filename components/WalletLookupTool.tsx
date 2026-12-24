@@ -40,7 +40,7 @@ interface Answer {
     farcaster?: {
       username: string;
       url?: string;
-      fid?: number;
+      fid?: number | null;
       verified?: boolean;
     };
   } | null;
@@ -289,15 +289,26 @@ export function WalletLookupTool() {
             {answer.data.farcaster && (
               <div>
                 <dt className="text-sm text-muted-foreground">Farcaster</dt>
-                <dd>
-                  <a
-                    href={answer.data.farcaster.url ?? '#'}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className={`font-semibold underline underline-offset-2 ${FOCUS_RING}`}
-                  >
-                    {answer.data.farcaster.username}
-                  </a>
+                <dd className="flex flex-wrap items-baseline gap-2">
+                  {answer.data.farcaster.url ? (
+                    <a
+                      href={answer.data.farcaster.url}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`font-semibold underline underline-offset-2 ${FOCUS_RING}`}
+                    >
+                      {answer.data.farcaster.username}
+                    </a>
+                  ) : (
+                    <span className="font-semibold">
+                      {answer.data.farcaster.username}
+                    </span>
+                  )}
+                  {answer.data.farcaster.fid != null && (
+                    <span className="text-sm tabular-nums text-muted-foreground">
+                      FID {answer.data.farcaster.fid}
+                    </span>
+                  )}
                 </dd>
               </div>
             )}
@@ -315,14 +326,21 @@ export function WalletLookupTool() {
               ) : null
             )}
 
-            {answer.data.sources && (
+            {answer.data.sources && answer.data.sources.length > 0 && (
               <div>
                 <dt className="text-sm text-muted-foreground">
                   Wallet evidence
                 </dt>
                 <dd className="text-sm">
-                  {answer.data.attested ? 'Attested' : 'Correlated'} (
-                  {answer.data.sources.join(', ')})
+                  <span className="inline-block rounded-sm bg-muted px-2 py-1 text-xs font-medium">
+                    {answer.data.attested ? 'Attested' : 'Correlated'}
+                  </span>{' '}
+                  ({answer.data.sources.join(', ')})
+                  <p className="mt-1 text-muted-foreground">
+                    {answer.data.attested
+                      ? 'The owner published at least one link for this wallet.'
+                      : 'The index associated this wallet with a profile. We have no owner-published link to show.'}
+                  </p>
                 </dd>
               </div>
             )}

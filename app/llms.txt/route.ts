@@ -276,7 +276,7 @@ A note on the name: walletlink.social is not WalletLink, the wallet-connection p
 The blog is the question-shaped half of the site. Every post is public, dated and open. Every post is also served as markdown by appending .md to its URL, which is the form linked below; drop the .md for the page a person reads. The whole corpus is one file at https://walletlink.social/llms-full.txt.
 
 - [The 22% identity rate: how we got far past single digits](https://walletlink.social/blog/twenty-two-percent-match-rate.md): where the number comes from, and why it is a range rather than an average.
-- [How Farcaster verified addresses changed wallet identity](https://walletlink.social/blog/farcaster-verified-addresses.md): the protocol mechanism the whole deterministic half rests on.
+- [Find a Farcaster user by wallet address](https://walletlink.social/blog/farcaster-verified-addresses.md): read the username and FID, understand a missing result and check the evidence behind the link.
 - [We scraped 13,622 AI agent wallets. Here’s what we found](https://walletlink.social/blog/ai-agent-wallets-what-we-found.md): the sweep that built the agent list, and what an agent wallet looks like in holder data. The count in the title records that run; the current figure is above.
 - [AI agents on your holder list: why it matters](https://walletlink.social/blog/ai-agents-why-it-matters.md): why a holder count that includes agents overstates an audience.
 - [How to filter AI agent wallets before your next airdrop](https://walletlink.social/blog/filter-agents-before-airdrop.md): the exclusion, step by step.

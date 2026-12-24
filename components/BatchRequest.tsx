@@ -126,6 +126,16 @@ export function BatchGuide() {
             if (file) void load(file);
           }}
         />
+        {choice && wallets && (
+          <Button
+            type="button"
+            variant="link"
+            size="inline"
+            onClick={() => setWallets(undefined)}
+          >
+            Change column
+          </Button>
+        )}
         {(wallets || error) && (
           <Button
             type="button"
@@ -133,6 +143,7 @@ export function BatchGuide() {
             size="inline"
             onClick={() => {
               setWallets(undefined);
+              setChoice(undefined);
               setError('');
             }}
           >
@@ -140,16 +151,18 @@ export function BatchGuide() {
           </Button>
         )}
         <p className="text-sm text-muted-foreground">
-          Your file stays in this browser.
+          Your file stays in this browser. No API request runs here.
         </p>
       </div>
-      {choice ? (
+      {choice && !wallets ? (
         <WalletColumnPicker
           choice={choice}
+          estimateMinimum={ESTIMATE_MIN_WALLETS}
           onCancel={() => setChoice(undefined)}
           onSelect={({ rows }) => {
+            // Keep the local choice until the reader cancels or replaces the
+            // file. Switching columns remounts the request in estimate mode.
             setWallets(rows.map((row) => row.wallet));
-            setChoice(undefined);
           }}
         />
       ) : error ? (
@@ -253,8 +266,8 @@ export function BatchRequest({ wallets }: { wallets?: string[] }) {
             {tooSmall ? (
               <p className="mt-2 text-sm">
                 An estimate needs {ESTIMATE_MIN_WALLETS} distinct addresses.
-                Load a larger list or select Batch lookup to see the metered
-                request.
+                Choose a different column or load a larger list. Select Batch
+                lookup to see the metered request.
               </p>
             ) : (
               <p

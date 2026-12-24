@@ -2,6 +2,7 @@ import { shareImage } from '@/lib/share-cards';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { WalletLookupTool } from '@/components/WalletLookupTool';
+import { BrandLockup } from '@/components/ui/brand-marks';
 import { SiteFooter } from '@/components/ui/site-footer';
 import { Button, FOCUS_RING } from '@/components/ui/button';
 import { ESTIMATE_MIN_WALLETS } from '@/lib/api-plans';
@@ -76,6 +77,10 @@ const FAQ: Array<{ q: string; a: string }> = [
     a: 'Paste the public wallet address (0x followed by 40 hexadecimal characters) and select Look up. If the index has a linked X handle, you can open the profile. Check the evidence before assuming who controls it.',
   },
   {
+    q: 'How do I find a Farcaster user by wallet address?',
+    a: 'Paste the address and select Look up. A Farcaster result shows the username and, when available, the numeric Farcaster ID (FID). If no profile appears, the index has no Farcaster link to show for this address.',
+  },
+  {
     q: 'Does every wallet have a Twitter account?',
     a: 'No. Some wallets have only an ENS name or another profile in the index. A missing X handle can also mean there is no recorded check for that address.',
   },
@@ -138,26 +143,35 @@ export default function FindTwitterFromWalletPage() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(appJsonLd) }}
       />
 
-      <main className="mx-auto max-w-3xl px-4 py-12 sm:py-16">
-        {/* The H1 is the short tool name. The exact-match phrase is carried by
-            the title tag and the subhead, which is what every ranking tool page
-            examined actually does. */}
-        <h1 className="text-3xl font-extralight tracking-[var(--tracking-display)] sm:text-4xl">
-          Wallet to X handle lookup
+      <header className="border-b border-border">
+        <div className="mx-auto flex max-w-3xl flex-wrap items-center justify-between gap-2 px-4 py-3">
+          <BrandLockup size="header" priority className={FOCUS_RING} />
+          <Button variant="link" asChild>
+            <Link prefetch={false} href="/wallet-to-social-api">
+              Bulk lookup API
+            </Link>
+          </Button>
+        </div>
+      </header>
+      <main className="mx-auto max-w-3xl px-4 py-6 sm:py-10">
+        <h1 className="text-balance text-3xl font-extralight tracking-[var(--tracking-display)] sm:text-4xl">
+          Find an{' '}
+          <strong className="whitespace-nowrap font-semibold">X handle</strong>{' '}
+          by wallet
         </h1>
-        <p className="mt-3 max-w-[60ch] text-lg font-light leading-snug text-muted-foreground">
+        <p className="mt-3 max-w-[60ch] text-lg font-light leading-snug tracking-[var(--tracking-lead)] text-muted-foreground">
           {DESCRIPTION}
         </p>
 
         <WalletLookupTool />
 
         <section className="mt-8 border-t border-border pt-6">
-          <h2 className="text-xl font-semibold">
+          <h2 className="text-xl font-semibold tracking-[var(--tracking-title)]">
             Need X handles for a list of wallets?
           </h2>
           <p className="mt-2 text-muted-foreground">
-            Upload a CSV with a free account for up to {FREE_MATCHES_PER_WINDOW}{' '}
-            matches every {FREE_WINDOW_DAYS} days. To check coverage first, use
+            A free account includes up to {FREE_MATCHES_PER_WINDOW} matches in a
+            rolling {FREE_WINDOW_DAYS}-day window. To check coverage first, use
             the API to estimate {ESTIMATE_MIN_WALLETS} to{' '}
             {DEFAULT_PLAN.maxBatchSize} distinct addresses on the default plan.
             You get counts only. Each address uses one rate unit and no match
@@ -171,7 +185,7 @@ export default function FindTwitterFromWalletPage() {
             </Button>
             <Button asChild variant="link" size="inline">
               <Link href="/wallet-to-social-api#prepare" prefetch={false}>
-                Estimate a list with the API
+                Prepare a CSV
               </Link>
             </Button>
           </div>
@@ -183,7 +197,9 @@ export default function FindTwitterFromWalletPage() {
         </p>
 
         <section className="mt-12">
-          <h2 className="text-xl font-semibold">How to read the answer</h2>
+          <h2 className="text-xl font-semibold tracking-[var(--tracking-title)]">
+            How to read the answer
+          </h2>
           <div className="mt-3 space-y-3 text-muted-foreground">
             <p>
               <strong className="text-foreground">Attested</strong> means at
@@ -198,17 +214,26 @@ export default function FindTwitterFromWalletPage() {
               previous check is recorded, the result gives its date. A missing
               check leaves the wallet’s status unknown.
             </p>
-            <Link
-              href="/blog/find-twitter-account-from-wallet"
-              className={`inline-block text-sm text-foreground underline underline-offset-2 ${FOCUS_RING}`}
-            >
-              Read how wallet addresses are linked to X handles
-            </Link>
+            <div className="flex flex-wrap gap-x-6 gap-y-3 text-sm">
+              <Link
+                href="/blog/find-twitter-account-from-wallet"
+                className={`inline-block text-sm text-foreground underline underline-offset-2 ${FOCUS_RING}`}
+              >
+                How wallets link to X handles
+              </Link>
+              <Link
+                href="/blog/farcaster-verified-addresses"
+                prefetch={false}
+                className={`underline underline-offset-2 ${FOCUS_RING}`}
+              >
+                How Farcaster verifies a wallet
+              </Link>
+            </div>
           </div>
         </section>
 
         <section className="mt-10">
-          <h2 className="text-xl font-semibold">
+          <h2 className="text-xl font-semibold tracking-[var(--tracking-title)]">
             Can I reach the person behind a handle?
           </h2>
           <p className="mt-3 text-muted-foreground">
@@ -229,7 +254,9 @@ export default function FindTwitterFromWalletPage() {
         </section>
 
         <section className="mt-10">
-          <h2 className="text-xl font-semibold">Frequently asked questions</h2>
+          <h2 className="text-xl font-semibold tracking-[var(--tracking-title)]">
+            Frequently asked questions
+          </h2>
           <div className="mt-3">
             {FAQ.map(({ q, a }) => (
               <details
