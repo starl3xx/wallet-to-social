@@ -183,7 +183,7 @@ export function WalletLookupTool() {
           aria-describedby={error ? 'lookup-error' : undefined}
           spellCheck={false}
           autoComplete="off"
-          className="flex-1 font-mono"
+          className="font-mono sm:flex-1"
         />
         <Button type="submit" disabled={busy}>
           {busy ? 'Looking up…' : 'Look up'}

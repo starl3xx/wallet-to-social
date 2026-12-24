@@ -12,6 +12,8 @@ All notable changes to walletlink.social. Newest first.
 - Editing an address clears the previous result and cancels any pending
   lookup in the browser. The finder flags X handles supplied only by the
   wallet owner and distinguishes an unclaimed handle from one never checked.
+- The address field keeps its 34px height on phones. The existing layout
+  check now covers the finder.
 
 ### 2026-12-23 (the admin agent tile counts matches, not wallets)
 
