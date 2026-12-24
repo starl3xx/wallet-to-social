@@ -6,7 +6,8 @@ All notable changes to walletlink.social. Newest first.
 
 - Added a [wallet list starter kit](examples/wallet-list/) with a synthetic
   CSV, an offline Python check and a Postman collection. The batch request
-  needs separate confirmation.
+  needs separate confirmation. Download the ZIP from the bulk API guide.
+  It is assembled at build time from the five example files.
 - Made the free estimate the first call in the API quickstart and replaced
   shortened example addresses with runnable inputs. No API behavior changed.
 

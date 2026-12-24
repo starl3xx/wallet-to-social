@@ -1,6 +1,6 @@
 ---
 title: 'Quickstart'
-description: 'From nothing to your first resolved wallet.'
+description: 'Match EVM wallets to X and Farcaster. Prepare a CSV offline, estimate coverage for free and choose whether to run a batch.'
 ---
 
 ## Without writing code
@@ -39,9 +39,10 @@ Review the ten example addresses and choose **Download JSON**. Save the file
 as `wallets.json` in a new private folder. You can also choose your own CSV.
 Preparing JSON runs entirely in your browser.
 
-Prefer a terminal or Postman? The [wallet list starter kit](https://github.com/starl3xx/wallet-to-social/tree/main/examples/wallet-list)
-includes a synthetic CSV, a Python file checker and an importable collection.
-In the kit folder, `python3 estimate.py sample.csv --write-json wallets.json`
+Prefer a terminal or Postman? [Download the starter kit (ZIP)](https://walletlink.social/wallet-to-social-api/starter-kit.zip)
+for a synthetic CSV, a Python file checker and an importable collection.
+Unzip it and open the `wallet-list` folder. Running
+`python3 estimate.py sample.csv --write-json wallets.json`
 turns 12 rows into the same ten distinct addresses without a network request.
 
 ### Get a key
@@ -104,7 +105,7 @@ curl --fail-with-body --silent --show-error https://walletlink.social/api/v1/bat
 
 Read `meta.matched` for the number of matches in a fresh batch. `meta.found`
 also includes other identities such as ENS. A stored replay costs no extra
-matches.
+matches. Clear the ID with `unset WALLETLINK_BATCH_ID` when finished.
 
 ### Looking up just one wallet?
 
@@ -118,6 +119,9 @@ curl https://walletlink.social/api/v1/wallet/0x000000000000000000000000000000000
 The `Bearer` prefix is optional. A bare key in the `Authorization` header works too.
 
 ### Read a single-wallet response
+
+This illustrative response shows the fields a lookup can return. The
+synthetic address above may return no profile.
 
 ```json
 {

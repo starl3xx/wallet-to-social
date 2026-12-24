@@ -229,7 +229,7 @@ The key is shown once. If it is lost, sign a challenge with the wallet that paid
 ## Product
 
 - [Wallet lookup](https://walletlink.social/): the app. Upload a holder list or a contract address, get the reachable people behind it, ranked, with the evidence on every row.
-- [Find the X (Twitter) account behind a wallet](https://walletlink.social/find-twitter-account-from-wallet-address): free, no account. Paste one EVM wallet address and see the X handle and Farcaster account its owner published, labeled attested or correlated. For a list, use the app above.
+- [Find the X (Twitter) account behind a wallet](https://walletlink.social/find-twitter-account-from-wallet-address): free, no account. Paste one EVM wallet address to check for an indexed X handle or Farcaster profile. Wallet evidence can be attested or correlated. For a list, use the app above.
 - [Handle check](https://walletlink.social/check): free, no account. Check whether an X handle verified on Farcaster still reaches anyone. Returns how many wallets in the index carry it, never which ones.
 - [Pricing](https://walletlink.social/pricing): the packs, the free allowance, what counts as a match, and the questions people ask before buying.
 - [Holder reports](https://walletlink.social/holders): per-collection reachability reports on named token and NFT contracts, grouped by chain. Aggregates only, never wallet or handle lists.
@@ -240,6 +240,7 @@ Individual holder reports live at /holders/{chain}/{contract address}, for examp
 ## Docs and API
 
 - [Wallet to X and Farcaster batch API](https://walletlink.social/wallet-to-social-api) shows how to estimate a wallet list before resolving it, with Python, curl and TypeScript examples.
+- [Python and Postman starter kit](https://walletlink.social/wallet-to-social-api#starter-kit) includes a synthetic wallet CSV and an offline check. An API key lets you estimate coverage without spending matches. Sending the batch is a separate metered step.
 - [Documentation](https://docs.walletlink.social/): product and API docs. Every page is also served as markdown by appending .md to its URL.
 - [Quickstart](https://docs.walletlink.social/quickstart.md): from nothing to your first resolved wallet, by upload and by API call.
 - [Running a lookup](https://docs.walletlink.social/app/lookups.md): getting addresses in, choosing a scan, and getting results out.

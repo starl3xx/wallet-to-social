@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { ArrowSquareOut } from '@phosphor-icons/react/dist/ssr';
+import { ArrowSquareOut, DownloadSimple } from '@phosphor-icons/react/dist/ssr';
 import { PageShell } from '@/components/ui/page-shell';
 import { Button } from '@/components/ui/button';
 import { BatchGuide } from '@/components/BatchRequest';
@@ -14,7 +14,7 @@ import { DOCS_URL, PRODUCTION_URL } from '@/lib/site-url';
 const title =
   'Bulk wallet to Twitter (X) and Farcaster API | walletlink.social';
 const description =
-  'Match a CSV of Ethereum wallets to X handles and Farcaster profiles. Estimate the cost before a batch lookup with Python, curl or TypeScript.';
+  'Match Ethereum wallets to X handles and Farcaster profiles. Estimate a CSV before a batch lookup with Python, Postman, curl or TypeScript.';
 const canonical = `${PRODUCTION_URL}/wallet-to-social-api`;
 
 export const metadata: Metadata = {
@@ -56,15 +56,46 @@ export default function WalletToSocialApiPage() {
               rolling {FREE_WINDOW_DAYS}-day window across the API and app. No
               card required.
             </p>
-            <Button asChild variant="soft">
-              <Link href="/#bulk-lookup" prefetch={false}>
-                Look up a list in the web app
-              </Link>
-            </Button>
+            <div className="flex flex-wrap items-center gap-4">
+              <Button asChild variant="soft">
+                <Link href="/#bulk-lookup" prefetch={false}>
+                  Look up a list in the web app
+                </Link>
+              </Button>
+              <Button asChild variant="link" size="inline">
+                <a href="#starter-kit">Python and Postman starter kit</a>
+              </Button>
+            </div>
           </div>
           <BulkExample />
         </div>
         <BatchGuide />
+        <section
+          id="starter-kit"
+          className="flex scroll-mt-6 flex-wrap items-center justify-between gap-4 border-t border-border pt-8"
+        >
+          <div className="min-w-0 max-w-[65ch] space-y-2">
+            <h2 className="text-2xl font-light tracking-[var(--tracking-title)]">
+              Python and Postman starter kit
+            </h2>
+            <p>
+              Unzip the kit and run{' '}
+              <code className="text-sm">python3 estimate.py sample.csv</code> in
+              the wallet-list folder. You’ll see 12 rows and 10 distinct
+              wallets. This check runs offline without a key.
+            </p>
+            <p className="text-sm text-muted-foreground">
+              You can also import the Postman collection. Use a free API key to
+              estimate coverage. The batch requires separate confirmation and
+              can spend matches.
+            </p>
+          </div>
+          <Button asChild variant="soft">
+            <a href="/wallet-to-social-api/starter-kit.zip" download>
+              <DownloadSimple aria-hidden /> Download starter kit (ZIP)
+            </a>
+          </Button>
+        </section>
         <section className="grid min-w-0 gap-6 border-t border-border pt-8 lg:grid-cols-2 lg:gap-12">
           <div className="min-w-0 space-y-4">
             <h2 className="text-2xl font-light tracking-[var(--tracking-title)]">
@@ -137,12 +168,6 @@ export default function WalletToSocialApiPage() {
           aria-label="API reference"
           className="flex flex-wrap gap-4 border-t border-border pt-6"
         >
-          <Button asChild variant="link" size="inline">
-            <a href="https://github.com/starl3xx/wallet-to-social/tree/main/examples/wallet-list">
-              Python and Postman starter kit
-              <ArrowSquareOut className="size-3" aria-hidden />
-            </a>
-          </Button>
           {['estimate', 'batch', 'jobs'].map((name) => (
             <Button key={name} asChild variant="link" size="inline">
               <a href={`${DOCS_URL}/api-reference/${name}`}>

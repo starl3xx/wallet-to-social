@@ -1,28 +1,24 @@
 ---
 title: 'Estimate'
-description: 'A free dry run over a list: how many addresses are in the index, checked and bare, or never seen, and the band a resolve would bill inside.'
+description: 'Check how many wallets have X or Farcaster and estimate batch cost without spending match credits.'
 api: 'POST https://walletlink.social/api/v1/estimate'
 ---
 
-A dry run over a list: how many of these addresses are in the index, how many
-we checked and found bare, how many we have never seen, and the band a resolve
-would bill inside. Counts only, never identities. Use it to decide whether a
-list is worth spending on, and which endpoint to spend on, before anything
-bills.
+Send a list of EVM wallet addresses to see how many have an indexed X handle
+or Farcaster account. Read `data.would_bill_estimate.low` for the number of
+matches a [batch](/api-reference/batch) would cost at this snapshot.
 
-It costs no match credits, at any balance, so a drained key can plan the
-purchase that refills it. It weighs the rate window exactly like the
-[batch](/api-reference/batch) it previews, one unit per address, and the list
-is capped at your plan’s `max_batch_size`. The minimum is 10 distinct
-addresses, because the counts are aggregates by design; for one address,
-[resolve it](/api-reference/wallet).
+The estimate returns counts only. It works at zero balance and spends no
+match credits. Each submitted address uses one rate unit. You need at least
+10 distinct addresses. For [one wallet](/api-reference/wallet), a lookup
+can cost one match.
 
 ## Request
 
 Set `WALLETLINK_API_KEY` in your terminal as shown in the
 [quickstart](/quickstart#estimate-the-cost-first). This example uses ten
 synthetic addresses. For CSV input or Postman, use the
-[wallet list starter kit](https://github.com/starl3xx/wallet-to-social/tree/main/examples/wallet-list).
+[wallet list starter kit](https://walletlink.social/wallet-to-social-api#starter-kit).
 
 ```bash
 curl --fail-with-body --silent --show-error https://walletlink.social/api/v1/estimate \
@@ -57,12 +53,11 @@ curl --fail-with-body --silent --show-error https://walletlink.social/api/v1/est
   Addresses holding at least one identity: X, Farcaster, ENS, Lens or GitHub.
 </ResponseField>
 <ResponseField name="data.previously_checked_empty" type="number">
-  Addresses we checked and found bare. Resolving these is free and unlikely to
-  find anything until the negative record ages out.
+  Addresses with a recorded check and no indexed identity.
 </ResponseField>
 <ResponseField name="data.never_checked" type="number">
-  Addresses the index has never seen. A plain batch returns `null` for these; a
-  [job](/api-reference/jobs) resolves them against live sources.
+  Addresses without a recorded check or identity. A batch returns `null` for
+  these. A [job](/api-reference/jobs) can check them against live sources.
 </ResponseField>
 <ResponseField name="data.would_bill_estimate" type="object">
   `low`, `high` and a `note` saying how to read them.

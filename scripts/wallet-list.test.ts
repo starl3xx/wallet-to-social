@@ -4,6 +4,11 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { runInNewContext } from 'node:vm';
+import { unzipSync } from 'fflate';
+import {
+  GET as getKit,
+  dynamic,
+} from '../app/wallet-to-social-api/starter-kit.zip/route';
 import { ESTIMATE_MIN_WALLETS } from '../lib/api-plans';
 import {
   DEFAULT_PLAN,
@@ -18,6 +23,56 @@ import collection from '../examples/wallet-list/walletlink.postman_collection.js
 const [estimate, batch] = collection.item;
 const kit = 'examples/wallet-list';
 const body = collection.variable[0].value;
+
+test('the static download contains only the five public files, byte for byte', async () => {
+  assert.equal(dynamic, 'force-static');
+  const zip = getKit();
+  assert.equal(zip.headers.get('content-type'), 'application/zip');
+  assert.equal(
+    zip.headers.get('content-disposition'),
+    'attachment; filename="walletlink-starter-kit.zip"'
+  );
+  const files = unzipSync(new Uint8Array(await zip.arrayBuffer()));
+  const names = [
+    'README.md',
+    'estimate.py',
+    'sample.csv',
+    'test_estimate.py',
+    'walletlink.postman_collection.json',
+  ];
+  assert.deepEqual(
+    Object.keys(files).sort(),
+    names.map((name) => 'wallet-list/' + name)
+  );
+  for (const name of names) {
+    assert.deepEqual(
+      Buffer.from(files['wallet-list/' + name]),
+      readFileSync(kit + '/' + name)
+    );
+  }
+});
+
+test('the quickstart and estimate reference point to the guide and use valid input', () => {
+  const quickstart = readFileSync('docs-site/quickstart.mdx', 'utf8');
+  const reference = readFileSync(
+    'docs-site/api-reference/estimate.mdx',
+    'utf8'
+  );
+  const guide = PRODUCTION_URL + '/wallet-to-social-api';
+  assert.ok(quickstart.includes(guide + '/starter-kit.zip'));
+  assert.ok(reference.includes(guide + '#starter-kit'));
+  const payload = reference.match(/-d '([^']+)'/);
+  assert.ok(payload);
+  assert.deepEqual(JSON.parse(payload[1]), JSON.parse(body));
+  const estimatePath = quickstart.indexOf(estimate.request.url);
+  const batchPath = quickstart.indexOf(batch.request.url);
+  assert.ok(estimatePath > 0 && batchPath > estimatePath);
+  assert.ok(
+    quickstart
+      .slice(batchPath)
+      .includes('Idempotency-Key: ${WALLETLINK_BATCH_ID:?')
+  );
+});
 
 test('CSV, guide and Postman agree on ten distinct wallets and the default limits', () => {
   const csv = readFileSync(`${kit}/sample.csv`, 'utf8');

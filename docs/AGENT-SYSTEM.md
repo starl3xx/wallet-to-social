@@ -166,7 +166,8 @@ from the caller's own environment. Limits come from `lib/api-plans.ts` and
 the definition of a match comes from `lib/canonical-sentences.ts`.
 
 The L4 [wallet list starter kit](../examples/wallet-list/) uses the same
-sample and existing REST routes. Its Python example only sends estimates.
+sample and existing REST routes. The guide's ZIP is built from five named
+example files at build time. Its Python example only sends estimates.
 The Postman collection keeps the metered batch separate. Run
 `npx tsx --test scripts/wallet-list.test.ts` to check the sample, paths,
 default limits and request guards offline.

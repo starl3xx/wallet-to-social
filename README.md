@@ -117,7 +117,9 @@ Three doors into the same index, drawing the same match balance. The full refere
 
 **REST.** Keys are self-serve from the account menu for any signed-in account, including one on the free allowance. A call draws credits only for wallets that resolve, so the key and the balance are separate questions.
 
-Start with the [wallet list starter kit](examples/wallet-list/). Check a synthetic CSV locally, then preview the cost with the [free estimate](https://docs.walletlink.social/api-reference/estimate). The kit includes a Postman collection with a separate, optional metered batch.
+Start with the [wallet list starter kit](examples/wallet-list/) or [try the sample in your browser](https://walletlink.social/wallet-to-social-api?ref=dir-github). Check a synthetic CSV locally, then preview the cost with the [free estimate](https://docs.walletlink.social/api-reference/estimate). The kit includes a Postman collection with a separate, optional metered batch.
+
+From the repository root, run this offline check.
 
 ```sh
 python3 examples/wallet-list/estimate.py examples/wallet-list/sample.csv
