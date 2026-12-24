@@ -1,0 +1,104 @@
+{
+  "info": {
+    "name": "Walletlink | Estimate a wallet list before spending matches",
+    "description": "Use a private environment. Set WALLETLINK_API_KEY locally. Send the estimate first and review data.would_bill_estimate.low. The batch needs a separate confirmation. Both requests share the synthetic WALLETLINK_BODY.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "WALLETLINK_BODY",
+      "value": "{\n  \"wallets\": [\n    \"0x00000000000000000000000000000000000000a1\",\n    \"0x00000000000000000000000000000000000000a2\",\n    \"0x00000000000000000000000000000000000000a3\",\n    \"0x00000000000000000000000000000000000000a4\",\n    \"0x00000000000000000000000000000000000000a5\",\n    \"0x00000000000000000000000000000000000000a6\",\n    \"0x00000000000000000000000000000000000000a7\",\n    \"0x00000000000000000000000000000000000000a8\",\n    \"0x00000000000000000000000000000000000000a9\",\n    \"0x00000000000000000000000000000000000000aa\"\n  ]\n}",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Estimate coverage | No match credits",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.execution.setNextRequest(null);",
+              "const key = pm.environment.get('WALLETLINK_API_KEY');",
+              "if (!key) {",
+              "  pm.execution.skipRequest();",
+              "} else {",
+              "  pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + key });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{WALLETLINK_BODY}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://walletlink.social/api/v1/estimate",
+        "description": "Use a local WALLETLINK_API_KEY in the active environment. Only counts come back. Compare data.would_bill_estimate.low with X-Matches-Available. Each submitted address consumes one rate unit."
+      }
+    },
+    {
+      "name": "2. Send batch manually | Spends match credits",
+      "event": [
+        {
+          "listen": "prerequest",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const key = pm.environment.get('WALLETLINK_API_KEY');",
+              "const id = pm.environment.get('WALLETLINK_BATCH_ID');",
+              "if (!key || !id || !/^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(id)) {",
+              "  pm.execution.skipRequest();",
+              "} else {",
+              "  pm.environment.set('WALLETLINK_BATCH_ID', '');",
+              "  pm.request.headers.upsert({ key: 'Idempotency-Key', value: id });",
+              "  pm.request.headers.upsert({ key: 'Authorization', value: 'Bearer ' + key });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "auth": {
+          "type": "noauth"
+        },
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{{WALLETLINK_BODY}}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        },
+        "url": "https://walletlink.social/api/v1/batch",
+        "description": "After checking the estimate, set WALLETLINK_BATCH_ID locally to a fresh UUID and send this request alone. The script clears the ID when used. Keep a copy for identical retries within 24 hours. Each wallet with X or Farcaster costs one match credit. Read meta.matched."
+      }
+    }
+  ]
+}

@@ -117,9 +117,10 @@ Three doors into the same index, drawing the same match balance. The full refere
 
 **REST.** Keys are self-serve from the account menu for any signed-in account, including one on the free allowance. A call draws credits only for wallets that resolve, so the key and the balance are separate questions.
 
-```bash
-curl https://walletlink.social/api/v1/wallet/0xd8da...96045 \
-  -H "Authorization: Bearer wts_live_YOUR_KEY"
+Start with the [wallet list starter kit](examples/wallet-list/). Check a synthetic CSV locally, then preview the cost with the [free estimate](https://docs.walletlink.social/api-reference/estimate). The kit includes a Postman collection with a separate, optional metered batch.
+
+```sh
+python3 examples/wallet-list/estimate.py examples/wallet-list/sample.csv
 ```
 
 **MCP.** `https://walletlink.social/api/mcp`, eight tools over the same endpoints, with a bearer key or an OAuth 2.1 connection. Listed in the official MCP registry as `social.walletlink/wallet-identity`. The design rationale (why the access token is an `api_keys` row, why the server bills nothing of its own) lives in the header of `app/api/mcp/route.ts`.

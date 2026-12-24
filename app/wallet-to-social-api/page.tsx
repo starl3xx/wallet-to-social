@@ -137,6 +137,12 @@ export default function WalletToSocialApiPage() {
           aria-label="API reference"
           className="flex flex-wrap gap-4 border-t border-border pt-6"
         >
+          <Button asChild variant="link" size="inline">
+            <a href="https://github.com/starl3xx/wallet-to-social/tree/main/examples/wallet-list">
+              Python and Postman starter kit
+              <ArrowSquareOut className="size-3" aria-hidden />
+            </a>
+          </Button>
           {['estimate', 'batch', 'jobs'].map((name) => (
             <Button key={name} asChild variant="link" size="inline">
               <a href={`${DOCS_URL}/api-reference/${name}`}>

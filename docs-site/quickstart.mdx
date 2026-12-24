@@ -32,9 +32,21 @@ Reverse lookup works in the app too, and is included with every credit pack. Ent
 
 ## With the API
 
+### Try a list without a key
+
+Open the [bulk API guide](https://walletlink.social/wallet-to-social-api#prepare).
+Review the ten example addresses and choose **Download JSON**. Save the file
+as `wallets.json` in a new private folder. You can also choose your own CSV.
+Preparing JSON runs entirely in your browser.
+
+Prefer a terminal or Postman? The [wallet list starter kit](https://github.com/starl3xx/wallet-to-social/tree/main/examples/wallet-list)
+includes a synthetic CSV, a Python file checker and an importable collection.
+In the kit folder, `python3 estimate.py sample.csv --write-json wallets.json`
+turns 12 rows into the same ten distinct addresses without a network request.
+
 ### Get a key
 
-Create a key with a free account. The app and API share your allowance of 100 matches per rolling 30 days and any credits you buy. [Prepare a batch request](https://walletlink.social/wallet-to-social-api) from a CSV or run a free estimate before spending matches.
+Create a key with a free account. The app and API share your allowance of 100 matches per rolling 30 days and any credits you buy.
 
 Sign in at [walletlink.social](https://walletlink.social), open the account menu in the top right, and choose **API keys**. Name the key after wherever it will run, so a leaked one is easy to trace, then copy it.
 
@@ -47,16 +59,65 @@ Keys look like `wts_live_` followed by 32 characters. You can hold up to 10 acti
   key can spend every match you have bought.
 </Warning>
 
-### Make a call
+### Estimate the cost first
+
+In the folder with `wallets.json`, set `WALLETLINK_API_KEY` in your local
+environment. In Bash or Zsh you can read it without echoing it.
+
+```bash
+IFS= read -rs WALLETLINK_API_KEY
+```
+
+Run this [estimate](/api-reference/estimate) for 10 to 50 distinct addresses
+on the default plan. It returns counts and spends zero match credits.
+
+```bash
+curl --fail-with-body --silent --show-error --include https://walletlink.social/api/v1/estimate \
+  -H "Authorization: Bearer ${WALLETLINK_API_KEY:?Set WALLETLINK_API_KEY}" \
+  -H "Content-Type: application/json" \
+  --data-binary @wallets.json
+```
+
+Check `data.requested` against your list. Compare
+`data.would_bill_estimate.low` with the `X-Matches-Available` header. The
+index can change between requests. Stop here if you only want counts.
+
+### Optional metered batch
+
+Each wallet that resolves to X or Farcaster costs one match credit. Both
+requests use one rate unit per submitted address. Ten addresses twice use
+20 of the default 60 units per minute. For 50, wait for the rate window to
+reset before sending the [batch](/api-reference/batch).
+
+Only when ready to spend matches, set `WALLETLINK_BATCH_ID` to a fresh UUID.
+In Bash or Zsh, run `WALLETLINK_BATCH_ID=$(python3 -c 'import uuid; print(uuid.uuid4())')`
+once if you have Python. Keep that value for retries of the identical body
+with the same key within 24 hours.
+
+```bash
+curl --fail-with-body --silent --show-error https://walletlink.social/api/v1/batch \
+  -H "Authorization: Bearer ${WALLETLINK_API_KEY:?Set WALLETLINK_API_KEY}" \
+  -H "Idempotency-Key: ${WALLETLINK_BATCH_ID:?Set a batch ID to confirm spending matches}" \
+  -H "Content-Type: application/json" \
+  --data-binary @wallets.json
+```
+
+Read `meta.matched` for the number of matches in a fresh batch. `meta.found`
+also includes other identities such as ENS. A stored replay costs no extra
+matches.
+
+### Looking up just one wallet?
+
+This separate lookup can spend one match credit.
 
 ```bash
 curl https://walletlink.social/api/v1/wallet/0x00000000000000000000000000000000000000a1 \
-  -H "Authorization: Bearer wts_live_YOUR_KEY"
+  -H "Authorization: Bearer ${WALLETLINK_API_KEY:?Set WALLETLINK_API_KEY}"
 ```
 
 The `Bearer` prefix is optional. A bare key in the `Authorization` header works too.
 
-### Read the response
+### Read a single-wallet response
 
 ```json
 {
@@ -88,17 +149,6 @@ Every response is `{ data, meta }`. Fields with no value are omitted rather than
   A wallet with no identities returns HTTP **200** with `data: null`, not a 404.
   Only genuine failures use error status codes.
 </Note>
-
-### Go bigger
-
-One address at a time gets slow quickly. [`POST /api/v1/batch`](/api-reference/batch) takes up to 50 addresses per request on the default plan (a live Scale or Index pack raises the ceiling):
-
-```bash
-curl -X POST https://walletlink.social/api/v1/batch \
-  -H "Authorization: Bearer wts_live_YOUR_KEY" \
-  -H "Content-Type: application/json" \
-  -d '{"wallets": ["0xd8da...", "0x1234..."]}'
-```
 
 ## Next steps
 
