@@ -1,18 +1,10 @@
 import { getDb } from '@/db';
 import { sql } from 'drizzle-orm';
 import { sendLifecycleEmail, type LifecycleEmailContent } from '@/lib/email';
-import {
-  INDEXED_WALLETS_OVER,
-  X_HANDLES_RESOLVED,
-  X_LIVE_PCT,
-  X_SUSPENDED_PCT,
-  X_UNCLAIMED_PCT,
-  CHAIN_COUNT_WORD,
-  ATTESTED_X_SHARE_PCT,
-  CHAIN_MATCH_RATES,
-  CHAIN_MATCH_SAMPLE_COLLECTIONS,
-  CHAIN_MATCH_SAMPLE_HOLDERS,
-} from '@/lib/public-figures';
+import { ESTIMATE_MIN_WALLETS } from '@/lib/api-plans';
+import { DEFAULT_PLAN } from '@/lib/batch-example';
+import { ATTESTED_X_SHARE_PCT } from '@/lib/public-figures';
+import { PRODUCTION_URL as SITE } from '@/lib/site-url';
 import {
   PACKS,
   PACK_IDS,
@@ -22,36 +14,13 @@ import {
 } from '@/lib/packs';
 
 /**
- * The welcome sequence: five lifecycle emails from signup to the Trial ask.
+ * The five welcome emails and their delivery rules. See docs/EMAIL-SEQUENCE.md
+ * for the copy review history. The lifecycle template renders **bold** and
+ * *italic* markers and supplies the opt-out in both formats.
  *
- * The copy is `docs/EMAIL-SEQUENCE.md`, approved by Jake on 2026-08-22, held
- * here verbatim (inline `**bold**` and `*italic*` markers render in the
- * lifecycle template). One email, one job, one CTA; email 5 is the only ask,
- * and its footnote promise ("no more sales email after this one") is kept by
- * the schedule itself: there is no email 6.
- *
- * ## Every sentence has to be true for the account it is sent to
- *
- * Rewritten on 2026-08-26, before a single welcome-4 went out (the first
- * cohort reaches day 9 on 2026-09-01). The reverse-lookup gate moved on
- * 2026-08-25: a caller with no credits now gets the wallet **count** and not
- * the addresses. The copy that sells that feature was written against the old
- * gate and was never reread, so welcome-4 offered a free reader two features
- * they cannot use and a button labeled "Run a free lookup" with nothing free
- * behind it. Nobody shipped a lie; a gate moved and one email stayed still.
- *
- * The rule that follows from it: a sequence email may only describe what its
- * reader can do. Every account here is on the free allowance by construction,
- * because the purchase rule in ELIGIBLE_USER exits anyone who bought. So a
- * credit-gated feature may be named as what credits buy (welcome-5's job) or
- * as the paid half of a split whose free half is the point (welcome-4's), and
- * never as something the reader is invited to go and try.
- *
- * Copy in this file is bound to the constants, not to the numbers they hold
- * today: `lib/public-figures.ts` for the index, `lib/packs.ts` for anything
- * priced. welcome-5 reads `PACKS[PACK_IDS[0]]` rather than naming a rung, so
- * the only sales email in the sequence cannot go on asking for a rung that
- * stopped being the entry.
+ * Both runners know only whether a credit lot exists. A lot can be spent
+ * or expired, so never promise a remaining balance. The emails cannot assume
+ * that someone saved a lookup, got a match or created a key.
  *
  * ## Who is enrolled
  *
@@ -63,18 +32,16 @@ import {
  *
  * ## Exit rules
  *
- * A purchase (any credit lot) exits the sequence: the remaining emails sell
- * what the account already has. Opt-out exits everything, checked here as
- * well as enforced by sendLifecycleEmail's caller contract. Legacy tiers are
- * never enrolled.
+ * A purchase (a positive amount) exits the sequence.
+ * Both runners check opt-out at selection.
+ * Legacy tiers are never enrolled.
  *
  * ## How a send is made at-most-once
  *
- * Two runners now select welcome-1: the five-minute first-touch cron and the
+ * Two runners now select welcome-1: the hourly first-touch cron and the
  * daily runner's day-0 safety net. claimAndSend takes the lifecycle_emails row
  * before it sends and writes confirmed_at after, so the unique on (user, key)
- * acts as the lock rather than recording a race after the fact, and a row
- * proves delivery rather than intent.
+ * acts as the lock. Confirmation records provider acceptance.
  *
  * One stated exception: a process killed between a successful send and the
  * confirm leaves a claim that reclaimStaleClaims frees after 15 minutes, and
@@ -84,14 +51,14 @@ import {
  * A failed send is recorded on the row (attempts, failed_at, last_error) and
  * retried on an exponential backoff up to RETRY_CEILING, rather than deleted.
  * Deleting it put the account straight back into the eligible set, which the
- * five-minute cadence turns into an unbounded retry loop.
+ * next run would turn into an unbounded retry loop.
  *
  * ## Pacing
  *
  * The day gates make a missed cron day catch up without bunching: within a
  * single run of the daily runner a user gets at most one sequence email. That
  * is per run, not per day, and the two runners are separate runs: a user whose
- * welcome-1 is sent by the first-touch cron at 14:58 can receive welcome-2 from
+ * welcome-1 is sent by the first-touch cron at 14:07 can receive welcome-2 from
  * the daily runner at 15:00 if they are already two days old, which happens
  * only to an account whose welcome-1 was delayed for two days by a failure.
  */
@@ -101,13 +68,13 @@ export const SEQUENCE_START = new Date('2026-08-23T00:00:00Z');
 const MAX_SENDS_PER_RUN = 200;
 
 /**
- * The five-minute runner's own cap, sized to its cadence rather than borrowing
+ * The first-touch runner's own cap, sized to its cadence rather than borrowing
  * the daily one.
  *
  * 200 sends at 600ms each is 120 seconds of sleeping alone, and the route's
  * maxDuration is 300. Add a slow provider and the run is killed partway, which
  * with claim-before-send leaves claims the reclaim has to collect 15 minutes
- * later. 100 still clears 28,800 welcome emails a day across 288 runs, which is
+ * later. 100 still clears 2,400 welcome emails a day across 24 runs, which is
  * far more signups than this product will see, and it finishes in well under
  * half the budget.
  */
@@ -125,19 +92,11 @@ const RUN_BUDGET_MS = 240_000;
  * Zero would be wrong. The account row is written at magic-link *verify*, so
  * an inline send puts welcome-1 in the inbox in the same second as the
  * sign-in link the person is still looking for, and the one email they need
- * competes with the one they did not ask for. Five minutes clears the link,
- * and it is long enough that most people have run their first lookup, which
- * is the state welcome-1's copy assumes.
+ * competes with the one they did not ask for. Five minutes clears the link.
  */
 export const FIRST_TOUCH_DELAY_MINUTES = 5;
 
-/**
- * What the sequence needs to know about the reader before it can write to them.
- *
- * Exactly one fact so far, and it is the one that decides whether half the
- * copy is true: an account holding a live lot is not spending the free
- * allowance, because `hasPaidAccess` is `!onFreeAllowance`.
- */
+/** This tracks lot history. Only the balance calculation knows what remains. */
 export interface WelcomeContext {
   holdsCredits: boolean;
 }
@@ -175,178 +134,89 @@ export function contentFor(
     : email.content;
 }
 
-const SITE = 'https://walletlink.social';
-
-/**
- * The cheapest rung, read off the ladder rather than named.
- *
- * welcome-5 is the sequence's only ask, and it named `PACKS.trial` by hand from
- * the day it was written. That is correct today and correct only by
- * coincidence: it is right because Trial happens to be the first key, not
- * because anything made it so. Put a cheaper rung underneath and the only sales
- * email in the sequence goes on asking a first-time buyer for the second rung,
- * silently, with nothing failing and no diff touching this file.
- *
- * `PACK_IDS[0]` is the entry by construction (`PACK_IDS` is the key order of
- * `PACKS`, cheapest first), so the ask follows the ladder wherever it moves.
- * Every number welcome-5 prints comes from here: the price, the match count
- * and the name in the button. `scripts/check-invariants.ts` asserts the email
- * still names that rung.
- */
+// Follow the pricing page’s order. Only the last email compares packs.
 const ENTRY_PACK = PACKS[PACK_IDS[0]];
-
-/** Dollars, for copy. Cents are the stored unit so Stripe can be compared. */
-const ENTRY_PACK_PRICE = ENTRY_PACK.priceCents / 100;
+const NEXT_PACK = PACKS[PACK_IDS[1]];
+const SERIES_NOTE =
+  'You’re getting this short series because you created a walletlink.social account. You can unsubscribe below.';
 
 export const WELCOME_EMAILS: WelcomeEmail[] = [
   {
     key: 'welcome-1',
     day: 0,
-    content: (ctx: WelcomeContext) =>
-      ctx.holdsCredits
-        ? {
-            /**
-             * The same email, addressed to somebody who is not on the free
-             * allowance.
-             *
-             * A live lot makes `hasPaidAccess` true, so every sentence about
-             * "your 100 free matches" and "what credits add" is false for this
-             * reader: they are spending a pack, and they already have the
-             * features the other version is describing as the paid half.
-             */
-            subject: 'Your credits are ready. Here’s what they do.',
-            paragraphs: [
-              'Hey, thanks for signing up for walletlink.social. There are credits on your account already, so here’s what you can do with them.',
-              `Upload a CSV of wallets, or paste a list. We resolve each wallet against an index of ${INDEXED_WALLETS_OVER} wallet identities and return the people: X handles and Farcaster accounts, ranked by holdings times reach.`,
-              'A match is a wallet we resolve to an X or Farcaster account, and **wallets we can’t resolve cost nothing**, so a low-match list spends almost none of your balance. Your credits are what open the X list export, the priority score and follower counts, contract import, and the wallet addresses behind a handle. The CSV export was never behind that line and is yours either way, every row of it.',
-            ],
-            button: { label: 'Run a lookup', url: SITE },
-            footnote: 'If anything is unclear, just reply to this email!',
-          }
-        : {
-            subject: `Your first ${FREE_MATCHES_PER_WINDOW} matches are free`,
-            paragraphs: [
-              'Hey, thanks for signing up for walletlink.social. Here’s what you can do with it.',
-              // "Paste a contract address" led this sentence until 2026-08-26, and
-              // contract import is credit-gated (`contractLocked={!entitled}`): the
-              // first instruction in the first email was the one thing the reader
-              // could not do. Upload and paste are the free paths, so they lead.
-              `Upload a CSV of wallets, or paste a list. We resolve each wallet against an index of ${INDEXED_WALLETS_OVER} wallet identities and return the people: X handles and Farcaster accounts, ranked by holdings times reach.`,
-              // The last sentence is the boundary, and it belongs here rather than in
-              // a later email. The allowance is a match count, `hasPaidAccess` is
-              // binary, and an email that states only the first one lets a reader
-              // infer that 100 free matches means 100 matches' worth of product.
-              // Naming the paid half once, plainly, in the email that explains the
-              // free half is cheaper than four later emails working around it.
-              //
-              // The CSV export is deliberately NOT in this list. `ExportButton` gates
-              // the X list on `entitled` and hands everyone the CSV, every column of
-              // it, so an earlier draft of this sentence saying "the exports" sold a
-              // free feature as a paid one. Read the gate before naming a feature
-              // here: two of the five in this sentence were wrong on the first pass.
-              `You have ${FREE_MATCHES_PER_WINDOW} free matches in a rolling ${FREE_WINDOW_DAYS}-day window. A match is a wallet we resolve to an X or Farcaster account. **Wallets we can’t resolve cost nothing**, so a low-match list spends almost none of your allowance. The CSV export is yours either way, every row of it. What credits add is the X list export, the priority score and follower counts, contract import, and the wallet addresses behind a handle.`,
-            ],
-            button: { label: 'Run a lookup', url: SITE },
-            footnote: 'If anything is unclear, just reply to this email!',
-          },
+    content: ({ holdsCredits }) => ({
+      subject: 'What counts as a match on your list?',
+      paragraphs: [
+        'Suppose two wallets link only to X and a third links to both X and Farcaster. That’s **three matches**. Each wallet counts once per lookup. Wallets with neither cost nothing.',
+        holdsCredits
+          ? 'The app and API share your balance. Exporting results as a CSV won’t spend another match.'
+          : `You get ${FREE_MATCHES_PER_WINDOW} free matches in a rolling ${FREE_WINDOW_DAYS}-day window, shared across the app and API. You can export your results as a CSV for free.`,
+        'Try a few addresses from your list. Paste them into the app or upload a small CSV.',
+      ],
+      button: { label: 'Check a sample', url: `${SITE}/#bulk-lookup` },
+      footnote: SERIES_NOTE,
+    }),
   },
   {
     key: 'welcome-2',
     day: 2,
     content: {
-      subject: 'What your chain says about your match rate',
+      subject: 'How many matches would your next batch use?',
       paragraphs: [
-        'Most wallet tools quote one match rate. We quote *yours*.',
-        `The chain and the collection both move the number. Measured across ${CHAIN_MATCH_SAMPLE_COLLECTIONS} collections and ${CHAIN_MATCH_SAMPLE_HOLDERS} holders: Base runs ${CHAIN_MATCH_RATES.base.either_pct}%, Ethereum ${CHAIN_MATCH_RATES.ethereum.either_pct}%. Typical tools publish rates in the low single digits. The full coverage breakdown is in our docs.`,
-        'So before you plan a campaign, check the chain your holders live on. A Base list resolves about a third of its wallets to an X or Farcaster account, on average. An Ethereum list resolves fewer, and every one it resolves is labeled with the evidence behind it.',
+        'You can create an API key for free and estimate how many wallets on your list already link to X or Farcaster.',
+        `Start with the example or use your own file. The default plan accepts ${ESTIMATE_MIN_WALLETS} to ${DEFAULT_PLAN.maxBatchSize} distinct addresses per estimate. The guide prepares the request in your browser. Run it with your key in your terminal.`,
+        'If **would_bill_estimate.low** says 4, the batch would use four matches at that moment. The estimate returns counts only. It uses one rate unit per address and no match credits.',
       ],
-      button: { label: 'Check your list', url: SITE },
-      footnote:
-        'You’re getting a short series of emails because you created a walletlink.social account. The unsubscribe link below stops them.',
+      button: {
+        label: 'Try the estimate example',
+        url: `${SITE}/wallet-to-social-api#prepare`,
+      },
+      footnote: SERIES_NOTE,
     },
   },
   {
     key: 'welcome-3',
     day: 5,
     content: {
-      subject: 'A handle that reaches nobody is not a match',
+      subject: 'Can you still reach that X handle?',
       paragraphs: [
-        `Of ${X_HANDLES_RESOLVED} X handles we resolved, ${X_LIVE_PCT}% are live. ${X_SUSPENDED_PCT}% are suspended, and ${X_UNCLAIMED_PCT}% are names nobody holds any more.`,
-        'A single coverage number counts all three groups. We label every match with its **reachability**, because a campaign sent to dead handles is obviously worse than a smaller campaign sent to real ones.',
-        `The same rule applies to how a match is made. Over ${ATTESTED_X_SHARE_PCT}% of our X matches are links the owner published themselves: a Farcaster verification, an onchain record such as ENS, an attested social sign-in, or a manually verified record. Nothing is guessed from display names or bios.`,
+        'An X handle can change hands or get suspended after someone links it to a wallet. **A suspended handle still counts as a match.**',
+        `Over ${ATTESTED_X_SHARE_PCT}% of our X matches come from links the owner supplied, such as a Farcaster verification or an ENS record. That link can outlast the account.`,
+        'Enter a handle to see its last known status and when we checked it. If we haven’t checked it yet, its status is unknown.',
       ],
-      button: { label: 'See it on your list', url: SITE },
-      footnote:
-        'You’re getting a short series of emails because you created a walletlink.social account. The unsubscribe link below stops them.',
+      button: { label: 'Check an X handle', url: `${SITE}/check` },
+      footnote: SERIES_NOTE,
     },
   },
   {
-    /**
-     * The count is the email, and the addresses are the ask.
-     *
-     * The old draft sold reverse lookup and the priority column to an account
-     * that could open neither, then labeled the button "Run a free lookup".
-     * The subject asked "does that handle already hold your token?", which is
-     * an address question: the reader could not answer it, and the fourth
-     * paragraph half-admitted as much.
-     *
-     * The rewrite is the split `lib/reverse-access.ts` already ships and
-     * `ReverseLookup.tsx` already prints above the input: free tells you how
-     * many wallets carry a handle, credits tell you which ones. That count is
-     * not a teaser. It is one indexed read we hand to strangers with no cookie
-     * at all, and it answers the question a partnership or an allowlist
-     * actually starts from.
-     *
-     * Priority is gone rather than reworded. It is credit-gated in
-     * `ResultsTable.tsx` (`column-priority`), the ordering it drives is
-     * already stated in welcome-1, and one email does one job.
-     */
     key: 'welcome-4',
     day: 9,
     content: {
-      subject: 'How many wallets are behind that handle?',
+      subject: 'How many wallets link to one handle?',
       paragraphs: [
-        'A lookup runs in both directions, and the second direction is the one people miss.',
-        // "none of your 100 free matches" and "the part credits buy" are both
-        // written to somebody on the free allowance. For a credit-holder the
-        // first names an allowance they are not spending and the second sells
-        // them what they already hold, so the sentence states the free half
-        // without claiming the reader is on it, and the ask becomes a
-        // signpost.
-        `**Reverse lookup**. Type an X handle or a Farcaster username and we tell you how many wallets in the index carry it. That count is free for everybody: it spends no credits and none of the ${FREE_MATCHES_PER_WINDOW}-match free allowance.`,
-        'The number on its own is a real answer. Before a partnership, an allowlist or an airdrop, whether a person is attached to any wallet we hold, and to how many, is most of what you wanted to know. **Which** wallets, address by address, is what credits unlock.',
+        'Three wallets on your list could all link to the same X account. That’s three matches and one handle.',
+        'In **Reverse lookup**, choose X or Farcaster, enter a username and select **Find wallets**.',
+        'The count is free and covers our whole index. With credits, you can also see the wallet addresses.',
       ],
-      button: { label: 'Look up a handle', url: SITE },
-      footnote:
-        'You’re getting a short series of emails because you created a walletlink.social account. The unsubscribe link below stops them.',
+      button: { label: 'Look up a handle', url: `${SITE}/#reverse-lookup` },
+      footnote: SERIES_NOTE,
     },
   },
   {
-    /**
-     * The one ask, aimed at the rung a first purchase is actually made on.
-     *
-     * Every figure comes from ENTRY_PACK, so this email asks for whatever the
-     * cheapest rung is rather than for the rung that was cheapest the day it
-     * was written. The feature sentence is the reason the smallest pack is the
-     * right ask: `hasPaidAccess` is binary, so the cheapest pack opens exactly
-     * what the largest one opens, and the rungs differ only in how many
-     * matches they hold.
-     */
     key: 'welcome-5',
     day: 14,
     content: {
-      subject: `${ENTRY_PACK.matches} matches, once: $${ENTRY_PACK_PRICE}`,
+      subject: `Would ${ENTRY_PACK.matches} matches cover your list?`,
       paragraphs: [
-        'If walletlink.social showed you real matches, here’s the price:',
-        `The ${ENTRY_PACK.name} pack is $${ENTRY_PACK_PRICE}, once. It covers ${ENTRY_PACK.matches} matches (${ENTRY_PACK.fits.toLowerCase()}), and misses are still free. No subscription; credits last ${CREDIT_LIFETIME_MONTHS} months.`,
-        `Any pack turns on the same things, so the cheapest one opens all of them: the X list export, the priority score and follower counts, the wallet addresses behind a handle, contract import on all ${CHAIN_COUNT_WORD} chains, deep scan with onchain ENS, and API access on the same credits. The CSV export was never behind this line and is not now. The larger packs hold more matches at a lower price each; they don’t hold more product.`,
-        'If your free lookups showed few matches, don’t buy. That’s the honest read of your list, and it’s why we charge for matches instead of promises.',
+        'You can **create an API key for free**. The app and API share your free allowance.',
+        'Size your pack by how many wallets you expect to match. If your free allowance covers them, you’re all set.',
+        `${ENTRY_PACK.name} covers ${ENTRY_PACK.matches.toLocaleString('en-US')} matches for $${ENTRY_PACK.priceCents / 100}. ${NEXT_PACK.name} covers ${NEXT_PACK.matches.toLocaleString('en-US')} matches for $${NEXT_PACK.priceCents / 100}. Both are one-time purchases. Credits last ${CREDIT_LIFETIME_MONTHS} months.`,
       ],
       button: {
-        label: `Buy the ${ENTRY_PACK.name} pack`,
+        label: `Compare ${ENTRY_PACK.name} and ${NEXT_PACK.name}`,
         url: `${SITE}/pricing`,
       },
-      footnote: 'You won’t get another sales email from us after this one.',
+      footnote: 'This is the last email in your welcome series.',
     },
   },
 ];

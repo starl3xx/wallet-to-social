@@ -229,6 +229,7 @@ The key is shown once. If it is lost, sign a challenge with the wallet that paid
 ## Product
 
 - [Wallet lookup](https://walletlink.social/): the app. Upload a holder list or a contract address, get the reachable people behind it, ranked, with the evidence on every row.
+- [Reverse lookup in the app](https://walletlink.social/#reverse-lookup) counts wallets linked to an X handle or Farcaster username for free. Seeing the addresses requires credits.
 - [Find the X (Twitter) account behind a wallet](https://walletlink.social/find-twitter-account-from-wallet-address): free, no account. Paste one EVM wallet address to check for an indexed X handle or Farcaster profile. Wallet evidence can be attested or correlated. For a list, use the app above.
 - [Handle check](https://walletlink.social/check): free, no account. Check whether an X handle verified on Farcaster still reaches anyone. Returns how many wallets in the index carry it, never which ones.
 - [Pricing](https://walletlink.social/pricing): the packs, the free allowance, what counts as a match, and the questions people ask before buying.

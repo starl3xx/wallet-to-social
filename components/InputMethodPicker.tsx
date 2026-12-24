@@ -11,9 +11,11 @@ import { Button, FOCUS_RING } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { InlineError } from '@/components/ui/inline-error';
+import { parseFile } from '@/lib/file-parser';
+import type { ParseResult } from '@/lib/csv-parser';
 
 interface InputMethodPickerProps {
-  onFileLoaded: (file: File) => void;
+  onFileLoaded: (file: File, result: ParseResult) => void;
   onPasteClick: () => void;
   pasteActive: boolean;
   onContractClick: () => void;
@@ -50,16 +52,41 @@ export function InputMethodPicker({
   // plain boolean flickers. Counting enters and leaves is the standard fix.
   const dragDepth = useRef(0);
 
+  // A failed or superseded read belongs to this picker. It must never
+  // replace the results behind it or a newer selection.
+  const read = useRef(0);
+  useEffect(() => {
+    return () => {
+      read.current += 1;
+    };
+  }, []);
+
   const handleFile = useCallback(
-    (file: File) => {
+    async (file: File) => {
+      const choice = ++read.current;
       setError(null);
+      setFileName(null);
       const ext = file.name.toLowerCase().split('.').pop();
       if (ext !== 'csv' && ext !== 'xlsx') {
         setError('Please upload a CSV or Excel (.xlsx) file');
         return;
       }
       setFileName(file.name);
-      onFileLoaded(file);
+      let result: ParseResult;
+      try {
+        result = await parseFile(file);
+      } catch (err) {
+        if (choice === read.current) {
+          setError(err instanceof Error ? err.message : 'Failed to parse file');
+        }
+        return;
+      }
+      if (choice !== read.current) return;
+      if (result.error) {
+        setError(result.error);
+        return;
+      }
+      onFileLoaded(file, result);
     },
     [onFileLoaded]
   );

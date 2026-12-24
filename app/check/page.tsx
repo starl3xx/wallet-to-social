@@ -99,32 +99,34 @@ export default function CheckPage() {
             every /vs section carries. It was 18px at 500. */}
         <section className="flex flex-col gap-3 border-t border-border pt-8">
           <h2 className="text-2xl font-light tracking-[var(--tracking-title)]">
-            What this does not tell you
+            Which wallets link to this handle?
           </h2>
           <p className="text-sm text-muted-foreground">
-            It reports how many wallets in our index carry the handle, never
-            which ones. Going from a handle to its wallets is the reverse
-            lookup, and that is a paid feature. The count is here because it is
-            what makes the answer mean something: a dead handle on one wallet is
-            a curiosity, and the same handle on two hundred is a campaign
-            sending into nothing.
+            One X handle can appear on several wallets. Use{' '}
+            <Button asChild variant="link" size="inline">
+              <Link href="/#reverse-lookup" prefetch={false}>
+                reverse lookup
+              </Link>
+            </Button>{' '}
+            to count the wallets linked to an X handle or Farcaster username for
+            free. Seeing the wallet addresses requires credits.
           </p>
           {/* The forward direction, named with the words it is searched by.
               The free tool page had no inbound link from anywhere; this is
               the page most like it. Held by scripts/check-invariants.ts. */}
           <p className="text-sm text-muted-foreground">
-            The forward direction is free, one address at a time:{' '}
+            If you have a wallet address, you can{' '}
             <Button asChild variant="link" size="inline">
               <Link href="/find-twitter-account-from-wallet-address">
                 find the X (Twitter) account behind a wallet
               </Link>
-            </Button>
-            .
+            </Button>{' '}
+            for free.
           </p>
           <p className="text-sm text-muted-foreground">
-            A handle we have not resolved yet says so. It is never assumed live,
-            which is the whole point: guessing here is the thing this page
-            exists to disprove.
+            A link can outlast the account. “Last checked” tells you when we
+            last verified the handle’s status. Until then, its status is
+            unknown.
           </p>
         </section>
 
