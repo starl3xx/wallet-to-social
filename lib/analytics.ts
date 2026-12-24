@@ -1349,7 +1349,43 @@ export interface AgentRail {
   /** Distinct keys that made at least one call in the window. */
   callers: number;
   requests: number;
-  creditsUsed: number;
+  /**
+   * Wallets the window's calls covered, from `api_usage.wallet_count`: the
+   * wallets sent in a forward lookup, the wallets returned by a reverse one.
+   * The same figure `/v1/usage` reports as `total_wallets`.
+   */
+  wallets: number;
+  /**
+   * Matches the API charged in the window, free allowance included.
+   *
+   * From `credit_ledger`, which the API writes two ways. A synchronous call
+   * debits through `chargeForApiCall`, the only writer of a ledger row with no
+   * job id. A job submitted with `POST /v1/jobs` (or the MCP
+   * `walletlink_submit_job` tool, which runs that same handler) is debited
+   * later by `chargeForJob` under its job id, so it is found by the job's
+   * `options.inputSource = 'api'`. The cleanup cron strips a job's payload but
+   * keeps the row and its `options`, so the mark outlives the wallets.
+   *
+   * Counting only the first kind would leave out every API job's spend while
+   * `wallets` above still counted its wallets (Bugbot on #455).
+   *
+   * Three things keep the mark honest, all from the same review:
+   * - Only `free` and `lots` rows, on both kinds. Those are the debit itself;
+   *   an `unlock` row on an API job is a later purchase made on the lock
+   *   screen, not something the API charged.
+   * - The browser job route reads its `inputSource` through
+   *   `browserInputSource`, which drops `'api'`, so a lookup cannot book itself
+   *   here by naming it (asserted in scripts/check-invariants.ts).
+   * - The stale-refresh cron also labels its jobs `'api'`, but it has no
+   *   account to bill, so it writes no ledger rows and adds nothing.
+   *
+   * Not `api_usage.credits_used`, which this tile
+   * summed until 2026-12-23 under the label "credits spent": that column
+   * holds rate-limit units (one per wallet requested, whether it matched or
+   * not), so over one 30-day window the tile said 814 where the API had
+   * charged 129.
+   */
+  matchesSpent: number;
   /** Onchain pack sales settled in the window, and what they charged. */
   onchainSales: number;
   onchainCents: number;
@@ -1366,7 +1402,8 @@ export async function getAgentRail(
     oauthKeys: 0,
     callers: 0,
     requests: 0,
-    creditsUsed: 0,
+    wallets: 0,
+    matchesSpent: 0,
     onchainSales: 0,
     onchainCents: 0,
   };
@@ -1392,10 +1429,19 @@ export async function getAgentRail(
         SELECT
           count(DISTINCT api_key_id)::int AS callers,
           count(*)::int AS requests,
-          coalesce(sum(credits_used), 0)::int AS credits_used
+          coalesce(sum(wallet_count), 0)::int AS wallets
         FROM api_usage
         WHERE created_at >= ${utcBound(startDate)}::timestamp
           AND created_at <= ${utcBound(endDate)}::timestamp
+      ),
+      spent AS (
+        SELECT coalesce(sum(l.matches), 0)::int AS matches
+        FROM credit_ledger l
+        LEFT JOIN lookup_jobs j ON j.id = l.job_id
+        WHERE l.created_at >= ${utcBound(startDate)}::timestamp
+          AND l.created_at <= ${utcBound(endDate)}::timestamp
+          AND l.paid_from IN ('free', 'lots')
+          AND (l.job_id IS NULL OR j.options ->> 'inputSource' = 'api')
       ),
       onchain AS (
         SELECT
@@ -1413,10 +1459,11 @@ export async function getAgentRail(
         keys.oauth_keys AS "oauthKeys",
         calls.callers AS "callers",
         calls.requests AS "requests",
-        calls.credits_used AS "creditsUsed",
+        calls.wallets AS "wallets",
+        spent.matches AS "matchesSpent",
         onchain.sales AS "onchainSales",
         onchain.cents AS "onchainCents"
-      FROM keys, calls, onchain
+      FROM keys, calls, spent, onchain
     `)) as unknown as { rows: Array<Omit<AgentRail, 'ok'>> };
     const row = result.rows?.[0];
     if (!row) return empty;

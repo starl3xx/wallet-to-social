@@ -7,6 +7,7 @@ import { canSubmit, legacyTierIsUnmetered } from '@/lib/credits';
 import { FREE_MATCHES_PER_WINDOW, FREE_WINDOW_DAYS } from '@/lib/packs';
 import { getUserAccess, incrementWalletsUsed } from '@/lib/access';
 import { trackEvent } from '@/lib/analytics';
+import { browserInputSource } from '@/lib/history';
 import { validateSession, SESSION_COOKIE_NAME } from '@/lib/auth';
 import { isAnonUserId } from '@/lib/user-id';
 import { ANON_MATCHES_PER_JOB } from '@/lib/match-gate';
@@ -54,7 +55,8 @@ interface JobRequest {
   sessionId?: string;
   email?: string;
   wallet?: string;
-  inputSource?: 'file_upload' | 'text_input' | 'contract_import' | 'api';
+  /** Read through `browserInputSource`: a body may name any value here. */
+  inputSource?: unknown;
   /**
    * Set for a contract import, so the job records WHAT was looked up.
    *
@@ -446,8 +448,12 @@ export async function POST(request: NextRequest) {
       canUseNeynar: access.canUseNeynar,
       canUseENS: access.canUseENS || creditsCoverThisLookup,
       // Set here rather than taken from the body, so the funnel can tell the
-      // action that needed nothing from the one that needed a contract.
-      inputSource: starter ? 'starter_collection' : inputSource,
+      // action that needed nothing from the one that needed a contract. The
+      // body's value goes through the browser allowlist, so a request cannot
+      // label its lookup `api` and have it counted as API spend.
+      inputSource: starter
+        ? 'starter_collection'
+        : browserInputSource(inputSource),
       // Recorded so the admin Jobs table can name the contract behind a lookup.
       // Only meaningful for a contract import or a starter run; undefined for
       // an upload.
