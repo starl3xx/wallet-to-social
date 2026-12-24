@@ -34,11 +34,25 @@ test('same-tab welcome links cover a restored job until Back or a new lookup', (
     assert.deepEqual(handle, { screen, form: '#reverse-lookup' });
     assert.deepEqual(lookupView(handle, { hash: '' }), restored);
     assert.equal(lookupView(restored, { hash: '#pricing' }), restored);
-    assert.deepEqual(lookupView(list, 'ready'), { screen: 'ready', form: '' });
-    assert.deepEqual(lookupView(handle, 'complete'), {
+    assert.deepEqual(lookupView(list, { replace: 'ready' }), {
+      screen: 'ready',
+      form: '',
+    });
+    assert.deepEqual(lookupView(handle, { replace: 'complete' }), {
       screen: 'complete',
       form: '',
     });
+  }
+});
+
+test('a late refusal, failure or completed merge updates only the covered screen', () => {
+  for (const hash of ['#bulk-lookup', '#reverse-lookup']) {
+    const covered = lookupView({ screen: 'processing', form: '' }, { hash });
+    for (const screen of ['ready', 'upload', 'error', 'complete'] as const) {
+      const settled = lookupView(covered, screen);
+      assert.deepEqual(settled, { screen, form: hash });
+      assert.deepEqual(lookupView(settled, { hash: '' }), { screen, form: '' });
+    }
   }
 });
 

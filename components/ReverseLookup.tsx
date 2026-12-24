@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -49,6 +49,8 @@ export function ReverseLookup({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const handleRef = useRef<HTMLInputElement>(null);
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
   /**
    * Whether the FIELD is at fault, rather than the request. Empty, or the
    * server answered 400: the route 400s a handle that fails its platform
@@ -117,13 +119,17 @@ export function ReverseLookup({
     setEmpty(null);
     setLockedCount(null);
     setFieldInvalid(false);
+    const controller = new AbortController();
+    pending.current = controller;
     try {
       const res = await fetch('/api/reverse', {
+        signal: controller.signal,
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ platform, handle: value }),
       });
       const data = await res.json();
+      if (controller.signal.aborted) return;
 
       if (res.status === 401) {
         onSignInRequired?.();
@@ -173,8 +179,10 @@ export function ReverseLookup({
         data.lookup_id ?? null
       );
     } catch (err) {
+      if (controller.signal.aborted) return;
       setError(err instanceof Error ? err.message : 'Lookup failed');
     } finally {
+      pending.current = null;
       setLoading(false);
     }
   }, [handle, loading, platform, onResults, onUpgradeClick, onSignInRequired]);

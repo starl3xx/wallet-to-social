@@ -60,8 +60,9 @@ wallets behind one handle. Day 14 is the only pack comparison.
 
 The first email opens the uploader. The fourth opens Reverse lookup.
 An explicit link to either form takes priority over job recovery. In a tab
-already showing restored results, Back returns to them until the visitor
-starts another lookup. The estimate link opens local request preparation.
+already showing restored results, Back returns to them even if a file
+fails to parse. Accepting a new list or showing new reverse results
+replaces the previous lookup. The estimate link opens local request preparation.
 Running the example requires an API key.
 
 `lib/welcome-sequence.ts` is the source of the messages. Keep this record
