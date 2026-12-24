@@ -2,6 +2,15 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (try a wallet list before spending matches)
+
+- Added a [wallet list starter kit](examples/wallet-list/) with a synthetic
+  CSV, an offline Python check and a Postman collection. The batch request
+  needs separate confirmation. Download the ZIP from the bulk API guide.
+  It is assembled at build time from the five example files.
+- Made the free estimate the first call in the API quickstart and replaced
+  shortened example addresses with runnable inputs. No API behavior changed.
+
 ### 2026-12-24 (from one wallet to a list)
 
 - The wallet finder links directly to CSV upload and the API estimate before

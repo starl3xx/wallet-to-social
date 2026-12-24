@@ -1,34 +1,47 @@
 ---
 title: 'Estimate'
-description: 'A free dry run over a list: how many addresses are in the index, checked and bare, or never seen, and the band a resolve would bill inside.'
+description: 'Check how many wallets have X or Farcaster and estimate batch cost without spending match credits.'
 api: 'POST https://walletlink.social/api/v1/estimate'
 ---
 
-A dry run over a list: how many of these addresses are in the index, how many
-we checked and found bare, how many we have never seen, and the band a resolve
-would bill inside. Counts only, never identities. Use it to decide whether a
-list is worth spending on, and which endpoint to spend on, before anything
-bills.
+Send a list of EVM wallet addresses to see how many have an indexed X handle
+or Farcaster account. Read `data.would_bill_estimate.low` for the number of
+matches a [batch](/api-reference/batch) would cost at this snapshot.
 
-It costs no match credits, at any balance, so a drained key can plan the
-purchase that refills it. It weighs the rate window exactly like the
-[batch](/api-reference/batch) it previews, one unit per address, and the list
-is capped at your plan’s `max_batch_size`. The minimum is 10 distinct
-addresses, because the counts are aggregates by design; for one address,
-[resolve it](/api-reference/wallet).
+The estimate returns counts only. It works at zero balance and spends no
+match credits. Each submitted address uses one rate unit. You need at least
+10 distinct addresses. For [one wallet](/api-reference/wallet), a lookup
+can cost one match.
 
 ## Request
 
+Set `WALLETLINK_API_KEY` in your terminal as shown in the
+[quickstart](/quickstart#estimate-the-cost-first). This example uses ten
+synthetic addresses. For CSV input or Postman, use the
+[wallet list starter kit](https://walletlink.social/wallet-to-social-api#starter-kit).
+
 ```bash
-curl -X POST https://walletlink.social/api/v1/estimate \
-  -H "Authorization: Bearer wts_live_YOUR_KEY" \
+curl --fail-with-body --silent --show-error https://walletlink.social/api/v1/estimate \
+  -H "Authorization: Bearer ${WALLETLINK_API_KEY:?Set WALLETLINK_API_KEY}" \
   -H "Content-Type: application/json" \
-  -d '{"wallets": ["0xd8da6bf26964af9d7eed9e03e53415d37aa96045", "..."]}'
+  -d '{"wallets": [
+    "0x00000000000000000000000000000000000000a1",
+    "0x00000000000000000000000000000000000000a2",
+    "0x00000000000000000000000000000000000000a3",
+    "0x00000000000000000000000000000000000000a4",
+    "0x00000000000000000000000000000000000000a5",
+    "0x00000000000000000000000000000000000000a6",
+    "0x00000000000000000000000000000000000000a7",
+    "0x00000000000000000000000000000000000000a8",
+    "0x00000000000000000000000000000000000000a9",
+    "0x00000000000000000000000000000000000000aa"
+  ]}'
 ```
 
 <ParamField body="wallets" type="string[]" required>
-  10 to `max_batch_size` addresses. Duplicates are removed before counting; at
-  least 10 distinct addresses must remain.
+  Send at most `max_batch_size` addresses (50 on the default plan). The size and
+  rate checks include duplicates. At least 10 distinct addresses must remain
+  after deduplication.
 </ParamField>
 
 ## Response
@@ -40,28 +53,31 @@ curl -X POST https://walletlink.social/api/v1/estimate \
   Addresses holding at least one identity: X, Farcaster, ENS, Lens or GitHub.
 </ResponseField>
 <ResponseField name="data.previously_checked_empty" type="number">
-  Addresses we checked and found bare. Resolving these is free and unlikely to
-  find anything until the negative record ages out.
+  Addresses with a recorded check and no indexed identity.
 </ResponseField>
 <ResponseField name="data.never_checked" type="number">
-  Addresses the index has never seen. A plain batch returns `null` for these; a
-  [job](/api-reference/jobs) resolves them against live sources.
+  Addresses without a recorded check or identity. A batch returns `null` for
+  these. A [job](/api-reference/jobs) can check them against live sources.
 </ResponseField>
 <ResponseField name="data.would_bill_estimate" type="object">
   `low`, `high` and a `note` saying how to read them.
 </ResponseField>
 
+For example, suppose four of ten wallets have an indexed identity. Three of
+those four have X or Farcaster, so a batch would cost three matches at this
+snapshot. These illustrative counts are independent of the sample addresses.
+
 ```json
 {
   "data": {
-    "requested": 500,
-    "in_index": 138,
-    "previously_checked_empty": 214,
-    "never_checked": 148,
+    "requested": 10,
+    "in_index": 4,
+    "previously_checked_empty": 3,
+    "never_checked": 3,
     "would_bill_estimate": {
-      "low": 121,
-      "high": 157,
-      "note": "low is exact for a /v1/batch of this list: the wallets already holding an X handle or a Farcaster account. high adds never-checked wallets resolving at the measured overall rate..."
+      "low": 3,
+      "high": 4,
+      "note": "low is exact for a /v1/batch of this list…"
     }
   },
   "meta": {
@@ -73,16 +89,16 @@ curl -X POST https://walletlink.social/api/v1/estimate \
 
 ## Reading the band
 
-`low` is exact, not an estimate: it is what a [batch](/api-reference/batch) of
-this list bills today, because a batch bills the addresses already holding an
+`low` counts the matches a [batch](/api-reference/batch) would bill at this
+snapshot. A batch bills the addresses already holding an
 X handle or a Farcaster account. It can sit below `in_index`, because an
 address carrying only an ENS name, a Lens profile or a GitHub account is
 returned and [never billed](/api-reference/introduction#credits).
 
 `high` adds the never-checked addresses at the measured overall match rate. A
 [job](/api-reference/jobs) resolves those against live sources, so `high` is
-the job-shaped ceiling; a plain batch stays at `low`. It is a band, not a
-quote: match rates differ several-fold by chain, and an address does not say
+an estimate for a job. Actual results can fall outside the band. Match rates
+differ by chain, and an address does not say
 which chain its holder community lives on. Take the measured per-chain table
 from [`GET /v1/stats`](/api-reference/stats) `match_rates` and use the row for
 your chain.
