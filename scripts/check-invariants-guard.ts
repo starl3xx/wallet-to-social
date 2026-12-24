@@ -6446,8 +6446,8 @@ const MUTATIONS: Mutation[] = [
     // second line, not the date.
     name: 'terms: the privacy page types the terms date outside its own last-updated line',
     file: 'app/privacy/page.tsx',
-    from: "const UPDATED = '1 October 2026';\n",
-    to: "const UPDATED = '1 October 2026';\nconst TERMS_SHOWN = '2026-09-26';\n",
+    from: "const UPDATED = '24 December 2026';\n",
+    to: "const UPDATED = '24 December 2026';\nconst TERMS_SHOWN = '2026-09-26';\n",
   },
   {
     name: 'terms: a route keeps its own copy of the terms version',
