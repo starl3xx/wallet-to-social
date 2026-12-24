@@ -32,8 +32,9 @@ export async function POST(request: NextRequest) {
      * and the lookups it started on 2026-09-30 were found through the page
      * views beside them. The User-Agent is read and not kept.
      */
-    // Fire and forget - don't block the response
-    trackEvent(eventType, {
+    // The browser already sends this asynchronously. Keep the serverless
+    // invocation alive through the insert, even when the database has to wake.
+    await trackEvent(eventType, {
       userId,
       sessionId,
       metadata: withCrawlerTag(metadata, request.headers.get('user-agent')),
