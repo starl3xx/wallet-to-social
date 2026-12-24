@@ -91,7 +91,7 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Why does it say a handle is suspended or reassigned?',
-    a: `Having an account and reaching a person are different claims. Of ${X_HANDLES_RESOLVED} distinct X handles resolved against X itself, ${X_LIVE_PCT}% are live, ${X_SUSPENDED_PCT}% are suspended and ${X_UNCLAIMED_PCT}% were never claimed. A handle can be attested by its owner and reach nobody today, or be held by somebody else entirely.`,
+    a: 'A suspended account cannot receive messages. A reassigned handle belonged to a different account at the last check. Contacting it could reach someone else.',
   },
   {
     q: 'Is it really free?',
@@ -158,10 +158,12 @@ export default function FindTwitterFromWalletPage() {
             Need X handles for a list of wallets?
           </h2>
           <p className="mt-2 text-muted-foreground">
-            Upload a CSV to match wallets in bulk. To estimate the cost first,
-            send {ESTIMATE_MIN_WALLETS} to {DEFAULT_PLAN.maxBatchSize} distinct
-            addresses to the API on the default plan. An estimate returns counts
-            only. It uses one rate unit per address and no match credits.
+            Upload a CSV with a free account for up to {FREE_MATCHES_PER_WINDOW}{' '}
+            matches every {FREE_WINDOW_DAYS} days. To check coverage first, use
+            the API to estimate {ESTIMATE_MIN_WALLETS} to{' '}
+            {DEFAULT_PLAN.maxBatchSize} distinct addresses on the default plan.
+            You get counts only. Each address uses one rate unit and no match
+            credits.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button asChild variant="soft">
@@ -209,15 +211,14 @@ export default function FindTwitterFromWalletPage() {
 
         <section className="mt-10">
           <h2 className="text-xl font-semibold">
-            A handle is not a promise that anyone is behind it
+            Can I reach the person behind a handle?
           </h2>
           <p className="mt-3 text-muted-foreground">
-            Of {X_HANDLES_RESOLVED} distinct X handles resolved against X
-            itself, {X_LIVE_PCT}% are live, {X_SUSPENDED_PCT}% are suspended and{' '}
-            {X_UNCLAIMED_PCT}% were never claimed. So a handle can be attested
-            by its owner years ago and reach nobody today, or be held by a
-            different person now. Where the check has been run, the answer above
-            says which.
+            Of {X_HANDLES_RESOLVED} distinct handles checked on X, {X_LIVE_PCT}%
+            were live, {X_SUSPENDED_PCT}% were suspended and {X_UNCLAIMED_PCT}%
+            were unclaimed at the last check. A live handle can change hands.
+            Check the status beside the handle before reaching out. If no status
+            appears, we have no recorded check.
           </p>
           <p className="mt-3 text-sm">
             <Link

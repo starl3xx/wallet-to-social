@@ -34,6 +34,7 @@ interface Answer {
       handle: string;
       url?: string;
       verified?: boolean;
+      self_declared?: boolean;
       reachability?: string;
     };
     farcaster?: {
@@ -80,10 +81,14 @@ export function WalletLookupTool() {
    */
   const [fieldInvalid, setFieldInvalid] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pending = useRef<AbortController | null>(null);
 
   const run = useCallback(async (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
+    pending.current?.abort();
+    const request = new AbortController();
+    pending.current = request;
     setBusy(true);
     setError(null);
     setAnswer(null);
@@ -91,10 +96,12 @@ export function WalletLookupTool() {
     try {
       const response = await fetch('/api/wallet-socials', {
         method: 'POST',
+        signal: request.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ address: trimmed }),
       });
       const json = await response.json();
+      if (request.signal.aborted) return;
       if (!response.ok) {
         setError(json.error ?? 'Something went wrong. Try again.');
         if (response.status === 400) {
@@ -107,9 +114,16 @@ export function WalletLookupTool() {
       setAnswer(result);
       Analytics.walletPreviewLookup(result.found);
     } catch {
-      setError('Could not reach the lookup. Check your connection and retry.');
+      if (!request.signal.aborted) {
+        setError(
+          'Could not reach the lookup. Check your connection and retry.'
+        );
+      }
     } finally {
-      setBusy(false);
+      if (pending.current === request) {
+        pending.current = null;
+        setBusy(false);
+      }
     }
   }, []);
 
@@ -153,6 +167,12 @@ export function WalletLookupTool() {
           ref={inputRef}
           value={address}
           onChange={(e) => {
+            // A delayed answer must never appear under a different wallet.
+            pending.current?.abort();
+            pending.current = null;
+            setBusy(false);
+            setAnswer(null);
+            setError(null);
             setAddress(e.target.value);
             if (fieldInvalid) setFieldInvalid(false);
           }}
@@ -175,6 +195,7 @@ export function WalletLookupTool() {
         <button
           type="button"
           onClick={tryExample}
+          disabled={busy}
           className={`underline underline-offset-2 hover:text-foreground ${FOCUS_RING}`}
         >
           Try an example
@@ -249,6 +270,12 @@ export function WalletLookupTool() {
                     </span>
                   )}
                 </dd>
+                {answer.data.twitter.self_declared && (
+                  <dd className="mt-1 text-sm text-muted-foreground">
+                    The wallet owner listed this handle. We have no confirmation
+                    from the X account.
+                  </dd>
+                )}
               </div>
             ) : (
               <div>
