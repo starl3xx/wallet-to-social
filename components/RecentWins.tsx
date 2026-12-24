@@ -74,16 +74,30 @@ export const RecentWins = memo(function RecentWins() {
   const [now, setNow] = useState(0);
 
   useEffect(() => {
-    async function fetchWins() {
+    const tickMs = 3 * 60 * 1000;
+    const cacheMs = 6 * 60 * 60 * 1000;
+    let refreshAt = 0;
+    let retried = false;
+
+    async function fetchWins(startedAt: number) {
       try {
         // Five, because five is the most columns the widest row has.
         const res = await fetch(`/api/wins?limit=${APPEARS_AT.length}`);
-        if (res.ok) {
-          const data = await res.json();
-          setWins(data.wins);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        setWins(data.wins);
+        // A response near the end of its edge lifetime should not get
+        // another full six hours in an open tab.
+        const ageMs = Number(res.headers.get('age')) * 1000;
+        if (ageMs > 0 && ageMs < cacheMs) {
+          refreshAt = startedAt + Math.max(tickMs, cacheMs - ageMs);
         }
+        retried = false;
       } catch (error) {
         console.error('Failed to fetch wins:', error);
+        // Give a transient failure one retry on the existing visible tick.
+        if (!retried) refreshAt = startedAt + tickMs;
+        retried = !retried;
       } finally {
         setLoading(false);
       }
@@ -91,17 +105,16 @@ export const RecentWins = memo(function RecentWins() {
 
     // The edge and data caches hold the same feed for six hours. Keep
     // relative times current locally without polling for identical data.
-    let refreshAt = 0;
     const tick = () => {
       if (document.hidden) return;
       const time = Date.now();
       setNow(time);
       if (time < refreshAt) return;
-      refreshAt = time + 6 * 60 * 60 * 1000;
-      void fetchWins();
+      refreshAt = time + cacheMs;
+      void fetchWins(time);
     };
     tick();
-    const interval = setInterval(tick, 3 * 60 * 1000);
+    const interval = setInterval(tick, tickMs);
     document.addEventListener('visibilitychange', tick);
     return () => {
       clearInterval(interval);
