@@ -1,3 +1,4 @@
+import { shareImage } from '@/lib/share-cards';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { WalletLookupTool } from '@/components/WalletLookupTool';
@@ -59,16 +60,13 @@ export const metadata: Metadata = {
     title: TITLE,
     description: DESCRIPTION,
     url: CANONICAL,
-    // Declaring an openGraph block costs the root segment's opengraph-image
-    // file, so the image is named here. Relative, resolved against the apex
-    // metadataBase, never a redirecting host. Same trap /check hit.
-    images: ['/opengraph-image'],
+    images: [shareImage('finder')],
   },
   twitter: {
     card: 'summary_large_image',
     title: TITLE,
     description: DESCRIPTION,
-    images: ['/opengraph-image'],
+    images: [shareImage('finder')],
   },
 };
 

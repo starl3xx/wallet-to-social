@@ -1,3 +1,4 @@
+import { shareImage } from '@/lib/share-cards';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
@@ -10,7 +11,7 @@ import { WALLETS_WITH_X } from '@/lib/public-figures';
 export const metadata: Metadata = {
   title: 'Check whether an X handle still reaches anyone',
   description:
-    'Free, no account. Farcaster records a verified X account as a name with no recheck, so a third of them reach nobody. Check any handle against what we resolved.',
+    'Check the last known status of an X handle for free. See when it was checked and whether it was reassigned.',
   keywords: [
     'is this twitter account still active',
     'check x handle suspended',
@@ -21,12 +22,9 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Check whether an X handle still reaches anyone',
     description:
-      'A third of X handles verified on Farcaster reach nobody. Check any one of them here, free and without an account.',
+      'Check the last known status of an X handle for free. See when it was checked and whether it was reassigned.',
     url: 'https://walletlink.social/check',
-    // Declaring an openGraph block is what cost this page the root segment's
-    // opengraph-image file, so the image has to be named here. Relative,
-    // resolved against the apex metadataBase, never a redirecting host.
-    images: ['/opengraph-image'],
+    images: [shareImage('check')],
   },
   /**
    * X reads `twitter:*` in preference to `og:*`, so without this block the card
@@ -38,8 +36,8 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Check whether an X handle still reaches anyone',
     description:
-      'A third of X handles verified on Farcaster reach nobody. Free, no account, no key.',
-    images: ['/twitter-image'],
+      'Check the last known status of an X handle for free. See when it was checked and whether it was reassigned.',
+    images: [shareImage('check')],
   },
 };
 

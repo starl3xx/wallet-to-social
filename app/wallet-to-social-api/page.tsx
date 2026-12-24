@@ -1,3 +1,4 @@
+import { shareImage } from '@/lib/share-cards';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { ArrowSquareOut, DownloadSimple } from '@phosphor-icons/react/dist/ssr';
@@ -25,13 +26,13 @@ export const metadata: Metadata = {
     title,
     description,
     url: canonical,
-    images: ['/opengraph-image'],
+    images: [shareImage('api')],
   },
   twitter: {
     card: 'summary_large_image',
     title,
     description,
-    images: ['/opengraph-image'],
+    images: [shareImage('api')],
   },
 };
 
