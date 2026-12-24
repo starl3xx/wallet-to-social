@@ -410,8 +410,8 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'welcome-1 tells a gifted account it has the free allowance (Bugbot, 2026-08-27)',
     file: 'lib/welcome-sequence.ts',
-    from: '    content: (ctx: WelcomeContext) =>\n      ctx.holdsCredits',
-    to: '    content: (ctx: WelcomeContext) =>\n      false && ctx.holdsCredits',
+    from: '        holdsCredits\n          ?',
+    to: '        false && holdsCredits\n          ?',
   },
   {
     name: 'the first-touch runner sends one form of welcome-1 to everybody',
@@ -6783,14 +6783,14 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'STA-54: the welcome email credits the attested share to Farcaster and ENS alone again',
     file: 'lib/welcome-sequence.ts',
-    from: 'are links the owner published themselves: a Farcaster verification, an onchain record such as ENS, an attested social sign-in, or a manually verified record. Nothing is guessed',
-    to: 'are links the owner published themselves, through a Farcaster verification or an onchain ENS record. Nothing is guessed',
+    from: 'links the owner supplied, such as a Farcaster verification or an ENS record',
+    to: 'links the owner supplied through a Farcaster verification or an ENS record',
   },
   {
     name: 'STA-54: the welcome email counts the attested share per handle again',
     file: 'lib/welcome-sequence.ts',
-    from: 'Over ${ATTESTED_X_SHARE_PCT}% of our X matches are links the owner published themselves',
-    to: 'Over ${ATTESTED_X_SHARE_PCT}% of our X handles are links the owner published themselves',
+    from: 'Over ${ATTESTED_X_SHARE_PCT}% of our X matches',
+    to: 'Over ${ATTESTED_X_SHARE_PCT}% of our X handles',
   },
   {
     name: 'STA-54: /vs/airstack says the rest of the attested share is onchain ENS records again',

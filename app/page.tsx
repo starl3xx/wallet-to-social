@@ -152,6 +152,12 @@ function forgetLookupParam(): void {
   );
 }
 
+// Both forms live in the upload view. An explicit destination takes
+// precedence over an old job until the visitor starts a lookup.
+function isLookupForm(hash: string) {
+  return hash === '#bulk-lookup' || hash === '#reverse-lookup';
+}
+
 export default function Home() {
   const [state, setState] = useState<AppState>('upload');
   const [wallets, setWallets] = useState<string[]>([]);
@@ -571,9 +577,8 @@ export default function Home() {
      */
     if (window.location.search.includes('lookup=')) return;
 
-    // The bulk links ask for a new list. Leave both saved-job pointers
-    // untouched so an ordinary visit can still resume the prior lookup.
-    if (window.location.hash === '#bulk-lookup') return;
+    // Leave both saved-job pointers intact for an ordinary visit.
+    if (isLookupForm(window.location.hash)) return;
 
     const savedJobId = localStorage.getItem('currentJobId');
     if (savedJobId) {
@@ -693,9 +698,9 @@ export default function Home() {
       .catch(() => forgetGatedJob());
   }, []);
 
-  // Once a list replaces the uploader, a reload should resume the job again.
+  // Once the forms disappear, a reload should resume the job again.
   useEffect(() => {
-    if (state === 'upload' || window.location.hash !== '#bulk-lookup') return;
+    if (state === 'upload' || !isLookupForm(window.location.hash)) return;
     window.history.replaceState(
       window.history.state,
       '',
@@ -2417,6 +2422,15 @@ export default function Home() {
 
             <IdentityHero />
 
+            {/* Sample collections arrive after the initial scroll. Keep them
+                below the form so they cannot move #reverse-lookup off screen. */}
+            <ReverseLookup
+              locked={!entitled}
+              onUpgradeClick={handleOpenUpgradeModal}
+              onSignInRequired={() => setShowAuthModal(true)}
+              onResults={handleReverseResults}
+            />
+
             {/* The fourth way in, and the only one that asks for nothing.
                   It sits with the three input methods rather than lower down
                   with the proof, because it is an alternative to bringing a
@@ -2428,16 +2442,6 @@ export default function Home() {
             <div id="starter-collections" className="scroll-mt-24">
               <StarterCollections onRun={runStarterCollection} />
             </div>
-
-            {/* The other direction. Featured on the front page rather than
-                  buried, because it is the differentiator and it was previously
-                  sold in the upgrade modal with no interface anywhere. */}
-            <ReverseLookup
-              locked={!entitled}
-              onUpgradeClick={handleOpenUpgradeModal}
-              onSignInRequired={() => setShowAuthModal(true)}
-              onResults={handleReverseResults}
-            />
 
             {/* Derived from SUPPORTED_CHAINS rather than typed out, so adding
                   a chain updates the page instead of leaving stale copy behind.

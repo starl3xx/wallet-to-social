@@ -186,7 +186,7 @@ export function ReverseLookup({
        borderless grey block and a "My lookups" panel that was a Card. The
        Card's own gap owns the vertical rhythm (card stack, 16px); the children
        carry no margins, because flex gap and child margin silently add. */
-    <Card className="gap-4 p-6">
+    <Card id="reverse-lookup" className="scroll-mt-24 gap-4 p-6">
       <div className="space-y-1">
         <div className="flex items-center gap-2">
           {/* h-4 w-4 regular: an icon beside a 16px heading is UI scale, and
@@ -209,11 +209,11 @@ export function ReverseLookup({
             before the button is pressed, not after. A locked visitor used to
             learn the split by hitting it. */}
         <p className="text-sm text-muted-foreground">
-          Find the wallets behind any account.{' '}
+          Find wallets linked to an X handle or Farcaster username.{' '}
           {locked ? (
             <>
-              Free: how many wallets carry a handle. Credits: which ones. You
-              can also{' '}
+              The count is free. You need credits to see the addresses. You can
+              also{' '}
               <Link
                 href="/check"
                 className="text-accent-brand underline underline-offset-4"

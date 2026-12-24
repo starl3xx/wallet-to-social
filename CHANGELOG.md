@@ -2,6 +2,17 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (one next step in each welcome email)
+
+- Explain how matches count and how to estimate a batch with a free API
+  key. Distinguish a linked handle from a reachable one. Compare the two
+  smallest packs on day 14. Delivery, eligibility and opt-out rules stay
+  the same.
+- Link directly to the existing Reverse lookup form from day 9, the X handle
+  checker, the quickstart and llms.txt. The app shows the count for free.
+  The form sits above the sample collections so a late response cannot
+  push it off screen. Saved jobs still resume on an ordinary visit.
+
 ### 2026-12-24 (first-week activation in the private growth review)
 
 - `npm run growth:report -- --private-activation` compares two 28-day signup
