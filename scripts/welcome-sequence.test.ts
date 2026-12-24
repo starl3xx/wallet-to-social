@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ReverseLookup } from '@/components/ReverseLookup';
 import { ESTIMATE_MIN_WALLETS } from '@/lib/api-plans';
 import { DEFAULT_PLAN } from '@/lib/batch-example';
+import { lookupView } from '@/lib/lookup-view';
 import {
   CREDIT_LIFETIME_MONTHS,
   FREE_MATCHES_PER_WINDOW,
@@ -21,6 +22,25 @@ const messages = (holdsCredits: boolean) =>
   WELCOME_EMAILS.map((email) => contentFor(email, { holdsCredits }));
 const free = messages(false);
 const gifted = messages(true);
+
+test('same-tab welcome links cover a restored job until Back or a new lookup', () => {
+  for (const screen of ['complete', 'processing', 'error'] as const) {
+    const restored = { screen, form: '' };
+    const bulk = new URL(free[0].button.url);
+    const reverse = new URL(free[3].button.url);
+    const list = lookupView(restored, bulk);
+    assert.deepEqual(list, { screen, form: '#bulk-lookup' });
+    const handle = lookupView(list, reverse);
+    assert.deepEqual(handle, { screen, form: '#reverse-lookup' });
+    assert.deepEqual(lookupView(handle, { hash: '' }), restored);
+    assert.equal(lookupView(restored, { hash: '#pricing' }), restored);
+    assert.deepEqual(lookupView(list, 'ready'), { screen: 'ready', form: '' });
+    assert.deepEqual(lookupView(handle, 'complete'), {
+      screen: 'complete',
+      form: '',
+    });
+  }
+});
 
 test('the day-nine link lands on the handle form for both access levels', () => {
   const { hash } = new URL(free[3].button.url);

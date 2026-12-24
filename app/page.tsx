@@ -1,6 +1,13 @@
 'use client';
 
-import { useState, useCallback, useRef, useEffect, useMemo } from 'react';
+import {
+  useState,
+  useCallback,
+  useRef,
+  useEffect,
+  useMemo,
+  useReducer,
+} from 'react';
 import { useCredits } from '@/lib/use-credits';
 import { countResults } from '@/lib/result-counts';
 import dynamic from 'next/dynamic';
@@ -120,8 +127,7 @@ import {
 } from '@/lib/notifications';
 import type { WalletSocialResult, LookupProgress } from '@/lib/types';
 import { asSourceList } from '@/lib/api-sources';
-
-type AppState = 'upload' | 'ready' | 'processing' | 'complete' | 'error';
+import { isLookupForm, lookupView } from '@/lib/lookup-view';
 
 /**
  * Drop `lookup=` from the URL.
@@ -152,14 +158,12 @@ function forgetLookupParam(): void {
   );
 }
 
-// Both forms live in the upload view. An explicit destination takes
-// precedence over an old job until the visitor starts a lookup.
-function isLookupForm(hash: string) {
-  return hash === '#bulk-lookup' || hash === '#reverse-lookup';
-}
-
 export default function Home() {
-  const [state, setState] = useState<AppState>('upload');
+  const [{ screen, form }, setState] = useReducer(lookupView, {
+    screen: 'upload',
+    form: '',
+  });
+  const state = form ? 'upload' : screen;
   const [wallets, setWallets] = useState<string[]>([]);
   const [showApiExample, setShowApiExample] = useState(false);
   const [originalData, setOriginalData] = useState<
@@ -447,8 +451,8 @@ export default function Home() {
   const [exportedThisRun, setExportedThisRun] = useState(false);
 
   useEffect(() => {
-    if (state !== 'complete') setExportedThisRun(false);
-  }, [state]);
+    if (screen !== 'complete') setExportedThisRun(false);
+  }, [screen]);
 
   // The copy under "Save this lookup" says to export before leaving; this
   // makes leaving ask first. Guarded only while the results exist nowhere
@@ -466,7 +470,7 @@ export default function Home() {
     // over runs that were never stored.
     const savedForward = savedThisRun && reverseMeta === null;
     if (
-      state !== 'complete' ||
+      screen !== 'complete' ||
       results.length === 0 ||
       currentLookupId !== null ||
       savedForward ||
@@ -482,7 +486,7 @@ export default function Home() {
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [
-    state,
+    screen,
     results.length,
     currentLookupId,
     savedThisRun,
@@ -538,11 +542,47 @@ export default function Home() {
   const setJobId = (id: string | null) => {
     setJobIdState(id);
     if (id) {
+      // A new job must not inherit a paused job's merge destination.
+      // Only Add addresses supplies one after registering the new job.
+      localStorage.removeItem('pendingMergeLookupId');
       localStorage.setItem('currentJobId', id);
     } else {
       localStorage.removeItem('currentJobId');
     }
   };
+
+  // A same-document link never runs the mount effect again. Show the form
+  // without resetting the lookup or erasing either recovery key. The browser
+  // already tried to scroll before the form existed, so scroll after commit.
+  const resumeRequest = useRef<AbortController | null>(null);
+  useEffect(() => {
+    const navigate = () => {
+      const { hash } = window.location;
+      if (isLookupForm(hash)) resumeRequest.current?.abort();
+      setState({ hash });
+    };
+    window.addEventListener('hashchange', navigate);
+    return () => window.removeEventListener('hashchange', navigate);
+  }, []);
+
+  useEffect(() => {
+    if (form) document.getElementById(form.slice(1))?.scrollIntoView();
+  }, [form]);
+
+  // Following a link is reversible. Once the visitor accepts a new list
+  // or receives a reverse result, the old result's metadata must go too.
+  const clearResultDetails = useCallback(() => {
+    setReverseMeta(null);
+    setMergeWarning(null);
+    setUnlockJobId(null);
+    setUnlockError(null);
+    setExportedThisRun(false);
+    setIsEditingName(false);
+    setEditNameValue('');
+    setEnrichedWallets(new Set());
+    setLookupName('');
+    setCacheHits(0);
+  }, [setIsEditingName, setEditNameValue]);
 
   // Restore jobId from localStorage on mount
   useEffect(() => {
@@ -580,12 +620,19 @@ export default function Home() {
     // Leave both saved-job pointers intact for an ordinary visit.
     if (isLookupForm(window.location.hash)) return;
 
+    const controller = new AbortController();
+    resumeRequest.current = controller;
+    const { signal } = controller;
     const savedJobId = localStorage.getItem('currentJobId');
     if (savedJobId) {
       // Check if job still exists and get its status
-      fetch(`/api/jobs/${savedJobId}?userId=${encodeURIComponent(getUserId())}`)
+      fetch(
+        `/api/jobs/${savedJobId}?userId=${encodeURIComponent(getUserId())}`,
+        { signal }
+      )
         .then((res) => res.json())
         .then((data) => {
+          if (signal.aborted) return;
           if (data.status === 'completed') {
             // Job finished while away - show results
             setResults(data.results || []);
@@ -642,10 +689,11 @@ export default function Home() {
           }
         })
         .catch(() => {
+          if (signal.aborted) return;
           // Job not found - clear
           localStorage.removeItem('currentJobId');
         });
-      return;
+      return () => controller.abort();
     }
 
     /**
@@ -678,9 +726,12 @@ export default function Home() {
       return;
     }
 
-    fetch(`/api/jobs/${gatedId}?userId=${encodeURIComponent(getUserId())}`)
+    fetch(`/api/jobs/${gatedId}?userId=${encodeURIComponent(getUserId())}`, {
+      signal,
+    })
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
+        if (signal.aborted) return;
         if (
           !data ||
           data.status !== 'completed' ||
@@ -695,7 +746,10 @@ export default function Home() {
         setCacheHits(data.stats?.cacheHits || 0);
         setState('complete');
       })
-      .catch(() => forgetGatedJob());
+      .catch(() => {
+        if (!signal.aborted) forgetGatedJob();
+      });
+    return () => controller.abort();
   }, []);
 
   // Once the forms disappear, a reload should resume the job again.
@@ -913,6 +967,7 @@ export default function Home() {
       return;
     }
 
+    clearResultDetails();
     setWallets(unique);
     setOriginalData({});
     setExtraColumns([]);
@@ -925,7 +980,7 @@ export default function Home() {
     setCurrentLookupName(null);
     setState('ready');
     setShowPasteInput(false);
-  }, [pasteText]);
+  }, [clearResultDetails, pasteText]);
 
   // Calculate time remaining based on actual processing rate
   const getTimeRemaining = (): string | null => {
@@ -994,53 +1049,59 @@ export default function Home() {
 
   const abortControllerRef = useRef<AbortController | null>(null);
 
-  const handleFileLoaded = useCallback(async (file: File) => {
-    setError(null);
+  const handleFileLoaded = useCallback(
+    async (file: File) => {
+      setError(null);
 
-    try {
-      const result = await parseFile(file);
+      try {
+        const result = await parseFile(file);
 
-      if (result.error) {
-        setError(result.error);
-        setState('error');
-        return;
-      }
-
-      const walletList = result.rows.map((r) => r.wallet);
-      setWallets(walletList);
-
-      // The funnel's second step. `Analytics.csvUpload` existed since January
-      // and was never called, so `csv_upload` had zero rows and the step below
-      // "page views" was permanently empty. Recorded after the parse succeeds,
-      // so a rejected file is not counted as an upload.
-      Analytics.csvUpload(file.size, result.rows.length);
-
-      // Store original data (extra columns)
-      const dataMap: Record<string, Record<string, string>> = {};
-      const cols: string[] = [];
-
-      for (const row of result.rows) {
-        const extra: Record<string, string> = {};
-        for (const [key, value] of Object.entries(row)) {
-          if (key !== 'wallet' && value) {
-            extra[key] = value;
-            if (!cols.includes(key)) cols.push(key);
-          }
+        if (result.error) {
+          setError(result.error);
+          setState('error');
+          return;
         }
-        dataMap[row.wallet] = extra;
-      }
 
-      setOriginalData(dataMap);
-      setExtraColumns(cols);
-      setInputSource('file_upload');
-      setSourceContract(null);
-      setSourceFileName(file.name.replace(/\.[^.]+$/, '') || null);
-      setState('ready');
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to parse file');
-      setState('error');
-    }
-  }, []);
+        clearResultDetails();
+        setCurrentLookupId(null);
+        setCurrentLookupName(null);
+        const walletList = result.rows.map((r) => r.wallet);
+        setWallets(walletList);
+
+        // The funnel's second step. `Analytics.csvUpload` existed since January
+        // and was never called, so `csv_upload` had zero rows and the step below
+        // "page views" was permanently empty. Recorded after the parse succeeds,
+        // so a rejected file is not counted as an upload.
+        Analytics.csvUpload(file.size, result.rows.length);
+
+        // Store original data (extra columns)
+        const dataMap: Record<string, Record<string, string>> = {};
+        const cols: string[] = [];
+
+        for (const row of result.rows) {
+          const extra: Record<string, string> = {};
+          for (const [key, value] of Object.entries(row)) {
+            if (key !== 'wallet' && value) {
+              extra[key] = value;
+              if (!cols.includes(key)) cols.push(key);
+            }
+          }
+          dataMap[row.wallet] = extra;
+        }
+
+        setOriginalData(dataMap);
+        setExtraColumns(cols);
+        setInputSource('file_upload');
+        setSourceContract(null);
+        setSourceFileName(file.name.replace(/\.[^.]+$/, '') || null);
+        setState('ready');
+      } catch (err) {
+        setError(err instanceof Error ? err.message : 'Failed to parse file');
+        setState('error');
+      }
+    },
+    [clearResultDetails]
+  );
 
   /**
    * The one place a job is submitted.
@@ -1275,10 +1336,9 @@ export default function Home() {
       setCurrentLookupId(null);
       setCurrentLookupName(null);
 
+      clearResultDetails();
       setState('processing');
       setResults([]);
-      setCacheHits(0);
-      setMergeWarning(null);
       setJobId(null);
       setDisplayedProcessed(0);
       setStartTime(Date.now());
@@ -1331,7 +1391,14 @@ export default function Home() {
         setState('error');
       }
     },
-    [submitJob, saveToHistory, canSaveHistory, scanDepth, userEmail]
+    [
+      clearResultDetails,
+      submitJob,
+      saveToHistory,
+      canSaveHistory,
+      scanDepth,
+      userEmail,
+    ]
   );
 
   /**
@@ -1387,6 +1454,9 @@ export default function Home() {
       return;
     }
 
+    // Leaving the progress view also retires any response still in flight.
+    // A late response must not replace a requested form or restart polling.
+    let stopped = false;
     // Reset polling state when starting
     pollIntervalRef.current = 2000;
     lastProgressRef.current = 0;
@@ -1422,6 +1492,7 @@ export default function Home() {
 
         const data = await response.json();
 
+        if (stopped) return;
         // Adaptive backoff: if no progress, increase interval (up to 5s)
         // Reset to 2s when progress is detected
         if (data.progress.processed === lastProgressRef.current) {
@@ -1631,6 +1702,7 @@ export default function Home() {
         // If still pending/processing, schedule next poll with adaptive interval
         scheduleNextPoll();
       } catch (err) {
+        if (stopped) return;
         console.error('Poll error:', err);
         consecutiveErrorsRef.current++;
         // Exponential backoff for errors: 2s, 4s, 8s, 16s, cap at 30s
@@ -1657,6 +1729,7 @@ export default function Home() {
     pollJobStatus();
 
     return () => {
+      stopped = true;
       if (pollingRef.current) {
         clearTimeout(pollingRef.current);
         pollingRef.current = null;
@@ -1707,6 +1780,7 @@ export default function Home() {
       meta: ReverseMeta,
       lookupId: string | null
     ) => {
+      clearResultDetails();
       setResults(reverseResults);
       setExtraColumns([]);
       setOriginalData({});
@@ -1718,7 +1792,7 @@ export default function Home() {
       setError(null);
       setState('complete');
     },
-    []
+    [clearResultDetails]
   );
 
   const handleReset = useCallback(() => {
@@ -1738,19 +1812,13 @@ export default function Home() {
     setExtraColumns([]);
     setResults([]);
     setError(null);
-    setCacheHits(0);
-    setLookupName('');
+    clearResultDetails();
     setSourceFileName(null);
-    setReverseMeta(null);
-    setMergeWarning(null);
     setScanDepth('deep');
     setShowPasteInput(false);
     setPasteText('');
     setCurrentLookupId(null);
     setCurrentLookupName(null);
-    setIsEditingName(false);
-    setEditNameValue('');
-    setEnrichedWallets(new Set());
     setProgress({
       total: 0,
       processed: 0,
@@ -1759,7 +1827,7 @@ export default function Home() {
       status: 'idle',
     });
     setState('upload');
-  }, []);
+  }, [clearResultDetails]);
 
   const handleLoadHistory = useCallback(
     (
@@ -2054,10 +2122,8 @@ export default function Home() {
           return;
         }
 
-        // Store the lookup ID we're updating for when job completes
-        localStorage.setItem('pendingMergeLookupId', lookupId);
-
         setJobId(newJobId);
+        localStorage.setItem('pendingMergeLookupId', lookupId);
         setProgress((prev) => ({
           ...prev,
           message: 'Job queued: processing will start shortly…',
@@ -2091,6 +2157,9 @@ export default function Home() {
   const handleContractImport = useCallback(
     (importedWallets: string[], source: ImportedContract) => {
       if (importedWallets.length === 0) return;
+      clearResultDetails();
+      setCurrentLookupId(null);
+      setCurrentLookupName(null);
       setWallets(importedWallets);
       /**
        * Feed the bag sizes in as a "Bag" column rather than as a new field.
@@ -2133,7 +2202,7 @@ export default function Home() {
       setSourceFileName(null);
       setState('ready');
     },
-    []
+    [clearResultDetails]
   );
 
   // Handle saving the lookup name

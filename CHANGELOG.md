@@ -11,7 +11,8 @@ All notable changes to walletlink.social. Newest first.
 - Link directly to the existing Reverse lookup form from day 9, the X handle
   checker, the quickstart and llms.txt. The app shows the count for free.
   The form sits above the sample collections so a late response cannot
-  push it off screen. Saved jobs still resume on an ordinary visit.
+  push it off screen. Both form links work in a tab showing a restored
+  job. Back returns to the results until you start another lookup.
 
 ### 2026-12-24 (first-week activation in the private growth review)
 

@@ -59,8 +59,9 @@ Day 5 distinguishes a match from reachability. Day 9 explains how to count
 wallets behind one handle. Day 14 is the only pack comparison.
 
 The first email opens the uploader. The fourth opens Reverse lookup.
-An explicit link to either form leaves any saved job available on the
-next ordinary visit. The estimate link opens local request preparation.
+An explicit link to either form takes priority over job recovery. In a tab
+already showing restored results, Back returns to them until the visitor
+starts another lookup. The estimate link opens local request preparation.
 Running the example requires an API key.
 
 `lib/welcome-sequence.ts` is the source of the messages. Keep this record
