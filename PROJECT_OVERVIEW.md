@@ -1491,6 +1491,7 @@ not enabled fails with `<NETWORK>_MAINNET is not enabled for this app`.
 - **Blog infrastructure**: New `/blog` and `/blog/[slug]` routes rendering markdown from `content/published/`
 - **Blog utility**: `lib/blog.ts` using `gray-matter` + `marked` for frontmatter parsing and markdown rendering
 - **Share buttons**: Twitter/X and Farcaster share buttons on results page (`components/ShareButtons.tsx`)
+- **Developer downloads** use the same synthetic Postman collection for the direct JSON import and the ZIP under `/wallet-to-social-api`. Both are built statically.
 - **Share images** use one Söhne template at build time for the homepage, finder, checker, API guide, pricing, MCP and Base study. See `lib/share-cards.ts` and `lib/render-share-card.tsx`. Blog images retain the per-post generator.
 - **Sitemap update**: Added `/blog`, blog post URLs, and missing `/vs/cookie` to sitemap
 - **Footer update**: Added "Blog" link to footer navigation

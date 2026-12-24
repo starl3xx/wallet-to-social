@@ -45,6 +45,10 @@ Unzip it and open the `wallet-list` folder. Running
 `python3 estimate.py sample.csv --write-json wallets.json`
 turns 12 rows into the same ten distinct addresses without a network request.
 
+### Import into Postman
+
+[Download the Postman collection](https://walletlink.social/wallet-to-social-api/walletlink.postman_collection.json) directly or import the same file from the ZIP. Start in a private environment. Set `WALLETLINK_API_KEY` locally and leave `WALLETLINK_BATCH_ID` blank. Send **1. Estimate coverage** for counts only. The ten addresses are synthetic. Review `data.would_bill_estimate.low` before deciding whether to run the separate metered batch.
+
 ### Get a key
 
 Create a key with a free account. The app and API share your allowance of 100 matches per rolling 30 days and any credits you buy.

@@ -86,16 +86,26 @@ export default function WalletToSocialApiPage() {
               wallets. This check runs offline without a key.
             </p>
             <p className="text-sm text-muted-foreground">
-              You can also import the Postman collection. Use a free API key to
-              estimate coverage. The batch requires separate confirmation and
-              can spend matches.
+              For Postman, import the collection and keep your key in a private
+              environment. Send the estimate first. The batch requires separate
+              confirmation and can spend matches.
             </p>
           </div>
-          <Button asChild variant="soft">
-            <a href="/wallet-to-social-api/starter-kit.zip" download>
-              <DownloadSimple aria-hidden /> Download starter kit (ZIP)
-            </a>
-          </Button>
+          <div className="flex flex-wrap gap-3">
+            <Button asChild variant="soft">
+              <a href="/wallet-to-social-api/starter-kit.zip" download>
+                <DownloadSimple aria-hidden /> Download starter kit (ZIP)
+              </a>
+            </Button>
+            <Button asChild variant="soft">
+              <a
+                href="/wallet-to-social-api/walletlink.postman_collection.json"
+                download
+              >
+                <DownloadSimple aria-hidden /> Postman collection (JSON)
+              </a>
+            </Button>
+          </div>
         </section>
         <section className="grid min-w-0 gap-6 border-t border-border pt-8 lg:grid-cols-2 lg:gap-12">
           <div className="min-w-0 space-y-4">

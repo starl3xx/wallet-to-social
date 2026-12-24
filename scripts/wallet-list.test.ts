@@ -213,3 +213,22 @@ test('the estimate request panel and schema match the local starter', () => {
     .split('responses:')[0];
   assert.deepEqual(schema.match(/0x[a-f0-9]{40}/g), SAMPLE_WALLETS);
 });
+
+test('the standalone Postman download is the exact same uncredentialed file', async () => {
+  const { GET, dynamic } =
+    await import('../app/wallet-to-social-api/walletlink.postman_collection.json/route');
+  assert.equal(dynamic, 'force-static');
+  const reply = GET();
+  assert.equal(
+    reply.headers.get('Content-Type'),
+    'application/json; charset=utf-8'
+  );
+  assert.equal(
+    reply.headers.get('Content-Disposition'),
+    'attachment; filename="walletlink.postman_collection.json"'
+  );
+  assert.equal(
+    await reply.text(),
+    readFileSync(kit + '/walletlink.postman_collection.json', 'utf8')
+  );
+});

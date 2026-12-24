@@ -48,4 +48,14 @@ test('share examples agree with their dated CSV and synthetic holder list', () =
       shareImage(key).url
     )
   );
+  // Mintlify drops custom tags declared only in page frontmatter.
+  const config = JSON.parse(readFileSync('docs-site/docs.json', 'utf8'));
+  const study = config.seo.paths.find(
+    (entry: { path: string }) => entry.path === 'concepts/coverage'
+  );
+  for (const tag of ['og:image:alt', 'twitter:image:alt']) {
+    const alt = study.metatags[tag];
+    for (const [value] of cards[key].facts) assert.ok(alt.includes(value));
+    assert.equal(config.seo.metatags?.[tag], undefined);
+  }
 });

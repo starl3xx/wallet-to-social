@@ -51,6 +51,15 @@ review the copy when access changes. The August review also retired an
 unsourced industry comparison. Use the reader’s own list to estimate
 matches and keep the published figures tied to `lib/public-figures.ts`.
 
+## Shared email layout
+
+The welcome sequence, sign-in link and purchase confirmation share one HTML
+layout. The subject is the visible heading. A decorative mark sits beside the
+text wordmark. Keep the action and the footer legible with images off and on a
+narrow screen. Lifecycle messages keep their unsubscribe link. Authentication
+messages repeat the same link in full so readers can copy it. Plain text,
+delivery rules and the separate founder note stay independent of this layout.
+
 ## What the reader receives
 
 Each email has one action. The first explains how to count matches even if

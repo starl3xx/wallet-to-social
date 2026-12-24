@@ -16,6 +16,17 @@
   "background": {
     "color": { "light": "#F6F6FA", "dark": "#0A0A0C" }
   },
+  "seo": {
+    "paths": [
+      {
+        "path": "concepts/coverage",
+        "metatags": {
+          "og:image:alt": "On December 21, 2026, 38.3% of 100,517 holder records across eight Base collections had an X or Farcaster match. Without the Farcaster collection, the rate was 26.0%.",
+          "twitter:image:alt": "On December 21, 2026, 38.3% of 100,517 holder records across eight Base collections had an X or Farcaster match. Without the Farcaster collection, the rate was 26.0%."
+        }
+      }
+    ]
+  },
   "navigation": {
     "tabs": [
       {

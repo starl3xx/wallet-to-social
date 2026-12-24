@@ -916,8 +916,8 @@ coverage.
 | Marketing `/vs` ×5 | everything                    | server components; SSR icon entrypoint                                              |
 | Blog               | everything                    | plus the prose scale and 68ch measure                                               |
 | Admin              | everything                    | 9 components, 2,595 lines                                                           |
-| Share images ×3    | type, colour, icons, numerals | icons as data URIs; no CSS, no fallback chain                                       |
-| Sign-in email      | colour, radius, copy          | no webfonts, and SVG is unreliable, so no icons                                     |
+| Share images       | type, colour, icons, numerals | icons as data URIs; no CSS, no fallback chain                                       |
+| HTML email         | color, mark, hierarchy        | Live-text name, system fonts and one action. The wallet PNG is decorative.          |
 | Favicon, app icon  | the mark                      | static 512px PNGs                                                                   |
 | Docs               | colour, face, logo            | Mintlify colors, native body type and light/dark Söhne lockups in `docs-site/brand` |
 | AI chat bubble     | colour, copy                  | **partial** — third-party shadow DOM via `adoptedStyleSheets`                       |
