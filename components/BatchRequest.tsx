@@ -83,6 +83,7 @@ export function BatchGuide() {
   const [wallets, setWallets] = useState<string[]>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const canChangeColumn = Boolean(choice && wallets);
 
   async function load(file: File) {
     setLoading(true);
@@ -126,7 +127,7 @@ export function BatchGuide() {
             if (file) void load(file);
           }}
         />
-        {choice && wallets && (
+        {canChangeColumn && (
           <Button
             type="button"
             variant="link"
@@ -169,14 +170,24 @@ export function BatchGuide() {
         <InlineError>{error}</InlineError>
       ) : (
         !loading && (
-          <BatchRequest key={wallets ? 'file' : 'sample'} wallets={wallets} />
+          <BatchRequest
+            key={wallets ? 'file' : 'sample'}
+            wallets={wallets}
+            canChangeColumn={canChangeColumn}
+          />
         )
       )}
     </div>
   );
 }
 
-export function BatchRequest({ wallets }: { wallets?: string[] }) {
+export function BatchRequest({
+  wallets,
+  canChangeColumn = false,
+}: {
+  wallets?: string[];
+  canChangeColumn?: boolean;
+}) {
   const batch = useMemo(
     () => prepareBatch(wallets ?? SAMPLE_WALLETS),
     [wallets]
@@ -265,9 +276,11 @@ export function BatchRequest({ wallets }: { wallets?: string[] }) {
             <h3 className="font-mono text-sm">POST /api/v1/{operation}</h3>
             {tooSmall ? (
               <p className="mt-2 text-sm">
-                An estimate needs {ESTIMATE_MIN_WALLETS} distinct addresses.
-                Choose a different column or load a larger list. Select Batch
-                lookup to see the metered request.
+                An estimate needs {ESTIMATE_MIN_WALLETS} distinct addresses.{' '}
+                {canChangeColumn
+                  ? 'Choose a different column or load a larger list.'
+                  : 'Use a larger list for a free estimate.'}{' '}
+                Select Batch lookup to see the metered request.
               </p>
             ) : (
               <p
