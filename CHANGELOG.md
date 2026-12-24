@@ -2,6 +2,21 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-23 (the admin agent tile counts matches, not wallets)
+
+**The "Agents and API" tile said "credits spent" over a count of wallets.**
+It summed `api_usage.credits_used`, which holds rate-limit units: one per
+wallet requested, whether it matched or not. Over the last 30 days it read 814
+where the API had charged 129 matches.
+
+- **The tile now reads "129 matches spent on 814 wallets".** Matches come from
+  `credit_ledger`, where only `chargeForApiCall` writes a row with no job id,
+  so the figure is what accounts were actually charged, free allowance
+  included. Wallets come from `api_usage.wallet_count`, the figure
+  `/v1/usage` reports as `total_wallets`.
+- Admin only. No public response changed: `/v1/usage` still reports
+  `total_credits` under its historical name.
+
 ### 2026-12-23 (a card sale records that it was a card sale)
 
 **The first card pack was stored with no payment rail.** A Campaign pack sold
