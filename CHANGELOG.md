@@ -2,6 +2,29 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (an onchain sale records which client sent it)
+
+- An onchain pack sale now books the request's user agent and referring
+  domain with its `payment_completed` event. The first three onchain sales
+  could not be traced past the payment itself, and one of them was a
+  crawler's test purchase that looked the same as an agent's real one.
+- What survives is limited (`lib/buyer-client.ts`). The user agent is
+  masked like a log line (emails and wallets), stripped of control
+  characters and cut to 200 characters. The referrer keeps its domain alone
+  through the first-touch `referrerHost`, never its path or query. A header
+  the client did not send is recorded as null. A card sale records neither,
+  because its webhook request is Stripe's.
+- An unpaid payment challenge writes one `[x402] challenge served` log line
+  with the same two values, and no row. That request reads no database
+  today, and a write would wake it for every probe (STA-77).
+- The privacy page says what an onchain purchase now records and for how
+  long (the product-event retention).
+- Ten new assertions push a referrer with a session token, a user agent
+  with an email, a wallet and forged log lines, and an oversized one
+  through the real helper, and check the route and the grant pass the
+  client along. Six new seeded defects, and one guard anchor moved with
+  the changed sale call.
+
 ### 2026-12-24 (a reusable wallet match study)
 
 - Publish the December 21 sample, aggregate rates and an embeddable Base

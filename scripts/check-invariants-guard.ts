@@ -482,7 +482,7 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'the onchain pack grant stops booking the sale',
     file: 'lib/credits.ts',
-    from: "    await bookSale(userId, pack, amountCents, 'x402', settlementId);\n",
+    from: "    await bookSale(userId, pack, amountCents, 'x402', settlementId, client);\n",
     to: '',
   },
   {
@@ -502,6 +502,42 @@ const MUTATIONS: Mutation[] = [
     file: 'app/api/jobs/route.ts',
     from: '        : browserInputSource(inputSource),\n',
     to: '        : inputSource,\n',
+  },
+  {
+    name: 'an onchain buyer’s referrer is kept whole, query string and all',
+    file: 'lib/buyer-client.ts',
+    from: "    referrer: referrerHost(headers.get('referer'), SELF_HOST),\n",
+    to: "    referrer: headers.get('referer'),\n",
+  },
+  {
+    name: 'a buyer’s user agent is kept unmasked',
+    file: 'lib/buyer-client.ts',
+    from: '  const cleaned = redact(printable).slice(0, USER_AGENT_MAX_LENGTH).trim();\n',
+    to: '  const cleaned = printable.slice(0, USER_AGENT_MAX_LENGTH).trim();\n',
+  },
+  {
+    name: 'a buyer’s user agent is kept at any length',
+    file: 'lib/buyer-client.ts',
+    from: '  const cleaned = redact(printable).slice(0, USER_AGENT_MAX_LENGTH).trim();\n',
+    to: '  const cleaned = redact(printable).trim();\n',
+  },
+  {
+    name: 'a buyer’s user agent keeps its control characters, so it can forge a log line',
+    file: 'lib/buyer-client.ts',
+    from: "    .replace(/[^\\x20-\\x7e]+/g, ' ')\n",
+    to: '',
+  },
+  {
+    name: 'the onchain grant is not handed the client',
+    file: 'app/api/x402/buy/route.ts',
+    from: '      quantity,\n      client\n    );\n',
+    to: '      quantity\n    );\n',
+  },
+  {
+    name: 'the onchain sale event drops its client',
+    file: 'lib/credits.ts',
+    from: "    await bookSale(userId, pack, amountCents, 'x402', settlementId, client);\n",
+    to: "    await bookSale(userId, pack, amountCents, 'x402', settlementId);\n",
   },
   {
     name: 'the sale is left floating, so a serverless runtime may discard it',

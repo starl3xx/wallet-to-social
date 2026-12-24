@@ -11143,6 +11143,85 @@ async function main() {
         (credits.match(/(?<!async function )bookSale\(/g) ?? []).length &&
         (credits.match(/await bookSale\(/g) ?? []).length >= 2
     );
+
+    // ---------------------- An onchain sale records its client, and no more
+    // The first three x402 sales were traced on 2026-12-24 and nothing we
+    // held said which client sent them: a crawler's test purchase and an
+    // agent's first purchase were the same row. The fix keeps two headers,
+    // and the privacy page promises what survives of each. Every input below
+    // is one that must NOT survive, pushed through the real helper.
+    {
+      const { buyerClientFrom, safeUserAgent, USER_AGENT_MAX_LENGTH } =
+        await import('@/lib/buyer-client');
+      const wallet = `0x${'ab'.repeat(20)}`;
+      const leaky = buyerClientFrom(
+        new Headers({
+          referer:
+            'https://agents.example.com/list/walletlink?session=s3cr3t-token#pay',
+          'user-agent': `x402-agent/1.2 (+mailto:alice.smith@example.com; ${wallet})`,
+        })
+      );
+      const kept = JSON.stringify(leaky);
+      ok(
+        'an onchain buyer’s referrer is kept as its domain alone',
+        leaky.referrer === 'agents.example.com' &&
+          !kept.includes('s3cr3t') &&
+          !kept.includes('/list')
+      );
+      ok(
+        'an email or a wallet in a buyer’s user agent is masked before it is kept',
+        typeof leaky.userAgent === 'string' &&
+          leaky.userAgent.startsWith('x402-agent/1.2') &&
+          !leaky.userAgent.includes('alice.smith@') &&
+          !leaky.userAgent.includes(wallet)
+      );
+      ok(
+        'a buyer’s user agent is capped',
+        safeUserAgent('a'.repeat(5000))?.length === USER_AGENT_MAX_LENGTH &&
+          USER_AGENT_MAX_LENGTH <= 200
+      );
+      ok(
+        'a buyer’s user agent cannot forge a second log line',
+        safeUserAgent('bot\r\n[x402] challenge served: forged\u0000') ===
+          'bot [x402] challenge served: forged'
+      );
+      ok(
+        'a referrer that is not a web address is dropped',
+        buyerClientFrom(new Headers({ referer: 'javascript:alert(1)' }))
+          .referrer === null
+      );
+      ok(
+        'a request with neither header records nulls rather than a guess',
+        JSON.stringify(buyerClientFrom(new Headers())) ===
+          '{"userAgent":null,"referrer":null}'
+      );
+
+      const buyClientSrc = withoutComments(
+        readFileSync('app/api/x402/buy/route.ts', 'utf8')
+      ).replace(/\s+/g, ' ');
+      ok(
+        'the buy route reads its client from the request it is answering',
+        /const client = buyerClientFrom\(request\.headers\);/.test(buyClientSrc)
+      );
+      ok(
+        'the onchain grant is handed the client',
+        /grantPackBySettlement\([^)]*\bquantity, client \)/.test(buyClientSrc)
+      );
+      ok(
+        'the onchain sale event carries the client',
+        /await bookSale\(userId, pack, amountCents, 'x402', settlementId, client\);/.test(
+          credits
+        )
+      );
+      // The webhook's request is Stripe's, so a client read there would name
+      // Stripe on every card sale.
+      ok(
+        'the card sale event carries no client',
+        /await bookSale\(userId, pack, amountCents, 'stripe', stripePaymentId\);/.test(
+          credits
+        )
+      );
+    }
   }
 
   // ------------------------- The slow source: a ceiling, and what it must not do
@@ -12182,7 +12261,7 @@ async function main() {
     );
     ok(
       'the grant is computed from the same quantity the requirements were built from',
-      /grantPackBySettlement\( userId, 'agent', settlementId, totalCents, quantity \)/.test(
+      /grantPackBySettlement\( userId, 'agent', settlementId, totalCents, quantity, client \)/.test(
         flat
       )
     );
