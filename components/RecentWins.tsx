@@ -71,36 +71,71 @@ const LiveDot = () => (
 export const RecentWins = memo(function RecentWins() {
   const [wins, setWins] = useState<RecentWin[]>([]);
   const [loading, setLoading] = useState(true);
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
-    async function fetchWins() {
+    const tickMs = 3 * 60 * 1000;
+    const cacheMs = 6 * 60 * 60 * 1000;
+    let refreshAt = 0;
+    let retried = false;
+    let staleDelay = tickMs;
+
+    async function fetchWins(startedAt: number) {
       try {
         // Five, because five is the most columns the widest row has.
         const res = await fetch(`/api/wins?limit=${APPEARS_AT.length}`);
-        if (res.ok) {
-          const data = await res.json();
-          setWins(data.wins);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        setWins(data.wins);
+        // A response near the end of its edge lifetime should not get
+        // another full six hours in an open tab.
+        const ageMs = Number(res.headers.get('age')) * 1000;
+        if (ageMs >= cacheMs || res.headers.get('x-vercel-cache') === 'STALE') {
+          // The edge is revalidating. Back off if it keeps returning stale
+          // data so a prolonged outage cannot bring back constant polling.
+          refreshAt = startedAt + staleDelay;
+          staleDelay = Math.min(cacheMs, staleDelay * 2);
+        } else {
+          staleDelay = tickMs;
+          if (ageMs > 0) {
+            refreshAt = startedAt + Math.max(tickMs, cacheMs - ageMs);
+          }
         }
+        retried = false;
       } catch (error) {
         console.error('Failed to fetch wins:', error);
+        // Give a transient failure one retry on the existing visible tick.
+        if (!retried) refreshAt = startedAt + tickMs;
+        retried = !retried;
       } finally {
         setLoading(false);
       }
     }
 
-    fetchWins();
-
-    // Poll every 3 minutes
-    const interval = setInterval(fetchWins, 3 * 60 * 1000);
-    return () => clearInterval(interval);
+    // The edge and data caches hold the same feed for six hours. Keep
+    // relative times current locally without polling for identical data.
+    const tick = () => {
+      if (document.hidden) return;
+      const time = Date.now();
+      setNow(time);
+      if (time < refreshAt) return;
+      refreshAt = time + cacheMs;
+      void fetchWins(time);
+    };
+    tick();
+    const interval = setInterval(tick, tickMs);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, []);
 
   // Format relative time
   const formatTime = (dateStr: string) => {
     if (!dateStr) return '';
     const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
+    const diffMs = now - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
 
     if (diffMins < 1) return 'just now';

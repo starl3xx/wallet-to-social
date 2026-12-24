@@ -18,10 +18,14 @@
   transform: translateY(var(--roll-end));
   animation: roll 1100ms cubic-bezier(0.16, 1, 0.3, 1) var(--roll-delay) both;
 }
-.digit {
-  display: block;
-  height: 1em;
-  line-height: 1;
+.reels [data-symbol]::before {
+  content: attr(data-symbol);
+}
+/* Two turns, one digit per em. The existing transform stops on the second
+   turn. No rows of decorative digits in the server-rendered text. */
+.track::before {
+  white-space: pre;
+  content: '0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9';
 }
 @keyframes roll {
   from {

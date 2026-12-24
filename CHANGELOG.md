@@ -56,6 +56,22 @@ grant has always written `rail: 'x402'`; the card grant wrote nothing.
 - One new assertion, read inside the card grant's own insert, and one seeded
   defect that fails it.
 
+### 2026-12-23 (bulk wallet lookup)
+
+- The homepage opens with the file picker and a worked example. Single-wallet
+  results link directly to CSV upload and the API. An empty result now shows
+  the last check when available.
+- The animated homepage counters expose each figure once in the page text.
+  The rolling digits are decorative CSS.
+- The bulk API guide and the homepage can prepare an address-only JSON file
+  in the browser. Python, curl and TypeScript examples start with a free
+  estimate and show the metered batch call separately.
+- The recent wins feed respects cache age and pauses in hidden tabs.
+  A failed read returns an uncached 503 so the page can keep its last
+  good results and retry once. Relative times update locally.
+- Opening the uploader from a bulk link leaves a saved job available to
+  resume on an ordinary visit. Loading a list clears the uploader anchor.
+
 ### 2026-12-21 (NFT imports read every holder)
 
 **A large NFT collection could import as a partial holder list that said it was

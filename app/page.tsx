@@ -25,6 +25,7 @@ import {
 } from '@/components/StarterCollections';
 import { RecentWins } from '@/components/RecentWins';
 import { PageShell } from '@/components/ui/page-shell';
+import { BulkExample } from '@/components/BulkExample';
 import { HomeFaq } from '@/components/HomeFaq';
 import { IdentityHero } from '@/components/IdentityHero';
 import { Eyebrow } from '@/components/ui/eyebrow';
@@ -41,9 +42,13 @@ import {
 } from '@/lib/public-figures';
 import { CACHE_TTL_DAYS } from '@/lib/cache-constants';
 
-// Lazy-load modals: not needed until user interaction. The buy-credits modal
-// is not here: it is mounted once in the layout, because the header opens it
-// from every page.
+// Keep the API examples out of the initial upload bundle.
+const BatchRequest = dynamic(
+  () => import('@/components/BatchRequest').then((m) => m.BatchRequest),
+  {
+    loading: () => <p role="status">Preparing example…</p>,
+  }
+);
 const AddAddressesModal = dynamic(() =>
   import('@/components/AddAddressesModal').then((m) => ({
     default: m.AddAddressesModal,
@@ -91,6 +96,7 @@ import {
 } from '@/lib/scan-depth';
 import {
   PencilSimple as Pencil,
+  ArrowRight,
   Plus,
   Check,
   X,
@@ -149,6 +155,7 @@ function forgetLookupParam(): void {
 export default function Home() {
   const [state, setState] = useState<AppState>('upload');
   const [wallets, setWallets] = useState<string[]>([]);
+  const [showApiExample, setShowApiExample] = useState(false);
   const [originalData, setOriginalData] = useState<
     Record<string, Record<string, string>>
   >({});
@@ -564,6 +571,10 @@ export default function Home() {
      */
     if (window.location.search.includes('lookup=')) return;
 
+    // The bulk links ask for a new list. Leave both saved-job pointers
+    // untouched so an ordinary visit can still resume the prior lookup.
+    if (window.location.hash === '#bulk-lookup') return;
+
     const savedJobId = localStorage.getItem('currentJobId');
     if (savedJobId) {
       // Check if job still exists and get its status
@@ -681,6 +692,16 @@ export default function Home() {
       })
       .catch(() => forgetGatedJob());
   }, []);
+
+  // Once a list replaces the uploader, a reload should resume the job again.
+  useEffect(() => {
+    if (state === 'upload' || window.location.hash !== '#bulk-lookup') return;
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search
+    );
+  }, [state]);
 
   // The buy-credits modal is owned by the layout (see UpgradeModalProvider),
   // so the header can open it on every page. This wrapper is what every call
@@ -1706,6 +1727,7 @@ export default function Home() {
     forgetGatedJob();
     setJobId(null);
     setStartTime(null);
+    setShowApiExample(false);
     setWallets([]);
     setOriginalData({});
     setExtraColumns([]);
@@ -2149,23 +2171,19 @@ export default function Home() {
           shell's ran edge to edge on every other page, and the shell's is the
           one that stays. */}
       <div className="mb-6 grid gap-3 border-b border-border pb-4 lg:grid-cols-[1fr_auto] lg:gap-x-8 lg:gap-y-2">
-        {/* The same opening as every other page: a display h1 with the one
-            emphasis span, a 300-weight lede, then the proof row as Figures.
-            This was the only page without the signature, a muted 14px line
-            at 400 with the competitor link underlined inside the h1. The
-            link is gone from here; the footer's Compare column carries it.
-            No `sm:text-5xl` step on this page, so the dropzone stays above
-            the fold at 1280x900. */}
-        <h1 className="max-w-[17ch] text-3xl font-extralight leading-tight tracking-[var(--tracking-display)]">
-          Wallets in.{' '}
-          <em className="font-semibold not-italic text-accent-brand">People</em>{' '}
-          out.
+        <h1 className="text-balance text-3xl font-extralight leading-tight tracking-[var(--tracking-display)]">
+          Find{' '}
+          <em className="font-semibold not-italic text-accent-brand">
+            <span className="sr-only">X</span>
+            <span aria-hidden="true" className="before:content-['𝕏']" /> and
+            Farcaster
+          </em>{' '}
+          profiles by wallet
         </h1>
         <div className="flex flex-col gap-4 lg:contents">
-          <p className="text-base font-light leading-snug tracking-[var(--tracking-lead)] text-muted-foreground lg:col-start-1 lg:row-start-2 lg:whitespace-nowrap">
-            Turn a list of wallet addresses into the{' '}
-            <span className="sr-only">X</span>
-            <span aria-hidden="true">𝕏</span> and Farcaster accounts behind it
+          <p className="max-w-[58ch] text-base font-light leading-snug tracking-[var(--tracking-lead)] text-muted-foreground lg:col-start-1 lg:row-start-2">
+            Match Ethereum and other EVM wallet addresses to Twitter handles and
+            Farcaster usernames. Export a CSV or use the API.
           </p>
           {/* Keep proof beside the complete headline block, not below it. */}
           <dl className="grid grid-cols-3 items-start gap-x-4 gap-y-4 sm:gap-x-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:self-center">
@@ -2285,7 +2303,6 @@ export default function Home() {
         {/* Upload State */}
         {state === 'upload' && (
           <div className="space-y-6">
-            <IdentityHero />
             {/* The three input methods as peers. Contract import shows locked
                   rather than hidden on accounts without credits, so the layout
                   is stable and the feature is discoverable before it is
@@ -2294,67 +2311,90 @@ export default function Home() {
                 alternates and, when open, the paste panel, the way a swap
                 widget is one object. The pieces used to be a bare picker
                 above a separate paste Card: two surfaces for one decision. */}
-            <Card className="gap-4 p-6">
-              <InputMethodPicker
-                onFileLoaded={handleFileLoaded}
-                onPasteClick={handlePasteToggle}
-                pasteActive={showPasteInput}
-                // Yielding to open dialogs is handled inside the component by
-                // asking the DOM, not enumerated here: dialogs also open from
-                // the access banner, which this file does
-                // not track, and any list would go stale on the next one added
-                contractLocked={!entitled}
-                onContractClick={handleContractCardClick}
-              />
+            <Card
+              id="bulk-lookup"
+              className="scroll-mt-6 gap-6 p-4 sm:p-6 lg:grid lg:grid-cols-[1.35fr_1fr] lg:gap-8"
+            >
+              <div className="min-w-0 space-y-4">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h2 className="font-semibold">Look up a wallet list</h2>
+                  <Button asChild variant="link" size="inline">
+                    <Link href="/wallet-to-social-api" prefetch={false}>
+                      Bulk lookup API{' '}
+                      <ArrowRight className="size-4" aria-hidden />
+                    </Link>
+                  </Button>
+                </div>
+                <InputMethodPicker
+                  onFileLoaded={handleFileLoaded}
+                  onPasteClick={handlePasteToggle}
+                  pasteActive={showPasteInput}
+                  // Yielding to open dialogs is handled inside the component by
+                  // asking the DOM, not enumerated here: dialogs also open from
+                  // the access banner, which this file does
+                  // not track, and any list would go stale on the next one added
+                  contractLocked={!entitled}
+                  onContractClick={handleContractCardClick}
+                />
 
-              {/* Paste panel, opened by the middle pill. Inside the widget
+                {/* Paste panel, opened by the middle pill. Inside the widget
                   card rather than a Card of its own. */}
-              {showPasteInput && (
-                <div className="flex flex-col gap-4 text-left">
-                  <Textarea
-                    value={pasteText}
-                    onChange={(e) => setPasteText(e.target.value)}
-                    aria-label="Wallet addresses"
-                    placeholder={
-                      'Paste wallet addresses in any format\n0x1234…, 0xabcd…\nor one per line\nor mixed with other text'
-                    }
-                    rows={7}
-                    className="font-mono text-sm"
-                  />
-                  {/* Stacks on a phone, the same shape as the ready panel
+                {showPasteInput && (
+                  <div className="flex flex-col gap-4 text-left">
+                    <Textarea
+                      value={pasteText}
+                      onChange={(e) => setPasteText(e.target.value)}
+                      aria-label="Wallet addresses"
+                      placeholder={
+                        'Paste wallet addresses in any format\n0x1234…, 0xabcd…\nor one per line\nor mixed with other text'
+                      }
+                      rows={7}
+                      className="font-mono text-sm"
+                    />
+                    {/* Stacks on a phone, the same shape as the ready panel
                       below: at 375px the count broke into three lines beside
                       the buttons. */}
-                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-                    {/* aria-live, so the count's updates are announced as the
+                    <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                      {/* aria-live, so the count's updates are announced as the
                         paste changes rather than only repainted. */}
-                    <span
-                      aria-live="polite"
-                      className="text-sm text-muted-foreground"
-                    >
-                      {countValidAddresses(pasteText)} valid addresses detected
-                    </span>
-                    <div className="flex gap-2 self-end sm:self-auto">
-                      <Button
-                        variant="outline"
-                        size="sm"
-                        onClick={() => {
-                          setShowPasteInput(false);
-                          setPasteText('');
-                        }}
+                      <span
+                        aria-live="polite"
+                        className="text-sm text-muted-foreground"
                       >
-                        Cancel
-                      </Button>
-                      <Button
-                        size="sm"
-                        onClick={handlePasteAddresses}
-                        disabled={countValidAddresses(pasteText) === 0}
-                      >
-                        Load addresses
-                      </Button>
+                        {countValidAddresses(pasteText)} valid addresses
+                        detected
+                      </span>
+                      <div className="flex gap-2 self-end sm:self-auto">
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={() => {
+                            setShowPasteInput(false);
+                            setPasteText('');
+                          }}
+                        >
+                          Cancel
+                        </Button>
+                        <Button
+                          size="sm"
+                          onClick={handlePasteAddresses}
+                          disabled={countValidAddresses(pasteText) === 0}
+                        >
+                          Load addresses
+                        </Button>
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
+                )}
+                <p className="text-sm text-muted-foreground">
+                  Free accounts get {FREE_MATCHES_PER_WINDOW} matches in a
+                  rolling {FREE_WINDOW_DAYS}-day window, shared across the app
+                  and API.
+                </p>
+              </div>
+              <div className="border-t border-border pt-6 lg:border-t-0 lg:border-l lg:pl-8 lg:pt-0">
+                <BulkExample />
+              </div>
             </Card>
 
             {/* The single-address answer, one line under the list tool. The
@@ -2374,6 +2414,8 @@ export default function Home() {
               </Button>
               , free and without an account.
             </p>
+
+            <IdentityHero />
 
             {/* The fourth way in, and the only one that asks for nothing.
                   It sits with the three input methods rather than lower down
@@ -2719,6 +2761,19 @@ export default function Home() {
                 </Button>
               </div>
             </Card>
+            <div className="space-y-4">
+              <Button
+                type="button"
+                variant="soft"
+                aria-expanded={showApiExample}
+                onClick={() => setShowApiExample((open) => !open)}
+              >
+                {showApiExample
+                  ? 'Hide API example'
+                  : 'Use this list with the API'}
+              </Button>
+              {showApiExample && <BatchRequest wallets={wallets} />}
+            </div>
           </div>
         )}
 

@@ -438,6 +438,19 @@ Main page orchestrating:
 - Results display
 - LocalStorage persistence of active job ID
 
+### Bulk API examples
+
+`/wallet-to-social-api` and the homepage's loaded-list view share
+`components/BatchRequest.tsx`. The guide reads a CSV or Excel file with the
+same browser parser as the app. The builder validates and deduplicates
+addresses, caps the example at the default batch size and leaves the original
+web lookup intact. The JSON download excludes all other columns.
+
+The page displays code. Only the caller's local process sends requests to the
+existing estimate or batch route. The estimate needs the minimum distinct
+count in `lib/api-plans.ts` and uses rate capacity. Selecting a code example
+or downloading JSON spends no credits.
+
 ---
 
 ## API Endpoints
