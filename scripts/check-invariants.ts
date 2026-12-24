@@ -11097,6 +11097,23 @@ async function main() {
       'the onchain pack grant books the sale',
       /rail: 'x402',[\s\S]{0,140}?bookSale\(/.test(credits)
     );
+    // The card grant wrote no rail until 2026-12-23, so the first card pack
+    // was stored as NULL, the value the schema reserves for lots older than
+    // the column, and the admin Purchases table filed it under "(unknown)".
+    // Read inside the card grant's own insert: the bare string also appears
+    // in `bookSale`'s parameter type, and that would pass with the line gone.
+    {
+      const grantPackBody = credits.slice(
+        credits.indexOf('export async function grantPack('),
+        credits.indexOf('export async function lotForSettlement(')
+      );
+      ok(
+        'the Stripe pack grant records which rail paid',
+        /insert\(creditLots\)\.values\(\{[^}]*?rail: 'stripe',/.test(
+          grantPackBody
+        )
+      );
+    }
     // `await bookSale(`, not `bookSale(`: the latter matches the function's own
     // declaration, which sits above both grants, so the comparison was against
     // the definition rather than a call and failed on correct code.

@@ -486,6 +486,12 @@ const MUTATIONS: Mutation[] = [
     to: '',
   },
   {
+    name: 'the Stripe pack grant stops recording its rail',
+    file: 'lib/credits.ts',
+    from: "      rail: 'stripe',\n",
+    to: '',
+  },
+  {
     name: 'the sale is left floating, so a serverless runtime may discard it',
     file: 'lib/credits.ts',
     from: "    await bookSale(userId, pack, amountCents, 'stripe', stripePaymentId);",
