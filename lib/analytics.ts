@@ -1349,7 +1349,23 @@ export interface AgentRail {
   /** Distinct keys that made at least one call in the window. */
   callers: number;
   requests: number;
-  creditsUsed: number;
+  /**
+   * Wallets the window's calls covered, from `api_usage.wallet_count`: the
+   * wallets sent in a forward lookup, the wallets returned by a reverse one.
+   * The same figure `/v1/usage` reports as `total_wallets`.
+   */
+  wallets: number;
+  /**
+   * Matches the API charged in the window, free allowance included.
+   *
+   * From `credit_ledger`, because `chargeForApiCall` is the only writer of a
+   * ledger row with no job id. Not `api_usage.credits_used`, which this tile
+   * summed until 2026-12-23 under the label "credits spent": that column
+   * holds rate-limit units (one per wallet requested, whether it matched or
+   * not), so over one 30-day window the tile said 814 where the API had
+   * charged 129.
+   */
+  matchesSpent: number;
   /** Onchain pack sales settled in the window, and what they charged. */
   onchainSales: number;
   onchainCents: number;
@@ -1366,7 +1382,8 @@ export async function getAgentRail(
     oauthKeys: 0,
     callers: 0,
     requests: 0,
-    creditsUsed: 0,
+    wallets: 0,
+    matchesSpent: 0,
     onchainSales: 0,
     onchainCents: 0,
   };
@@ -1392,9 +1409,17 @@ export async function getAgentRail(
         SELECT
           count(DISTINCT api_key_id)::int AS callers,
           count(*)::int AS requests,
-          coalesce(sum(credits_used), 0)::int AS credits_used
+          coalesce(sum(wallet_count), 0)::int AS wallets
         FROM api_usage
         WHERE created_at >= ${utcBound(startDate)}::timestamp
+          AND created_at <= ${utcBound(endDate)}::timestamp
+      ),
+      spent AS (
+        SELECT coalesce(sum(matches), 0)::int AS matches
+        FROM credit_ledger
+        WHERE job_id IS NULL
+          AND paid_from IN ('free', 'lots')
+          AND created_at >= ${utcBound(startDate)}::timestamp
           AND created_at <= ${utcBound(endDate)}::timestamp
       ),
       onchain AS (
@@ -1413,10 +1438,11 @@ export async function getAgentRail(
         keys.oauth_keys AS "oauthKeys",
         calls.callers AS "callers",
         calls.requests AS "requests",
-        calls.credits_used AS "creditsUsed",
+        calls.wallets AS "wallets",
+        spent.matches AS "matchesSpent",
         onchain.sales AS "onchainSales",
         onchain.cents AS "onchainCents"
-      FROM keys, calls, onchain
+      FROM keys, calls, spent, onchain
     `)) as unknown as { rows: Array<Omit<AgentRail, 'ok'>> };
     const row = result.rows?.[0];
     if (!row) return empty;
