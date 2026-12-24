@@ -448,7 +448,11 @@ Main page orchestrating:
 
 `/wallet-to-social-api` and the homepage's loaded-list view share
 `components/BatchRequest.tsx`. The guide reads a CSV or Excel file with the
-same browser parser as the app. The builder validates and deduplicates
+same browser parser as the app. `lib/csv-parser.ts` reads a table from CSV or
+the first Excel sheet. With several address columns, `WalletColumnPicker`
+asks which to use in the app, the guide and Add addresses before handing
+off rows. The last occurrence of a wallet supplies its extra values.
+The builder validates and deduplicates
 addresses, caps the example at the default batch size and leaves the original
 web lookup intact. The JSON download excludes all other columns.
 

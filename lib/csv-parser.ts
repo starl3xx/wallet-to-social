@@ -9,117 +9,129 @@ export interface ParseResult {
   error?: string;
 }
 
-export function parseCSV(content: string): ParseResult {
-  const lines = content.trim().split(/\r?\n/);
-
-  if (lines.length === 0) {
-    return { rows: [], headers: [], error: 'Empty CSV file' };
-  }
-
-  // Parse all lines to detect wallet column
-  const parsedLines = lines.map((line) => parseCSVLine(line));
-
-  // Find the column with the most valid Ethereum addresses
-  const walletColumnIndex = detectWalletColumn(parsedLines);
-
-  if (walletColumnIndex === -1) {
-    return {
-      rows: [],
-      headers: [],
-      error: 'No valid wallet addresses found in CSV',
-    };
-  }
-
-  // Check if first row contains a valid address (headerless file)
-  const firstRowValue = parsedLines[0]?.[walletColumnIndex]?.trim();
-  const hasHeader = !isValidEthAddress(firstRowValue || '');
-
-  // Determine headers
-  let headers: string[];
-  let dataStartIndex: number;
-
-  if (hasHeader) {
-    headers = parsedLines[0];
-    dataStartIndex = 1;
-  } else {
-    // Generate placeholder headers (Column A, Column B, etc.)
-    const columnCount = Math.max(...parsedLines.map((l) => l.length));
-    headers = Array.from(
-      { length: columnCount },
-      (_, i) =>
-        String.fromCharCode(65 + (i % 26)) + (i >= 26 ? Math.floor(i / 26) : '')
-    );
-    dataStartIndex = 0;
-  }
-
-  const rows: WalletRow[] = [];
-
-  for (let i = dataStartIndex; i < parsedLines.length; i++) {
-    const values = parsedLines[i];
-    const wallet = values[walletColumnIndex]?.trim();
-
-    // Validate wallet address
-    if (!wallet || !isValidEthAddress(wallet)) {
-      continue;
-    }
-
-    const row: WalletRow = { wallet: wallet.toLowerCase() };
-
-    // Preserve all other columns
-    headers.forEach((header, index) => {
-      if (index !== walletColumnIndex && values[index] !== undefined) {
-        row[header] = values[index];
-      }
-    });
-
-    rows.push(row);
-  }
-
-  if (rows.length === 0) {
-    return {
-      rows: [],
-      headers: [],
-      error: 'No valid wallet addresses found in CSV',
-    };
-  }
-
-  // Deduplicate by wallet address
-  const uniqueRows = Array.from(
-    new Map(rows.map((row) => [row.wallet, row])).values()
-  );
-
-  return {
-    rows: uniqueRows,
-    headers: headers.filter((_, i) => i !== walletColumnIndex),
-  };
+export interface WalletColumn {
+  index: number;
+  label: string;
+  valid: number;
+  distinct: number;
+  examples: string[];
 }
 
-/**
- * Scan all columns to find which one contains the most valid Ethereum addresses.
- * Returns the column index, or -1 if no valid addresses found.
- */
-function detectWalletColumn(parsedLines: string[][]): number {
-  if (parsedLines.length === 0) return -1;
+export interface ColumnChoice {
+  columns: WalletColumn[];
+  select: (index: number) => ParseResult;
+}
 
-  const columnCount = Math.max(...parsedLines.map((l) => l.length));
-  let bestColumn = -1;
-  let bestCount = 0;
+// An ambiguous file has no usable rows until the reader picks a column.
+export type ParsedFile = ParseResult | ColumnChoice;
 
-  for (let col = 0; col < columnCount; col++) {
-    let validCount = 0;
-    for (const line of parsedLines) {
-      const value = line[col]?.trim();
-      if (value && isValidEthAddress(value)) {
-        validCount++;
+export function parseCSV(content: string): ParsedFile {
+  const text = content.trim();
+  return parseWalletTable(
+    text ? text.split(/\r?\n/).map(parseCSVLine) : [],
+    'CSV'
+  );
+}
+
+function columnLetter(index: number) {
+  let name = '';
+  for (let n = index + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+    name = String.fromCharCode(65 + ((n - 1) % 26)) + name;
+  }
+  return name;
+}
+
+function address(cell: unknown) {
+  const value = typeof cell === 'string' ? cell.trim() : '';
+  return isValidEthAddress(value) ? value.toLowerCase() : '';
+}
+
+// Shared by CSV and the first worksheet. Keep the local cells only while a
+// decision is pending. Build the full row objects only for the chosen column.
+export function parseWalletTable(
+  cells: unknown[][],
+  kind: 'CSV' | 'spreadsheet'
+): ParsedFile {
+  const error = (message: string): ParseResult => ({
+    rows: [],
+    headers: [],
+    error: message,
+  });
+  if (!cells.length)
+    return error(kind === 'CSV' ? 'Empty CSV file' : 'Empty spreadsheet');
+  const hasHeader = !cells[0].some(address);
+  let width = 0;
+  const candidates = new Map<number, { valid: number; wallets: Set<string> }>();
+  for (const row of cells) {
+    width = Math.max(width, row.length);
+    row.forEach((value, index) => {
+      const wallet = address(value);
+      if (!wallet) return;
+      let candidate = candidates.get(index);
+      if (!candidate) {
+        candidate = { valid: 0, wallets: new Set() };
+        candidates.set(index, candidate);
       }
+      candidate.valid++;
+      candidate.wallets.add(wallet);
+    });
+  }
+  if (!candidates.size)
+    return error(`No valid wallet addresses found in ${kind}`);
+
+  const header = (i: number) =>
+    hasHeader ? String(cells[0][i] ?? '').trim() : '';
+  const columns = Array.from(candidates, ([index, { valid, wallets }]) => {
+    const examples: string[] = [];
+    for (const wallet of wallets) {
+      examples.push(wallet.slice(0, 6) + '…' + wallet.slice(-4));
+      if (examples.length === 2) break;
     }
-    if (validCount > bestCount) {
-      bestCount = validCount;
-      bestColumn = col;
+    return {
+      index,
+      label: header(index) || columnLetter(index),
+      valid,
+      distinct: wallets.size,
+      examples,
+    };
+  }).sort((a, b) => a.index - b.index);
+
+  function select(index: number): ParseResult {
+    if (!columns.some((column) => column.index === index))
+      return error('Choose a wallet column.');
+    // A second header called "wallet" must never replace the selected value.
+    const used = new Set(['wallet', '__proto__', 'constructor', 'prototype']);
+    const extra: { name: string; column: number }[] = [];
+    for (let column = 0; column < width; column++) {
+      if (column === index) continue;
+      const base = header(column) || columnLetter(column);
+      let name = base;
+      if (used.has(name.toLowerCase())) {
+        name = `${base} (${columnLetter(column)})`;
+        while (used.has(name.toLowerCase())) name += '_';
+      }
+      used.add(name.toLowerCase());
+      extra.push({ name, column });
     }
+    const rows = new Map<string, WalletRow>();
+    for (const values of cells) {
+      const wallet = address(values[index]);
+      if (!wallet) continue;
+      const row: WalletRow = { wallet };
+      for (const { column, name } of extra) {
+        if (column >= values.length) break;
+        if (values[column] != null) row[name] = String(values[column]);
+      }
+      // Retain the last row for duplicates, as in the original file reader.
+      rows.set(wallet, row);
+    }
+    return {
+      rows: Array.from(rows.values()),
+      headers: extra.map((item) => item.name),
+    };
   }
 
-  return bestColumn;
+  return columns.length === 1 ? select(columns[0].index) : { columns, select };
 }
 
 function parseCSVLine(line: string): string[] {

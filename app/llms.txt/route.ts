@@ -292,7 +292,7 @@ The blog is the question-shaped half of the site. Every post is public, dated an
 - [Building an ambassador program with wallet identity data](https://walletlink.social/blog/ambassador-program-wallet-data.md): finding the holders with an audience.
 - [Why your DAO has a communication problem, not a participation problem](https://walletlink.social/blog/dao-communication-problem.md): governance turnout, reframed.
 - [Case study: how a DAO increased governance participation from 5% to 22%](https://walletlink.social/blog/dao-governance-case-study.md): the worked example behind that argument.
-- [From Dune dashboard to DMs: turning analytics into action](https://walletlink.social/blog/dune-to-dms.md): the step after the query.
+- [How to match a Dune wallet CSV to X and Farcaster](https://walletlink.social/blog/dune-to-dms.md): sample SQL, a CSV and how to choose the holder column.
 - [Web3 marketing in 2025: from spray-and-pray to identity-first](https://walletlink.social/blog/web3-marketing-2025.md): the category argument.
 - [Wallets are the new social profiles: why Web3 identity changes everything](https://walletlink.social/blog/wallet-identity.md): the premise, stated plainly.
 - [The future of wallet identity: what comes after 22%](https://walletlink.social/blog/future-of-wallet-identity.md): where coverage can honestly go.

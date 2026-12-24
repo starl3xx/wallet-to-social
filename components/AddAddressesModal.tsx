@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useCallback, useMemo } from 'react';
+import { useState, useCallback, useMemo, useRef, useEffect } from 'react';
 import {
   Modal,
   ModalContent,
@@ -11,6 +11,9 @@ import {
 import { Button } from '@/components/ui/button';
 import { Textarea } from '@/components/ui/input';
 import { FileUpload } from '@/components/FileUpload';
+import { WalletColumnPicker } from '@/components/WalletColumnPicker';
+import { InlineError } from '@/components/ui/inline-error';
+import type { ColumnChoice } from '@/lib/csv-parser';
 import { parseFile } from '@/lib/file-parser';
 import { CircleNotch as Loader2, Plus, FileText } from '@phosphor-icons/react';
 
@@ -38,6 +41,9 @@ export function AddAddressesModal({
   onAddToLookup,
   onCreateNewLookup,
 }: AddAddressesModalProps) {
+  const read = useRef(0);
+  const [choice, setChoice] = useState<ColumnChoice>();
+  const [error, setError] = useState('');
   const [pasteText, setPasteText] = useState('');
   const [newAddresses, setNewAddresses] = useState<string[]>([]);
   const [duplicateCount, setDuplicateCount] = useState(0);
@@ -49,50 +55,61 @@ export function AddAddressesModal({
     [existingWallets]
   );
 
-  // Process addresses from paste input
-  const handleProcessPaste = useCallback(() => {
-    const extracted = extractAddresses(pasteText);
-    const unique = extracted.filter((addr) => !existingSet.has(addr));
-    const dupes = extracted.length - unique.length;
+  const resetFile = useCallback(() => {
+    read.current++;
+    setChoice(undefined);
+    setError('');
+    setLoading(false);
+  }, []);
 
-    setNewAddresses(unique);
-    setDuplicateCount(dupes);
-    setStep('confirm');
-  }, [pasteText, existingSet]);
+  useEffect(() => {
+    if (!open) resetFile();
+    return () => {
+      read.current++;
+    };
+  }, [open, resetFile]);
 
-  // Process addresses from file upload
+  const confirmAddresses = useCallback(
+    (addresses: string[]) => {
+      resetFile();
+      const unique = addresses.filter((addr) => !existingSet.has(addr));
+      setNewAddresses(unique);
+      setDuplicateCount(addresses.length - unique.length);
+      setStep('confirm');
+    },
+    [existingSet, resetFile]
+  );
+
   const handleFileLoaded = useCallback(
     async (file: File) => {
+      const version = ++read.current;
+      setChoice(undefined);
+      setError('');
       setLoading(true);
       try {
         const result = await parseFile(file);
-        if (result.error) {
-          console.error(result.error);
-          return;
-        }
-
-        const walletList = result.rows.map((r) => r.wallet.toLowerCase());
-        const unique = walletList.filter((addr) => !existingSet.has(addr));
-        const dupes = walletList.length - unique.length;
-
-        setNewAddresses(unique);
-        setDuplicateCount(dupes);
-        setStep('confirm');
+        if (version !== read.current) return;
+        if ('columns' in result) setChoice(result);
+        else if (result.error) setError(result.error);
+        else confirmAddresses(result.rows.map((row) => row.wallet));
+      } catch {
+        if (version === read.current) setError('We could not read that file.');
       } finally {
-        setLoading(false);
+        if (version === read.current) setLoading(false);
       }
     },
-    [existingSet]
+    [confirmAddresses]
   );
 
   // Reset and close
   const handleClose = useCallback(() => {
+    resetFile();
     setPasteText('');
     setNewAddresses([]);
     setDuplicateCount(0);
     setStep('input');
     onOpenChange(false);
-  }, [onOpenChange]);
+  }, [onOpenChange, resetFile]);
 
   // Handle adding to existing lookup
   const handleAddToLookup = useCallback(() => {
@@ -133,6 +150,16 @@ export function AddAddressesModal({
             <div className="space-y-2">
               <label className="text-sm font-medium">Upload file</label>
               <FileUpload onFileLoaded={handleFileLoaded} compact />
+              {error && <InlineError>{error}</InlineError>}
+              {choice && (
+                <WalletColumnPicker
+                  choice={choice}
+                  onCancel={resetFile}
+                  onSelect={({ rows }) =>
+                    confirmAddresses(rows.map((row) => row.wallet))
+                  }
+                />
+              )}
             </div>
 
             {/* Divider */}
@@ -166,7 +193,7 @@ export function AddAddressesModal({
                 </span>
                 <Button
                   size="sm"
-                  onClick={handleProcessPaste}
+                  onClick={() => confirmAddresses(extractAddresses(pasteText))}
                   disabled={validCount === 0 || loading}
                 >
                   {loading ? (

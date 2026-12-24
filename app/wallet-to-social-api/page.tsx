@@ -117,11 +117,18 @@ export default function WalletToSocialApiPage() {
               job can find more by checking unknown wallets live.
             </p>
             <p>
-              The file reader uses the column with the most valid wallet
-              addresses and removes duplicates. Review the JSON before sending.
-              For larger lists or live checks on unknown wallets, use an async
-              job.
+              If several columns contain addresses, choose one. The reader
+              removes duplicates and puts only those addresses in the JSON.
+              Review it before sending. For larger lists or live checks on
+              unknown wallets, use an async job.
             </p>
+            <Link
+              className="text-accent-brand hover:underline"
+              prefetch={false}
+              href="/blog/dune-to-dms"
+            >
+              Try a Dune export with token and holder columns
+            </Link>
           </div>
           <div className="min-w-0 space-y-4">
             <h2 className="text-2xl font-light tracking-[var(--tracking-title)]">

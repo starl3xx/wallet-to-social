@@ -9,6 +9,8 @@ import { Button, FOCUS_RING } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { InlineError } from '@/components/ui/inline-error';
 import { Segmented } from '@/components/ui/segmented';
+import { WalletColumnPicker } from '@/components/WalletColumnPicker';
+import type { ColumnChoice } from '@/lib/csv-parser';
 import { parseFile } from '@/lib/file-parser';
 import { ESTIMATE_MIN_WALLETS } from '@/lib/api-plans';
 import {
@@ -77,17 +79,20 @@ const languages: Language[] = ['Python', 'curl', 'TypeScript'];
 // already has a parsed list and renders BatchRequest directly.
 export function BatchGuide() {
   const input = useRef<HTMLInputElement>(null);
+  const [choice, setChoice] = useState<ColumnChoice>();
   const [wallets, setWallets] = useState<string[]>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
 
   async function load(file: File) {
     setLoading(true);
+    setChoice(undefined);
     setError('');
     setWallets(undefined);
     try {
       const result = await parseFile(file);
-      if (result.error) setError(result.error);
+      if ('columns' in result) setChoice(result);
+      else if (result.error) setError(result.error);
       else setWallets(result.rows.map((row) => row.wallet));
     } catch {
       setError(
@@ -138,7 +143,16 @@ export function BatchGuide() {
           Your file stays in this browser.
         </p>
       </div>
-      {error ? (
+      {choice ? (
+        <WalletColumnPicker
+          choice={choice}
+          onCancel={() => setChoice(undefined)}
+          onSelect={({ rows }) => {
+            setWallets(rows.map((row) => row.wallet));
+            setChoice(undefined);
+          }}
+        />
+      ) : error ? (
         <InlineError>{error}</InlineError>
       ) : (
         !loading && (

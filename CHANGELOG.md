@@ -2,6 +2,13 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (choose the wallet column in a file)
+
+- Preview distinct addresses, duplicates and examples before choosing a
+  column on the homepage, in the API guide or when adding addresses.
+  Keep single-column CSV and Excel imports automatic.
+- Follow the Dune guide with a downloadable synthetic holder list and SQL.
+
 ### 2026-12-24 (try an estimate from the docs, MCP and Apify)
 
 - Start with a local CSV and a free key, or use the same ten synthetic

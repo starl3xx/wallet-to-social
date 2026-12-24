@@ -1,4 +1,4 @@
-import type { ParseResult } from './csv-parser';
+import type { ParsedFile } from './csv-parser';
 
 export type SupportedFileType = 'csv' | 'xlsx';
 
@@ -16,7 +16,7 @@ function detectFileType(fileName: string): SupportedFileType | null {
   }
 }
 
-export async function parseFile(file: File): Promise<ParseResult> {
+export async function parseFile(file: File): Promise<ParsedFile> {
   // Check file size
   if (file.size > MAX_FILE_SIZE) {
     return {
