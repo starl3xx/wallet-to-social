@@ -43,6 +43,7 @@ import { QUARANTINE_RETENTION_DAYS } from '@/lib/removal-admin';
 import { NEGATIVE_RECHECK_DAYS } from '@/lib/social-graph';
 import { IDEMPOTENCY_TTL_HOURS } from '@/lib/idempotency';
 import { LEGAL_ENTITY } from '@/lib/site-url';
+import { USER_AGENT_MAX_LENGTH } from '@/lib/buyer-client';
 import {
   MAGIC_LINK_DURATION_MINUTES,
   MAGIC_LINK_RETENTION_HOURS,
@@ -56,7 +57,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://walletlink.social/privacy' },
 };
 
-const UPDATED = '1 October 2026';
+const UPDATED = '24 December 2026';
 
 function Section({
   id,
@@ -154,7 +155,14 @@ export default function PrivacyPage() {
             returns, and the date. Card numbers never reach us: the payment
             happens on the processor’s own pages. For an onchain payment, the
             paying address and the settlement reference, both of which are
-            already public on the chain.
+            already public on the chain. An onchain purchase also records two
+            things the software that sent it tells us: the name it gives itself
+            (its user-agent string, cut to {USER_AGENT_MAX_LENGTH} characters,
+            with any email address or wallet address in it masked), and the
+            domain of the page it came from, if it names one, never the full
+            address. They tell us which tools and directories bring buyers, and
+            they are kept with the product events, for{' '}
+            {ANALYTICS_RETENTION_DAYS} days.
           </p>
           <p>
             <span className="text-foreground">Sanctions checks.</span> Before we
@@ -223,8 +231,11 @@ export default function PrivacyPage() {
             keeps request logs for no longer than 30 days. They record the web
             address of each request and the browser that sent it, and for a
             single-address or reverse lookup through the API that web address
-            contains the address or the handle. The messages our own code writes
-            to those logs mask email addresses and wallet addresses.
+            contains the address or the handle. When software asks the price of
+            an onchain purchase without paying, our code also writes a line
+            there with its user-agent string and the domain of the page it came
+            from, masked and shortened as above. The messages our own code
+            writes to those logs mask email addresses and wallet addresses.
           </p>
         </Section>
 

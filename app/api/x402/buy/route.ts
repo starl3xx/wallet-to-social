@@ -103,6 +103,7 @@ import {
   validateApiKey,
 } from '@/lib/api-keys';
 import { readBodyCapped } from '@/lib/api-auth';
+import { buyerClientFrom } from '@/lib/buyer-client';
 import { looksLikeAccessToken } from '@/lib/oauth/grants';
 import { CREDIT_API_PLAN } from '@/lib/api-plans';
 import { TERMS_URL, TERMS_VERSION } from '@/lib/terms';
@@ -415,9 +416,27 @@ export async function POST(request: NextRequest) {
     maxTimeoutSeconds: 120,
   });
 
+  /**
+   * Which software sent this request, and from where: the user agent, masked
+   * and capped, and the referring domain alone (lib/buyer-client.ts). Booked
+   * with the sale on a paid request, and written to the function log on an
+   * unpaid one.
+   */
+  const client = buyerClientFrom(request.headers);
+
   const signature = request.headers.get('PAYMENT-SIGNATURE');
 
   if (!signature) {
+    /**
+     * A log line, not a row. The unpaid challenge reads no database unless a
+     * key came with it, and Neon suspends only when nothing does (STA-77): a
+     * write here would wake it for every probe from every crawler. The host
+     * keeps function logs, so this line is where "who looked at the price
+     * and did not pay" is read, for as long as the host keeps them.
+     */
+    console.info(
+      `[x402] challenge served: quantity=${quantity} top-up=${topUp ? 'yes' : 'no'} referrer=${client.referrer ?? 'none'} ua=${JSON.stringify(client.userAgent)}`
+    );
     const required = await server.createPaymentRequiredResponse(
       requirements,
       resourceInfo,
@@ -710,7 +729,8 @@ export async function POST(request: NextRequest) {
       'agent',
       settlementId,
       totalCents,
-      quantity
+      quantity,
+      client
     );
     if (settledElsewhere) {
       // Never throws, so it cannot turn a written grant into GRANT_FAILED.

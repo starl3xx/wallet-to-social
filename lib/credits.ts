@@ -27,6 +27,7 @@
  */
 import { getDb } from '@/db';
 import { trackEvent } from '@/lib/analytics';
+import type { BuyerClient } from '@/lib/buyer-client';
 import { creditLots, creditLedger, users } from '@/db/schema';
 import { and, asc, eq, gt, ne, sql } from 'drizzle-orm';
 import {
@@ -871,11 +872,27 @@ async function bookSale(
   pack: string,
   amountCents: number,
   rail: 'stripe' | 'x402',
-  reference: string
+  reference: string,
+  /**
+   * Which software sent the purchase, and from where (lib/buyer-client.ts).
+   * Onchain only. A card sale is booked from Stripe's webhook, and that
+   * request is Stripe's rather than the buyer's, so a client read there would
+   * name Stripe on every card sale. Absent, the keys are left out, which is
+   * what tells "not measured" apart from "the client sent none".
+   */
+  client?: BuyerClient | null
 ): Promise<void> {
   await trackEvent('payment_completed', {
     userId,
-    metadata: { pack, amountCents, rail, reference },
+    metadata: {
+      pack,
+      amountCents,
+      rail,
+      reference,
+      ...(client
+        ? { userAgent: client.userAgent, referrer: client.referrer }
+        : {}),
+    },
   });
 }
 
@@ -983,6 +1000,11 @@ export async function lotForSettlement(
  * verified against a 3-pack requirement can only ever grant 3 packs. One lot
  * rather than N, because the lot is the record of one settlement.
  *
+ * `client` is the purchase request's user agent and referring domain, booked
+ * with the sale so an agent's purchase can be told apart from a crawler's
+ * test purchase (lib/buyer-client.ts). Null for a grant made by hand, which
+ * has no request behind it.
+ *
  * Returns false only for "this settlement was already granted". Everything else
  * throws, so a caller that has taken somebody's money finds out.
  */
@@ -991,7 +1013,8 @@ export async function grantPackBySettlement(
   pack: X402PackId,
   settlementId: string,
   amountCents: number,
-  quantity: number = 1
+  quantity: number = 1,
+  client: BuyerClient | null = null
 ): Promise<boolean> {
   const db = getDb();
   if (!db) throw new Error('No database: cannot record a settled payment.');
@@ -1014,7 +1037,7 @@ export async function grantPackBySettlement(
       ...termsColumns(acceptanceByPayment()),
       expiresAt,
     });
-    await bookSale(userId, pack, amountCents, 'x402', settlementId);
+    await bookSale(userId, pack, amountCents, 'x402', settlementId, client);
     return true;
   } catch (error) {
     if (isUniqueViolation(error)) return false;

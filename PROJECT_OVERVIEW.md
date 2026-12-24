@@ -585,6 +585,16 @@ settlement ids naming the wallet, so bonus lots never count and a replay
 cannot reach the branch). Constants `X402_MAX_QUANTITY` and
 `X402_LOYALTY_EVERY_N` live in `lib/packs.ts`.
 
+Which client sent a purchase (2026-12-24): `buyerClientFrom` in
+`lib/buyer-client.ts` reads the request's user agent (masked with `redact`,
+control characters removed, capped at `USER_AGENT_MAX_LENGTH`) and its referring
+domain (`referrerHost` from `lib/first-touch.ts`, never a path or query).
+`grantPackBySettlement` books both with the `payment_completed` event as
+`metadata.userAgent` and `metadata.referrer`; null means the client sent none,
+and a missing key means the sale predates the capture. An unpaid 402 writes the
+same two values to one `[x402] challenge served` log line and no row, because
+that path reads no database without a key (STA-77). Card sales record neither.
+
 The Agent pack lives in `X402_PACKS`, never in `PACKS`, so it cannot reach
 Stripe checkout and cannot appear on the nine surfaces `PACK_IDS` drives.
 
