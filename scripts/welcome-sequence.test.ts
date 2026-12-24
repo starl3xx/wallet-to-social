@@ -7,7 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { ReverseLookup } from '@/components/ReverseLookup';
 import { ESTIMATE_MIN_WALLETS } from '@/lib/api-plans';
 import { DEFAULT_PLAN } from '@/lib/batch-example';
-import { lookupView } from '@/lib/lookup-view';
+import { lookupView, scheduleStarterLink } from '@/lib/lookup-view';
 import {
   CREDIT_LIFETIME_MONTHS,
   FREE_MATCHES_PER_WINDOW,
@@ -22,6 +22,16 @@ const messages = (holdsCredits: boolean) =>
   WELCOME_EMAILS.map((email) => contentFor(email, { holdsCredits }));
 const free = messages(false);
 const gifted = messages(true);
+
+test('only the surviving mount consumes a starter link', async () => {
+  const runs: string[] = [];
+  const cleanup = scheduleStarterLink(() => runs.push('discarded'));
+  cleanup();
+  scheduleStarterLink(() => runs.push('active'));
+  assert.deepEqual(runs, []);
+  await Promise.resolve();
+  assert.deepEqual(runs, ['active']);
+});
 
 test('same-tab welcome links cover a restored job until Back or a new lookup', () => {
   for (const screen of ['complete', 'processing', 'error'] as const) {

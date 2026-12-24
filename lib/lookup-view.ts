@@ -5,6 +5,18 @@ export function isLookupForm(hash: string) {
   return hash === '#bulk-lookup' || hash === '#reverse-lookup';
 }
 
+// Strict Mode may clean up and replay a mount effect synchronously. Leave
+// the URL untouched until the surviving effect can own the entire run.
+export function scheduleStarterLink(run: () => void) {
+  let cancelled = false;
+  queueMicrotask(() => {
+    if (!cancelled) run();
+  });
+  return () => {
+    cancelled = true;
+  };
+}
+
 // An async update belongs to the screen it started on. It can finish
 // under a linked form, so Back still works. Only an explicit replacement
 // (accepted input, a new result or reset) takes over the whole view.

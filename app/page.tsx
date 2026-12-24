@@ -127,7 +127,11 @@ import {
 } from '@/lib/notifications';
 import type { WalletSocialResult, LookupProgress } from '@/lib/types';
 import { asSourceList } from '@/lib/api-sources';
-import { isLookupForm, lookupView } from '@/lib/lookup-view';
+import {
+  isLookupForm,
+  lookupView,
+  scheduleStarterLink,
+} from '@/lib/lookup-view';
 
 /**
  * Drop `lookup=` from the URL.
@@ -1432,7 +1436,7 @@ export default function Home() {
    */
   const starterLinkRead = useRef(false);
 
-  useEffect(() => {
+  const runStarterLink = useCallback(() => {
     if (starterLinkRead.current) return;
     starterLinkRead.current = true;
 
@@ -1454,6 +1458,11 @@ export default function Home() {
       name: '',
     });
   }, [runStarterCollection]);
+
+  useEffect(() => {
+    if (!window.location.search.includes('collection=')) return;
+    return scheduleStarterLink(runStarterLink);
+  }, [runStarterLink]);
 
   // Adaptive polling interval (starts at 2s, increases to 5s if no progress)
   const pollIntervalRef = useRef(2000);

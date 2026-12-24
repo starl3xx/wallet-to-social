@@ -15,6 +15,9 @@ All notable changes to walletlink.social. Newest first.
   job. Back returns to the results until you start another lookup.
 - Keep file errors beside the uploader. Replacing a lookup retires its
   recovery hint and prevents late responses from changing the new results.
+- Keep starter collection links working when React replays mount effects.
+  Applying the saved theme no longer remounts the page or repeats its
+  initial requests.
 
 ### 2026-12-24 (first-week activation in the private growth review)
 
