@@ -99,7 +99,13 @@ const VIEWPORTS = [
  * secretless run it is an empty page and would assert nothing while looking
  * like coverage.
  */
-const PATHS = ['/', '/wallet-to-social-api', '/check', '/pricing'];
+const PATHS = [
+  '/',
+  '/wallet-to-social-api',
+  '/find-twitter-account-from-wallet-address',
+  '/check',
+  '/pricing',
+];
 
 /**
  * The floor that stops a blank page from passing.

@@ -34,6 +34,7 @@ interface Answer {
       handle: string;
       url?: string;
       verified?: boolean;
+      self_declared?: boolean;
       reachability?: string;
     };
     farcaster?: {
@@ -80,10 +81,14 @@ export function WalletLookupTool() {
    */
   const [fieldInvalid, setFieldInvalid] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pending = useRef<AbortController | null>(null);
 
   const run = useCallback(async (value: string) => {
     const trimmed = value.trim();
     if (!trimmed) return;
+    pending.current?.abort();
+    const request = new AbortController();
+    pending.current = request;
     setBusy(true);
     setError(null);
     setAnswer(null);
@@ -91,10 +96,12 @@ export function WalletLookupTool() {
     try {
       const response = await fetch('/api/wallet-socials', {
         method: 'POST',
+        signal: request.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ address: trimmed }),
       });
       const json = await response.json();
+      if (request.signal.aborted) return;
       if (!response.ok) {
         setError(json.error ?? 'Something went wrong. Try again.');
         if (response.status === 400) {
@@ -107,9 +114,16 @@ export function WalletLookupTool() {
       setAnswer(result);
       Analytics.walletPreviewLookup(result.found);
     } catch {
-      setError('Could not reach the lookup. Check your connection and retry.');
+      if (!request.signal.aborted) {
+        setError(
+          'Could not reach the lookup. Check your connection and retry.'
+        );
+      }
     } finally {
-      setBusy(false);
+      if (pending.current === request) {
+        pending.current = null;
+        setBusy(false);
+      }
     }
   }, []);
 
@@ -153,6 +167,12 @@ export function WalletLookupTool() {
           ref={inputRef}
           value={address}
           onChange={(e) => {
+            // A delayed answer must never appear under a different wallet.
+            pending.current?.abort();
+            pending.current = null;
+            setBusy(false);
+            setAnswer(null);
+            setError(null);
             setAddress(e.target.value);
             if (fieldInvalid) setFieldInvalid(false);
           }}
@@ -163,7 +183,7 @@ export function WalletLookupTool() {
           aria-describedby={error ? 'lookup-error' : undefined}
           spellCheck={false}
           autoComplete="off"
-          className="flex-1 font-mono"
+          className="font-mono sm:flex-1"
         />
         <Button type="submit" disabled={busy}>
           {busy ? 'Looking up…' : 'Look up'}
@@ -171,13 +191,14 @@ export function WalletLookupTool() {
       </form>
 
       <p className="mt-2 text-sm text-muted-foreground">
-        Free, no account, one address at a time. Or{' '}
+        No address handy?{' '}
         <button
           type="button"
           onClick={tryExample}
+          disabled={busy}
           className={`underline underline-offset-2 hover:text-foreground ${FOCUS_RING}`}
         >
-          try an example
+          Try an example
         </button>
         .
       </p>
@@ -224,8 +245,8 @@ export function WalletLookupTool() {
 
       {answer?.found && answer.data && (
         <div className="mt-4 rounded-lg border border-border bg-surface-raised p-4">
-          <dl className="space-y-3">
-            {answer.data.twitter && (
+          <dl className="space-y-3 [overflow-wrap:anywhere]">
+            {answer.data.twitter ? (
               <div>
                 <dt className="text-sm text-muted-foreground">X handle</dt>
                 <dd className="flex flex-wrap items-baseline gap-2">
@@ -249,6 +270,19 @@ export function WalletLookupTool() {
                     </span>
                   )}
                 </dd>
+                {answer.data.twitter.self_declared && (
+                  <dd className="mt-1 text-sm text-muted-foreground">
+                    The wallet owner listed this handle. We have no confirmation
+                    from the X account.
+                  </dd>
+                )}
+              </div>
+            ) : (
+              <div>
+                <dt className="text-sm text-muted-foreground">X handle</dt>
+                <dd className="font-semibold">
+                  No X handle found in the index.
+                </dd>
               </div>
             )}
 
@@ -268,40 +302,31 @@ export function WalletLookupTool() {
               </div>
             )}
 
-            {answer.data.ens_name && (
-              <div>
-                <dt className="text-sm text-muted-foreground">ENS</dt>
-                <dd className="font-semibold">{answer.data.ens_name}</dd>
-              </div>
+            {[
+              ['ENS', answer.data.ens_name],
+              ['Lens', answer.data.lens],
+              ['GitHub', answer.data.github],
+            ].map(([label, value]) =>
+              value ? (
+                <div key={label}>
+                  <dt className="text-sm text-muted-foreground">{label}</dt>
+                  <dd className="font-semibold">{value}</dd>
+                </div>
+              ) : null
             )}
 
             {answer.data.sources && (
               <div>
-                <dt className="text-sm text-muted-foreground">Evidence</dt>
+                <dt className="text-sm text-muted-foreground">
+                  Wallet evidence
+                </dt>
                 <dd className="text-sm">
-                  {answer.data.sources.join(', ')}
-                  {answer.data.attested
-                    ? ': published by the owner'
-                    : ': correlated, not owner-published'}
+                  {answer.data.attested ? 'Attested' : 'Correlated'} (
+                  {answer.data.sources.join(', ')})
                 </dd>
               </div>
             )}
           </dl>
-        </div>
-      )}
-      {answer && (
-        <div className="mt-4 flex flex-wrap items-center gap-3">
-          <span className="text-sm font-medium">Have a list?</span>
-          <Button asChild variant="soft">
-            <Link href="/#bulk-lookup" prefetch={false}>
-              Upload a CSV
-            </Link>
-          </Button>
-          <Button asChild variant="link" size="inline">
-            <Link href="/wallet-to-social-api" prefetch={false}>
-              Use the batch API
-            </Link>
-          </Button>
         </div>
       )}
     </div>

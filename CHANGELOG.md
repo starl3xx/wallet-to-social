@@ -2,6 +2,19 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (from one wallet to a list)
+
+- The wallet finder links directly to CSV upload and the API estimate before
+  and after a lookup. Visitors with a list can start there immediately.
+- Results with only other profiles now say when the index has no X handle.
+  The finder shows Lens and GitHub alongside ENS and Farcaster and explains
+  what the evidence for a wallet can establish.
+- Editing an address clears the previous result and cancels any pending
+  lookup in the browser. The finder flags X handles supplied only by the
+  wallet owner and distinguishes an unclaimed handle from one never checked.
+- The address field keeps its 34px height on phones. The existing layout
+  check now covers the finder.
+
 ### 2026-12-23 (the admin agent tile counts matches, not wallets)
 
 **The "Agents and API" tile said "credits spent" over a count of wallets.**
