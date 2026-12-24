@@ -2,6 +2,14 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (from a wallet to a Farcaster account)
+
+- Lead the verified addresses guide with the free lookup, an example and
+  evidence limits. Display the existing Farcaster ID when available.
+- Bring the site mark to the finder and highlight distinct wallet counts on
+  ambiguous imports. Switch columns locally in the API guide. Switching
+  returns to the counts-only example before any metered request.
+
 ### 2026-12-24 (share images and API examples)
 
 - Give the finder, checker, pricing, bulk API, MCP and Base study their own

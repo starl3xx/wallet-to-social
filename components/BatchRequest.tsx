@@ -83,6 +83,7 @@ export function BatchGuide() {
   const [wallets, setWallets] = useState<string[]>();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const canChangeColumn = Boolean(choice && wallets);
 
   async function load(file: File) {
     setLoading(true);
@@ -126,6 +127,16 @@ export function BatchGuide() {
             if (file) void load(file);
           }}
         />
+        {canChangeColumn && (
+          <Button
+            type="button"
+            variant="link"
+            size="inline"
+            onClick={() => setWallets(undefined)}
+          >
+            Change column
+          </Button>
+        )}
         {(wallets || error) && (
           <Button
             type="button"
@@ -133,6 +144,7 @@ export function BatchGuide() {
             size="inline"
             onClick={() => {
               setWallets(undefined);
+              setChoice(undefined);
               setError('');
             }}
           >
@@ -140,30 +152,42 @@ export function BatchGuide() {
           </Button>
         )}
         <p className="text-sm text-muted-foreground">
-          Your file stays in this browser.
+          Your file stays in this browser. No API request runs here.
         </p>
       </div>
-      {choice ? (
+      {choice && !wallets ? (
         <WalletColumnPicker
           choice={choice}
+          estimateMinimum={ESTIMATE_MIN_WALLETS}
           onCancel={() => setChoice(undefined)}
           onSelect={({ rows }) => {
+            // Keep the local choice until the reader cancels or replaces the
+            // file. Switching columns remounts the request in estimate mode.
             setWallets(rows.map((row) => row.wallet));
-            setChoice(undefined);
           }}
         />
       ) : error ? (
         <InlineError>{error}</InlineError>
       ) : (
         !loading && (
-          <BatchRequest key={wallets ? 'file' : 'sample'} wallets={wallets} />
+          <BatchRequest
+            key={wallets ? 'file' : 'sample'}
+            wallets={wallets}
+            canChangeColumn={canChangeColumn}
+          />
         )
       )}
     </div>
   );
 }
 
-export function BatchRequest({ wallets }: { wallets?: string[] }) {
+export function BatchRequest({
+  wallets,
+  canChangeColumn = false,
+}: {
+  wallets?: string[];
+  canChangeColumn?: boolean;
+}) {
   const batch = useMemo(
     () => prepareBatch(wallets ?? SAMPLE_WALLETS),
     [wallets]
@@ -252,9 +276,11 @@ export function BatchRequest({ wallets }: { wallets?: string[] }) {
             <h3 className="font-mono text-sm">POST /api/v1/{operation}</h3>
             {tooSmall ? (
               <p className="mt-2 text-sm">
-                An estimate needs {ESTIMATE_MIN_WALLETS} distinct addresses.
-                Load a larger list or select Batch lookup to see the metered
-                request.
+                An estimate needs {ESTIMATE_MIN_WALLETS} distinct addresses.{' '}
+                {canChangeColumn
+                  ? 'Choose a different column or load a larger list.'
+                  : 'Use a larger list for a free estimate.'}{' '}
+                Select Batch lookup to see the metered request.
               </p>
             ) : (
               <p
