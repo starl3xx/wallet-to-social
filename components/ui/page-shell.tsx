@@ -86,20 +86,19 @@ export function PageShell({
           floating above a gap: the page's first line sits close beneath.
           `py-4`: the row was `pt-5 pb-3` (20/12px), neither a spacing step,
           and the lockup sat 4px low of centre in the same 80px band. */}
+      {/* Keep the account controls together. A long paid balance can push
+          the avatar off a narrow phone, so let the whole group wrap. */}
       <header className="border-b border-border">
         <div
-          className={`mx-auto flex w-full ${width} items-center gap-2 px-6 py-4 sm:gap-3`}
+          className={`mx-auto flex w-full ${width} flex-wrap items-center gap-2 px-6 py-4 sm:gap-3`}
         >
           <BrandLockup size="header" onClick={onBrandClick} priority />
           <div className="ml-auto">
-            {/* Chip, Buy credits, theme, account: the avatar ends the row.
-                The theme control is a three-option segmented at 132px, which
-                is more than a phone can give it. Below `sm` it renders in the
-                footer instead, which is on every page and has room. Exactly
-                one is ever on screen. */}
+            {/* The theme control takes 132px. Below lg it lives in the
+                footer so Sign in and the account balance have room. */}
             <AccessBanner
               trailing={
-                <div className="hidden sm:block">
+                <div className="hidden lg:block">
                   <ThemeToggle />
                 </div>
               }
