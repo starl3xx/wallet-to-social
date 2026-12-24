@@ -42,6 +42,7 @@ export function AddAddressesModal({
   onCreateNewLookup,
 }: AddAddressesModalProps) {
   const read = useRef(0);
+  const [fileName, setFileName] = useState<string | null>(null);
   const [choice, setChoice] = useState<ColumnChoice>();
   const [error, setError] = useState('');
   const [pasteText, setPasteText] = useState('');
@@ -57,6 +58,7 @@ export function AddAddressesModal({
 
   const resetFile = useCallback(() => {
     read.current++;
+    setFileName(null);
     setChoice(undefined);
     setError('');
     setLoading(false);
@@ -83,6 +85,7 @@ export function AddAddressesModal({
   const handleFileLoaded = useCallback(
     async (file: File) => {
       const version = ++read.current;
+      setFileName(file.name);
       setChoice(undefined);
       setError('');
       setLoading(true);
@@ -149,7 +152,12 @@ export function AddAddressesModal({
             {/* File upload */}
             <div className="space-y-2">
               <label className="text-sm font-medium">Upload file</label>
-              <FileUpload onFileLoaded={handleFileLoaded} compact />
+              <FileUpload
+                onFileLoaded={handleFileLoaded}
+                fileName={fileName}
+                onClear={resetFile}
+                compact
+              />
               {error && <InlineError>{error}</InlineError>}
               {choice && (
                 <WalletColumnPicker
