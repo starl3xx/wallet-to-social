@@ -304,7 +304,8 @@ export function InputMethodPicker({
           type="button"
           variant="soft"
           onClick={() => {
-            clearFile();
+            // A file may have been dropped while the paste panel was open.
+            if (!pasteActive) clearFile();
             onPasteClick();
           }}
           disabled={disabled}

@@ -50,6 +50,55 @@ test('a sparse recipient column still gets a choice and skips invalid cells', ()
   assert.equal(select(0).rows[0].note, 'a,b');
 });
 
+test('a token address labeling a balance column is not an import candidate', () => {
+  const [a, b, token] = SAMPLE_WALLETS;
+  const table = [
+    ['holder_address', token, 'tier'],
+    [a, '25', 'silver'],
+    [b, '75', 'gold'],
+  ];
+  for (const file of [
+    parseCSV(table.map((row) => row.join(',')).join('\n')),
+    parseWalletTable(table, 'spreadsheet'),
+  ]) {
+    assert('rows' in file);
+    assert.deepEqual(file.headers, [token, 'tier']);
+    assert.deepEqual(file.rows, [
+      { wallet: a, [token]: '25', tier: 'silver' },
+      { wallet: b, [token]: '75', tier: 'gold' },
+    ]);
+  }
+  const pair = choose(
+    parseCSV(`${token},sender,recipient\n8,${a},${b}\n9,${b},${a}`)
+  );
+  assert.deepEqual(
+    pair.columns.map((col) => col.label),
+    ['sender', 'recipient']
+  );
+  assert.equal(pair.select(2).rows[0][token], '8');
+});
+
+test('headerless lists keep addresses that occur only in the first row', () => {
+  const [a, b] = SAMPLE_WALLETS;
+  for (const text of [
+    `${a},${b}`,
+    `${a},\n,${b}`,
+    `${a},N/A\n,${b}`,
+    `${a},7\n,${b}`,
+  ]) {
+    const pair = choose(parseCSV(text));
+    assert.deepEqual(
+      pair.columns.map((col) => col.label),
+      ['A', 'B']
+    );
+    assert.equal(pair.select(0).rows[0].wallet, a);
+    assert.equal(pair.select(1).rows[0].wallet, b);
+  }
+  const one = parseCSV(a);
+  assert('rows' in one);
+  assert.deepEqual(one.rows, [{ wallet: a }]);
+});
+
 test('Excel cells and headerless CSV preserve row one and handle duplicate names safely', () => {
   const [a, b] = SAMPLE_WALLETS;
   const pair = choose(parseCSV(`${a},\n${b},${a}`));

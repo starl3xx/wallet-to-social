@@ -46,6 +46,18 @@ function address(cell: unknown) {
   return isValidEthAddress(value) ? value.toLowerCase() : '';
 }
 
+// In an ambiguous first row, a balance or a placeholder like "N/A" isn't
+// enough evidence to discard an address. Require a wallet column label.
+function isWalletLabel(value: unknown) {
+  if (typeof value !== 'string') return false;
+  const words = value.replace(/([a-z])([A-Z])/g, '$1 $2').split(/[^a-z]+/i);
+  return words.some((word) =>
+    /^(wallets?|address|addresses|holders?|owners?|accounts?|sender|recipient|from|to)$/i.test(
+      word
+    )
+  );
+}
+
 // Shared by CSV and the first worksheet. Keep the local cells only while a
 // decision is pending. Build the full row objects only for the chosen column.
 export function parseWalletTable(
@@ -59,7 +71,6 @@ export function parseWalletTable(
   });
   if (!cells.length)
     return error(kind === 'CSV' ? 'Empty CSV file' : 'Empty spreadsheet');
-  const hasHeader = !cells[0].some(address);
   let width = 0;
   const candidates = new Map<number, { valid: number; wallets: Set<string> }>();
   for (const row of cells) {
@@ -79,8 +90,28 @@ export function parseWalletTable(
   if (!candidates.size)
     return error(`No valid wallet addresses found in ${kind}`);
 
+  // A token address can label a balance column. Never discard a first-row
+  // address if that same column also contains addresses below it.
+  const first = cells[0];
+  const firstOnly: number[] = [];
+  let labeled = false;
+  let startsWithData = false;
+  for (const [index, { valid }] of candidates) {
+    const cell = first[index];
+    if (address(cell)) {
+      if (valid > 1) startsWithData = true;
+      else firstOnly.push(index);
+    } else if (isWalletLabel(cell)) {
+      labeled = true;
+    }
+  }
+  const hasHeader = !startsWithData && (!firstOnly.length || labeled);
+  if (hasHeader) {
+    for (const index of firstOnly) candidates.delete(index);
+  }
+
   const header = (i: number) =>
-    hasHeader ? String(cells[0][i] ?? '').trim() : '';
+    hasHeader ? String(first[i] ?? '').trim() : '';
   const columns = Array.from(candidates, ([index, { valid, wallets }]) => {
     const examples: string[] = [];
     for (const wallet of wallets) {
