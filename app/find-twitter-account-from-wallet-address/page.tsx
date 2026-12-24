@@ -3,6 +3,9 @@ import Link from 'next/link';
 import { WalletLookupTool } from '@/components/WalletLookupTool';
 import { SiteFooter } from '@/components/ui/site-footer';
 import { Button, FOCUS_RING } from '@/components/ui/button';
+import { ESTIMATE_MIN_WALLETS } from '@/lib/api-plans';
+import { DEFAULT_PLAN } from '@/lib/batch-example';
+import { ATTESTED_SENTENCE, MATCH_SENTENCE } from '@/lib/canonical-sentences';
 import {
   INDEXED_WALLETS_PLUS,
   WALLETS_WITH_X,
@@ -36,13 +39,14 @@ import { FREE_MATCHES_PER_WINDOW, FREE_WINDOW_DAYS } from '@/lib/packs';
  */
 
 const TITLE = 'Find a Twitter (X) account from a wallet address';
+const DESCRIPTION =
+  'Paste an Ethereum or other EVM wallet address to check for a linked Twitter (X) handle or Farcaster profile. Look up one wallet for free without signing in.';
 const CANONICAL =
   'https://walletlink.social/find-twitter-account-from-wallet-address';
 
 export const metadata: Metadata = {
   title: TITLE,
-  description:
-    'Free, no account. Paste an Ethereum or EVM wallet address and see the X handle and Farcaster account its owner published onchain. Never guessed from a bio.',
+  description: DESCRIPTION,
   keywords: [
     'find twitter account from ethereum wallet address',
     'wallet to twitter lookup',
@@ -53,8 +57,7 @@ export const metadata: Metadata = {
   alternates: { canonical: CANONICAL },
   openGraph: {
     title: TITLE,
-    description:
-      'Paste a wallet address, see the X and Farcaster accounts its owner published. Free, no account, no guessing.',
+    description: DESCRIPTION,
     url: CANONICAL,
     // Declaring an openGraph block costs the root segment's opengraph-image
     // file, so the image is named here. Relative, resolved against the apex
@@ -64,24 +67,27 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: TITLE,
-    description:
-      'Paste a wallet address, see the X and Farcaster accounts its owner published. Free, no account, no guessing.',
+    description: DESCRIPTION,
     images: ['/opengraph-image'],
   },
 };
 
 const FAQ: Array<{ q: string; a: string }> = [
   {
+    q: 'How do I find a Twitter (X) account from a wallet address?',
+    a: 'Paste the public wallet address (0x followed by 40 hexadecimal characters) and select Look up. If the index has a linked X handle, you can open the profile. Check the evidence before assuming who controls it.',
+  },
+  {
     q: 'Does every wallet have a Twitter account?',
-    a: 'No. The tool checks our index for linked identities. A missing result can also mean there is no recorded check for that address.',
+    a: 'No. Some wallets have only an ENS name or another profile in the index. A missing X handle can also mean there is no recorded check for that address.',
   },
   {
     q: 'Is this scraped from Twitter or X posts?',
-    a: 'No. Nothing here is read from a post, a display name or a bio. A match comes from a Farcaster verification, an onchain record the owner wrote, an attested social sign-in, or a manually verified record, and every result says which.',
+    a: 'No. The lookup checks indexed links between wallets and profiles. It does not search X posts, display names or bios for addresses.',
   },
   {
     q: 'What does attested mean?',
-    a: 'That the link was published by the wallet owner rather than correlated by us. A result that is not attested is labeled correlated, so you can set your own confidence bar instead of trusting a score somebody else assigned.',
+    a: ATTESTED_SENTENCE,
   },
   {
     q: 'Why does it say a handle is suspended or reassigned?',
@@ -89,15 +95,15 @@ const FAQ: Array<{ q: string; a: string }> = [
   },
   {
     q: 'Is it really free?',
-    a: 'Yes, with a daily cap per network so it stays a lookup rather than a data feed. No account and no card. For a list rather than one address, a free account covers 100 matches every 30 days.',
+    a: `Yes. Single lookups need no account or card and have limits per network. For lists, a free account covers ${FREE_MATCHES_PER_WINDOW} matches in a rolling ${FREE_WINDOW_DAYS}-day window.`,
   },
   {
     q: 'Can I check a whole list of addresses?',
-    a: 'Yes. Upload a CSV on the homepage and it resolves the list, charging only for the wallets that resolve to an X handle or a Farcaster account. Wallets that resolve to nothing cost nothing.',
+    a: `Yes. Upload a CSV on the homepage or use the batch API. ${MATCH_SENTENCE}`,
   },
   {
     q: 'How do I have my wallet removed?',
-    a: 'Email the address on the privacy page and it is removed by hand, permanently. A removed wallet returns the same answer as one that was never indexed.',
+    a: 'Email the address on the privacy page to request removal. A removed wallet returns the same answer as one that was never indexed.',
   },
 ];
 
@@ -119,8 +125,7 @@ export default function FindTwitterFromWalletPage() {
     applicationCategory: 'WebApplication',
     operatingSystem: 'Web',
     url: CANONICAL,
-    description:
-      'Resolve an EVM wallet address to the X handle and Farcaster account its owner published onchain.',
+    description: DESCRIPTION,
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
   };
 
@@ -143,13 +148,34 @@ export default function FindTwitterFromWalletPage() {
           Wallet to X handle lookup
         </h1>
         <p className="mt-3 max-w-[60ch] text-lg font-light leading-snug text-muted-foreground">
-          Paste an Ethereum or EVM wallet address to find the Twitter (X)
-          account and Farcaster profile its owner published. Every result comes
-          from a link the owner published, or is labeled correlated when it is
-          not.
+          {DESCRIPTION}
         </p>
 
         <WalletLookupTool />
+
+        <section className="mt-8 border-t border-border pt-6">
+          <h2 className="text-xl font-semibold">
+            Need X handles for a list of wallets?
+          </h2>
+          <p className="mt-2 text-muted-foreground">
+            Upload a CSV to match wallets in bulk. To estimate the cost first,
+            send {ESTIMATE_MIN_WALLETS} to {DEFAULT_PLAN.maxBatchSize} distinct
+            addresses to the API on the default plan. An estimate returns counts
+            only. It uses one rate unit per address and no match credits.
+          </p>
+          <div className="mt-4 flex flex-wrap items-center gap-3">
+            <Button asChild variant="soft">
+              <Link href="/#bulk-lookup" prefetch={false}>
+                Upload a CSV
+              </Link>
+            </Button>
+            <Button asChild variant="link" size="inline">
+              <Link href="/wallet-to-social-api#prepare" prefetch={false}>
+                Estimate a list with the API
+              </Link>
+            </Button>
+          </div>
+        </section>
 
         <p className="mt-8 text-sm text-muted-foreground">
           {INDEXED_WALLETS_PLUS} wallets indexed across {CHAIN_COUNT_WORD}{' '}
@@ -160,19 +186,24 @@ export default function FindTwitterFromWalletPage() {
           <h2 className="text-xl font-semibold">How to read the answer</h2>
           <div className="mt-3 space-y-3 text-muted-foreground">
             <p>
-              <strong className="text-foreground">Attested</strong> means the
-              wallet owner published the link themselves: a Farcaster
-              verification, an onchain record they wrote, or an attested social
-              sign-in. <strong className="text-foreground">Correlated</strong>{' '}
-              means an identity index associated the two and the owner did not
-              say so. Both are shown, and they are never presented as the same
-              thing.
+              <strong className="text-foreground">Attested</strong> means at
+              least one source records a link the wallet owner published.{' '}
+              <strong className="text-foreground">Correlated</strong> means an
+              index associated the wallet with a profile. Evidence applies to
+              the wallet as a whole. It cannot prove who controls a specific X
+              account today.
             </p>
             <p>
               An empty result means the index has no identity to show. When a
               previous check is recorded, the result gives its date. A missing
               check leaves the wallet’s status unknown.
             </p>
+            <Link
+              href="/blog/find-twitter-account-from-wallet"
+              className={`inline-block text-sm text-foreground underline underline-offset-2 ${FOCUS_RING}`}
+            >
+              Read how wallet addresses are linked to X handles
+            </Link>
           </div>
         </section>
 
@@ -199,29 +230,6 @@ export default function FindTwitterFromWalletPage() {
         </section>
 
         <section className="mt-10">
-          <h2 className="text-xl font-semibold">If you have a list</h2>
-          <p className="mt-3 text-muted-foreground">
-            One address at a time is a lookup. For a holder list, an airdrop
-            snapshot or a CSV export, upload the whole thing and get a column of
-            handles back. You are charged per match, never per wallet submitted,
-            and a free account covers {FREE_MATCHES_PER_WINDOW} matches every{' '}
-            {FREE_WINDOW_DAYS} days.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-3">
-            <Button asChild>
-              <Link href="/#bulk-lookup" prefetch={false}>
-                Upload a list
-              </Link>
-            </Button>
-            <Button asChild variant="soft">
-              <Link href="/blog/find-twitter-account-from-wallet">
-                Read the longer guide
-              </Link>
-            </Button>
-          </div>
-        </section>
-
-        <section className="mt-10">
           <h2 className="text-xl font-semibold">Frequently asked questions</h2>
           <div className="mt-3">
             {FAQ.map(({ q, a }) => (
@@ -241,8 +249,7 @@ export default function FindTwitterFromWalletPage() {
         </section>
 
         <p className="mt-10 text-sm text-muted-foreground">
-          This page shows identities their owners published. To have a wallet or
-          a handle removed, see the{' '}
+          To have a wallet or a handle removed, see the{' '}
           <Link
             href="/privacy"
             className={`underline underline-offset-2 ${FOCUS_RING}`}
