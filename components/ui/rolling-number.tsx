@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import styles from './rolling-number.module.css';
 
-/** Decorative odometer reels; assistive technology reads only the final value. */
+/** Keep the final value as the only text, even for readers that ignore ARIA. */
 export function RollingNumber({ value }: { value: string }) {
   return (
     <span className={styles.number}>
@@ -9,7 +9,7 @@ export function RollingNumber({ value }: { value: string }) {
       <span key={value} aria-hidden="true" className={styles.reels}>
         {Array.from(value).map((character, index) => {
           if (!/\d/.test(character))
-            return <span key={index}>{character}</span>;
+            return <span key={index} data-symbol={character} />;
           const steps = 10 + Number(character);
           return (
             <span className={styles.window} key={index}>
@@ -21,13 +21,7 @@ export function RollingNumber({ value }: { value: string }) {
                     '--roll-delay': `${index * 45}ms`,
                   } as CSSProperties
                 }
-              >
-                {Array.from({ length: steps + 1 }, (_, step) => (
-                  <span className={styles.digit} key={step}>
-                    {step % 10}
-                  </span>
-                ))}
-              </span>
+              />
             </span>
           );
         })}

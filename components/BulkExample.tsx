@@ -44,7 +44,8 @@ export function BulkExample() {
         </tbody>
       </table>
       <p className="text-sm text-muted-foreground">
-        One credit per wallet with X or Farcaster, even if it has both.
+        In this example, the owner listed @example in an ENS record. A wallet
+        with X or Farcaster costs one credit, even if it has both.
       </p>
     </section>
   );

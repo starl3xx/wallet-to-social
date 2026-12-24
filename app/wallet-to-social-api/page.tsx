@@ -76,8 +76,14 @@ export default function WalletToSocialApiPage() {
               addresses on the default plan, start with{' '}
               <code>/api/v1/estimate</code>. The{' '}
               <code className="break-all">data.would_bill_estimate.low</code>{' '}
-              value counts matches in the index now. It can change before your
-              next call.
+              value counts matches in the index now. Compare it with your
+              remaining balance before running a batch.
+            </p>
+            <p>
+              For example, suppose 10 wallets return 4 identities, 3 checked
+              misses and 3 never checked. If one identity is an ENS name alone
+              and the other three have X handles, a batch would use 3 matches. A
+              job can find more by checking unknown wallets live.
             </p>
             <p>
               The file reader uses the column with the most valid wallet
@@ -91,7 +97,9 @@ export default function WalletToSocialApiPage() {
               Read a batch response
             </h2>
             <p className="text-sm text-muted-foreground">
-              Simplified example using the three fictional results above.
+              <code>POST /api/v1/batch</code> returns one row per distinct
+              address in input order. This simplified response uses the three
+              fictional wallets above.
             </p>
             <pre
               tabIndex={0}
@@ -99,7 +107,10 @@ export default function WalletToSocialApiPage() {
             >
               <code>{`{
   "data": [
-    { "twitter": { "handle": "example" } },
+    {
+      "twitter": { "handle": "example", "self_declared": true },
+      "sources": ["onchain"]
+    },
     { "ens_name": "example.eth" },
     null
   ],
@@ -114,9 +125,11 @@ export default function WalletToSocialApiPage() {
               whether that address had already been checked.
             </p>
             <p>
-              Look at <code>twitter.verified</code> for evidence of the link and{' '}
-              <code>twitter.reachability</code> for the last known status of the
-              handle. A missing status means it was not checked.
+              Read <code>sources</code> for evidence. In this example the wallet
+              owner supplied the handle. The X account never confirmed the link.
+              Check <code>twitter.reachability</code> before contact. A handle
+              can be inactive or reassigned. A missing status means it was not
+              checked.
             </p>
           </div>
         </section>

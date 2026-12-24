@@ -2161,7 +2161,8 @@ export default function Home() {
           Find{' '}
           <em className="font-semibold not-italic text-accent-brand">
             <span className="sr-only">X</span>
-            <span aria-hidden="true">𝕏</span> and Farcaster
+            <span aria-hidden="true" className="before:content-['𝕏']" /> and
+            Farcaster
           </em>{' '}
           profiles by wallet
         </h1>

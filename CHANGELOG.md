@@ -52,6 +52,8 @@ grant has always written `rail: 'x402'`; the card grant wrote nothing.
 - The homepage opens with the file picker and a worked example. Single-wallet
   results link directly to CSV upload and the API. An empty result now shows
   the last check when available.
+- The animated homepage counters expose each figure once in the page text.
+  The rolling digits are decorative CSS.
 - The bulk API guide and the homepage can prepare an address-only JSON file
   in the browser. Python, curl and TypeScript examples start with a free
   estimate and show the metered batch call separately.
