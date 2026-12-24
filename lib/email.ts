@@ -373,12 +373,18 @@ export async function sendPlainEmail(options: {
   }
 }
 
-/**
- * The two inline markers the approved copy uses. Applied to our own strings
- * only, never to user input, so no escaping pass precedes it.
- */
+/** Keep caller text and query strings intact when rendered in HTML. */
+function escapeEmail(value: string) {
+  return value
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
 function inlineMarkup(p: string): string {
-  return p
+  return escapeEmail(p)
     .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
     .replace(/\*([^*]+)\*/g, '<em>$1</em>');
 }
@@ -387,53 +393,80 @@ function stripMarkup(p: string): string {
   return p.replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1');
 }
 
-function getLifecycleEmailHtml(
+// Keep the essential styles inline. The media rules are enhancements for
+// clients that retain a head. The PNG is decorative, so blocking remote
+// images never removes the name or the action.
+function emailLayout(
   content: LifecycleEmailContent,
-  unsub: string
-): string {
+  footer: { unsubscribe: string } | { fallback: string }
+) {
+  const subject = escapeEmail(content.subject);
   const paragraphs = content.paragraphs
     .map(
       (p) =>
-        `  <p style="font-size: 16px; margin-bottom: 24px;">${inlineMarkup(p)}</p>`
+        `<p style="margin:0 0 16px;font-size:16px;line-height:1.55;">${inlineMarkup(p)}</p>`
     )
     .join('\n');
+  const linkStyle = 'color:inherit;text-decoration:underline;';
+  const details =
+    'unsubscribe' in footer
+      ? `<a href="${escapeEmail(footer.unsubscribe)}" style="${linkStyle}">Unsubscribe from emails like this</a>`
+      : `If the button doesn’t work, copy and paste this link into your browser:<br>
+       <a href="${escapeEmail(footer.fallback)}" style="${linkStyle}word-break:break-all;">${escapeEmail(footer.fallback)}</a>`;
   return `
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${content.subject}</title>
+  <meta name="color-scheme" content="light dark">
+  <title>${subject}</title>
+  <style>
+    @media (max-width: 480px) {
+      .frame { padding:16px 10px !important; }
+      .letter { padding:22px 16px !important; }
+    }
+    @media (prefers-color-scheme: dark) {
+      .frame { background-color:#0a0a0c !important; }
+      .letter { background-color:#0a0a0c !important; color:#f9fafd !important; border-color:#68696c !important; }
+      .brand { color:#8585ff !important; }
+      .quiet { color:#a0a0a4 !important; border-color:#68696c !important; }
+    }
+  </style>
 </head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #0a0a0c; background-color: #f6f6fa; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-  <div style="text-align: center; margin-bottom: 32px;">
-    <img src="https://walletlink.social/icon.png" alt="walletlink.social" width="48" height="48" style="border-radius: 9px; margin-bottom: 16px;">
-    <h1 style="font-size: 24px; font-weight: 600; margin: 0;"><span style="color: #4131b0;">walletlink</span><span style="color: #68696c;">.social</span></h1>
+<body style="margin:0;padding:0;">
+  <div class="frame" style="padding:32px 16px;background-color:#f6f6fa;">
+    <!--[if mso]><table role="presentation" align="center" width="560"><tr><td><![endif]-->
+    <div class="letter" style="box-sizing:border-box;max-width:560px;margin:0 auto;padding:36px;background-color:#ffffff;color:#0a0a0c;border:1px solid #e4e5e9;border-radius:14px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;overflow-wrap:anywhere;">
+      <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+        <tr>
+          <td width="40" valign="middle"><img src="https://walletlink.social/favicon-32.png" alt="" width="32" height="32" style="display:block;border:0;"></td>
+          <td valign="middle" style="font-size:21px;font-weight:600;letter-spacing:-0.5px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;"><span class="brand" style="color:#4131b0;">walletlink</span><span class="quiet" style="color:#68696c;">.social</span></td>
+        </tr>
+      </table>
+      <h1 style="margin:24px 0 16px;font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-0.5px;">${subject}</h1>
+      ${paragraphs}
+      <table role="presentation" border="0" cellpadding="0" cellspacing="0">
+        <tr><td bgcolor="#4131b0" style="border-radius:999px;mso-padding-alt:13px 22px;">
+          <a href="${escapeEmail(content.button.url)}" style="display:inline-block;padding:13px 22px;border-radius:999px;background-color:#4131b0;color:#ffffff;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Arial,sans-serif;font-weight:600;font-size:16px;line-height:20px;text-decoration:none;">${escapeEmail(content.button.label)}</a>
+        </td></tr>
+      </table>
+      <div class="quiet" style="margin-top:24px;padding-top:16px;border-top:1px solid #e4e5e9;font-size:14px;line-height:1.5;color:#68696c;">
+        <p style="margin:0 0 8px;">${escapeEmail(content.footnote)}</p>
+        ${details}
+      </div>
+    </div>
+    <!--[if mso]></td></tr></table><![endif]-->
   </div>
-
-${paragraphs}
-
-  <div style="text-align: center; margin: 32px 0;">
-    <a href="${content.button.url}"
-       style="display: inline-block; background-color: #4131b0; color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 999px; font-weight: 500; font-size: 16px;">
-      ${content.button.label}
-    </a>
-  </div>
-
-  <p style="font-size: 14px; color: #68696c; margin-top: 32px;">
-    ${content.footnote}
-  </p>
-
-  <hr style="border: none; border-top: 1px solid #e4e5e9; margin: 32px 0;">
-
-  <p style="font-size: 12px; color: #68696c; text-align: center;">
-    walletlink.social: turn your wallet list into Twitter handles and Farcaster profiles
-    <br>
-    <a href="${unsub}" style="color: #68696c;">Unsubscribe from emails like this</a>
-  </p>
 </body>
-</html>
-`.trim();
+</html>`.trim();
+}
+
+export function getLifecycleEmailHtml(
+  content: LifecycleEmailContent,
+  unsub: string
+) {
+  return emailLayout(content, { unsubscribe: unsub });
 }
 
 function getLifecycleEmailText(
@@ -455,53 +488,19 @@ Unsubscribe from emails like this: ${unsub}
 `.trim();
 }
 
-/**
- * HTML email template for magic link
- */
-function getMagicLinkEmailHtml(magicLink: string, copy: MagicLinkCopy): string {
-  return `
-<!DOCTYPE html>
-<html>
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>${copy.subject}</title>
-</head>
-<body style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif; line-height: 1.6; color: #0a0a0c; background-color: #f6f6fa; max-width: 600px; margin: 0 auto; padding: 40px 20px;">
-  <div style="text-align: center; margin-bottom: 32px;">
-    <img src="https://walletlink.social/icon.png" alt="walletlink.social" width="48" height="48" style="border-radius: 9px; margin-bottom: 16px;">
-    <h1 style="font-size: 24px; font-weight: 600; margin: 0;"><span style="color: #4131b0;">walletlink</span><span style="color: #68696c;">.social</span></h1>
-  </div>
-
-  <p style="font-size: 16px; margin-bottom: 24px;">
-    ${copy.intro}
-  </p>
-
-  <div style="text-align: center; margin: 32px 0;">
-    <a href="${magicLink}"
-       style="display: inline-block; background-color: #4131b0; color: #ffffff; padding: 14px 32px; text-decoration: none; border-radius: 999px; font-weight: 500; font-size: 16px;">
-      ${copy.button}
-    </a>
-  </div>
-
-  <p style="font-size: 14px; color: #68696c; margin-top: 32px;">
-    ${copy.footnote}
-  </p>
-
-  <p style="font-size: 14px; color: #68696c;">
-    If the button doesn’t work, copy and paste this link into your browser:
-    <br>
-    <a href="${magicLink}" style="color: #68696c; word-break: break-all;">${magicLink}</a>
-  </p>
-
-  <hr style="border: none; border-top: 1px solid #e4e5e9; margin: 32px 0;">
-
-  <p style="font-size: 12px; color: #68696c; text-align: center;">
-    walletlink.social: turn your wallet list into Twitter handles and Farcaster profiles
-  </p>
-</body>
-</html>
-`.trim();
+export function getMagicLinkEmailHtml(
+  magicLink: string,
+  copy: MagicLinkCopy = SIGN_IN_COPY
+) {
+  return emailLayout(
+    {
+      subject: copy.subject,
+      paragraphs: [copy.intro],
+      button: { label: copy.button, url: magicLink },
+      footnote: copy.footnote,
+    },
+    { fallback: magicLink }
+  );
 }
 
 /**

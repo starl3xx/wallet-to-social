@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "Walletlink | Estimate a wallet list before spending matches",
-    "description": "Use a private environment. Set WALLETLINK_API_KEY locally. Send the estimate first and review data.would_bill_estimate.low. The batch needs a separate confirmation. Both requests share the synthetic WALLETLINK_BODY.",
+    "name": "Walletlink | Match EVM wallets to X and Farcaster",
+    "description": "Estimate coverage for ten synthetic wallets before requesting profiles. The estimate returns counts at one rate unit per address and no match credits.\n\n1. [Prepare a CSV](https://walletlink.social/wallet-to-social-api?ref=dir-postman#prepare) or start with the included sample.\n2. Set WALLETLINK_API_KEY only in a private, active environment. Leave WALLETLINK_BATCH_ID blank. Send the estimate alone and read data.would_bill_estimate.low.\n3. A separate batch can spend matches. Review the [batch instructions](https://docs.walletlink.social/api-reference/batch) before confirming. Keep real wallets, keys and responses out of shared examples.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [

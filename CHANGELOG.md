@@ -2,6 +2,15 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (from the inbox to a first API request)
+
+- Give sign-in, purchase and welcome emails the same live-text wordmark,
+  subject heading and action layout. Preserve plain text and delivery rules.
+- Offer the starter collection as a static JSON download alongside the ZIP.
+  Link to it from the guide, quickstart and agent index.
+- Label the Base study chart with its source, scope and date. Use the
+  measured-data color for both bars and keep the shared scale.
+
 ### 2026-12-24 (from a wallet to a Farcaster account)
 
 - Lead the verified addresses guide with the free lookup, an example and

@@ -242,6 +242,7 @@ Individual holder reports live at /holders/{chain}/{contract address}, for examp
 
 - [Wallet to X and Farcaster batch API](https://walletlink.social/wallet-to-social-api) shows how to estimate a wallet list before resolving it, with Python, curl and TypeScript examples.
 - [Python and Postman starter kit](https://walletlink.social/wallet-to-social-api#starter-kit) includes a synthetic wallet CSV and an offline check. An API key lets you estimate coverage without spending matches. Sending the batch is a separate metered step.
+- [Postman collection](https://walletlink.social/wallet-to-social-api/walletlink.postman_collection.json) contains the same two requests with synthetic inputs. Keep secrets local and leave the batch confirmation unset to estimate only.
 - [Documentation](https://docs.walletlink.social/): product and API docs. Every page is also served as markdown by appending .md to its URL.
 - [Quickstart](https://docs.walletlink.social/quickstart.md): from nothing to your first resolved wallet, by upload and by API call.
 - [Running a lookup](https://docs.walletlink.social/app/lookups.md): getting addresses in, choosing a scan, and getting results out.
