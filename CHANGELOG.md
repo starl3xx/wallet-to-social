@@ -22,8 +22,8 @@ All notable changes to walletlink.social. Newest first.
 - Ten new assertions push a referrer with a session token, a user agent
   with an email, a wallet and forged log lines, and an oversized one
   through the real helper, and check the route and the grant pass the
-  client along. Six new seeded defects, and one guard anchor moved with
-  the changed sale call.
+  client along. Six new seeded defects. Two guard anchors moved: the changed onchain
+  sale call, and the privacy page’s last-updated date.
 
 ### 2026-12-24 (a reusable wallet match study)
 

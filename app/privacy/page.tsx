@@ -231,8 +231,11 @@ export default function PrivacyPage() {
             keeps request logs for no longer than 30 days. They record the web
             address of each request and the browser that sent it, and for a
             single-address or reverse lookup through the API that web address
-            contains the address or the handle. The messages our own code writes
-            to those logs mask email addresses and wallet addresses.
+            contains the address or the handle. When software asks the price of
+            an onchain purchase without paying, our code also writes a line
+            there with its user-agent string and the domain of the page it came
+            from, masked and shortened as above. The messages our own code
+            writes to those logs mask email addresses and wallet addresses.
           </p>
         </Section>
 
