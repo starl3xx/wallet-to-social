@@ -461,6 +461,11 @@ existing estimate or batch route. The estimate needs the minimum distinct
 count in `lib/api-plans.ts` and uses rate capacity. Selecting a code example
 or downloading JSON spends no credits.
 
+The coverage guide and API example link to a dated study in
+`public/research/2026-12-21/`. Its two CSV files and SVG contain aggregates
+and collection names only. Keep these URLs fixed when refreshing the live
+figures. Publish future measurements under their own dates.
+
 ---
 
 ## API Endpoints

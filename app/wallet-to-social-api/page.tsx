@@ -171,6 +171,43 @@ export default function WalletToSocialApiPage() {
             </p>
           </div>
         </section>
+        <section className="grid items-center gap-6 border-t border-border pt-8 lg:grid-cols-2 lg:gap-12">
+          <div className="space-y-3">
+            <h2 className="text-2xl font-light tracking-[var(--tracking-title)]">
+              How much can one collection change the match rate?
+            </h2>
+            <p>
+              We checked the same Base sample with and without its highest
+              matching collection. The difference is a reason to estimate your
+              own list before budgeting for a batch.
+            </p>
+            <div className="flex flex-wrap gap-4">
+              <a
+                className="text-accent-brand hover:underline"
+                href={`${DOCS_URL}/concepts/coverage`}
+              >
+                Read the study
+              </a>
+              <a
+                className="text-accent-brand hover:underline"
+                href="/research/2026-12-21/holder-matches.csv"
+                download
+              >
+                Download data (CSV)
+              </a>
+            </div>
+          </div>
+          <a href="/research/2026-12-21/holder-matches.svg">
+            <img
+              src="/research/2026-12-21/holder-matches.svg"
+              loading="lazy"
+              width="640"
+              height="368"
+              className="h-auto w-full"
+              alt="Base holder records linked to X or Farcaster on December 21, 2026. All eight collections, 38.3%. Excluding the Farcaster collection, 26.0%."
+            />
+          </a>
+        </section>
         <nav
           aria-label="API reference"
           className="flex flex-wrap gap-4 border-t border-border pt-6"

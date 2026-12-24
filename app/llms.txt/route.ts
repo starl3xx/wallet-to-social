@@ -246,6 +246,7 @@ Individual holder reports live at /holders/{chain}/{contract address}, for examp
 - [Quickstart](https://docs.walletlink.social/quickstart.md): from nothing to your first resolved wallet, by upload and by API call.
 - [Running a lookup](https://docs.walletlink.social/app/lookups.md): getting addresses in, choosing a scan, and getting results out.
 - [Scan depth](https://docs.walletlink.social/concepts/scan-depth.md): fast is the index alone; deep adds live sources including onchain ENS records.
+- [December 21, 2026 holder match study](https://walletlink.social/research/2026-12-21/holder-matches.csv) and [sampled collections](https://walletlink.social/research/2026-12-21/collections.csv). The comparison omits one Base collection. Count holder records, not people.
 - [Coverage](https://docs.walletlink.social/concepts/coverage.md): what fraction of a wallet list resolves, per chain, and what the number actually means.
 - [Data quality](https://docs.walletlink.social/concepts/data-quality.md): evidence classes, the quality score, reachability states, and when a record goes stale.
 - [API reference](https://docs.walletlink.social/api-reference/introduction.md): base URL, authentication and conventions, then one page per endpoint.

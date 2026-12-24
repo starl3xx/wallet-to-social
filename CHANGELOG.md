@@ -2,6 +2,11 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (a reusable wallet match study)
+
+- Publish the December 21 sample, aggregate rates and an embeddable Base
+  chart. Explain how holder weighting and one collection affect the result.
+
 ### 2026-12-24 (choose the wallet column in a file)
 
 - Preview distinct addresses, duplicates and examples before choosing a
