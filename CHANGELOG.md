@@ -14,8 +14,16 @@ where the API had charged 129 matches.
   through the API, free allowance included: the rows with no job id, which
   only `chargeForApiCall` writes, plus the rows of jobs submitted with
   `POST /v1/jobs` or the MCP `walletlink_submit_job` tool, found by their
-  `inputSource` of `api`. Wallets come from `api_usage.wallet_count`, the
-  figure `/v1/usage` reports as `total_wallets`.
+  `inputSource` of `api`. Only the debit itself counts (`free` or `lots`), so
+  a later unlock on an API job is not booked as API spend. Wallets come from
+  `api_usage.wallet_count`, the figure `/v1/usage` reports as
+  `total_wallets`.
+- **A browser lookup can no longer label itself an API job.** `POST /api/jobs`
+  took `inputSource` straight from the request body, so a crafted request
+  could name `api` and be counted as API spend. It now keeps only the three
+  values the browser sends (`file_upload`, `text_input`, `contract_import`)
+  and drops anything else; the lookup still runs.
+- Four new assertions, and two seeded defects that each fail them.
 - Admin only. No public response changed: `/v1/usage` still reports
   `total_credits` under its historical name.
 

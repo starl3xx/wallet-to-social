@@ -1369,6 +1369,16 @@ export interface AgentRail {
    * Counting only the first kind would leave out every API job's spend while
    * `wallets` above still counted its wallets (Bugbot on #455).
    *
+   * Three things keep the mark honest, all from the same review:
+   * - Only `free` and `lots` rows, on both kinds. Those are the debit itself;
+   *   an `unlock` row on an API job is a later purchase made on the lock
+   *   screen, not something the API charged.
+   * - The browser job route reads its `inputSource` through
+   *   `browserInputSource`, which drops `'api'`, so a lookup cannot book itself
+   *   here by naming it (asserted in scripts/check-invariants.ts).
+   * - The stale-refresh cron also labels its jobs `'api'`, but it has no
+   *   account to bill, so it writes no ledger rows and adds nothing.
+   *
    * Not `api_usage.credits_used`, which this tile
    * summed until 2026-12-23 under the label "credits spent": that column
    * holds rate-limit units (one per wallet requested, whether it matched or
@@ -1430,10 +1440,8 @@ export async function getAgentRail(
         LEFT JOIN lookup_jobs j ON j.id = l.job_id
         WHERE l.created_at >= ${utcBound(startDate)}::timestamp
           AND l.created_at <= ${utcBound(endDate)}::timestamp
-          AND (
-            (l.job_id IS NULL AND l.paid_from IN ('free', 'lots'))
-            OR j.options ->> 'inputSource' = 'api'
-          )
+          AND l.paid_from IN ('free', 'lots')
+          AND (l.job_id IS NULL OR j.options ->> 'inputSource' = 'api')
       ),
       onchain AS (
         SELECT
