@@ -3,6 +3,7 @@
  * working.
  *
  * Usage: npx tsx --env-file=.env.local scripts/growth-report.ts
+ * Private weekly review: npm run growth:report -- --private-activation [YYYY-MM-DD]
  *
  * Read-only. It writes nothing, so it is safe to run against production, and
  * `.github/workflows/growth-report.yml` runs it weekly into the job summary.
@@ -194,6 +195,24 @@ const CONTENT_PREFIXES = [
 
 async function main() {
   const today = new Date().toISOString().slice(0, 10);
+  // The scheduled report and its logs are public. Keep the private read
+  // opt-in and separate, so a local cohort check runs only its one query.
+  const [mode, ...args] = process.argv.slice(2);
+  if (mode !== undefined) {
+    if (mode !== '--private-activation') {
+      throw new Error(
+        'Expected --private-activation [YYYY-MM-DD] or no arguments.'
+      );
+    }
+    const { privateActivation } = await import('./growth-activation');
+    const report = await privateActivation(args, today);
+    say(`# First-week activation, private review as of ${report.cutoff} UTC`);
+    say();
+    table(report.headers, report.rows);
+    say(report.note);
+    console.log(out.join('\n'));
+    return;
+  }
   say(`# Growth report, ${today}`);
   say();
 

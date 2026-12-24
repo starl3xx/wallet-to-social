@@ -130,6 +130,61 @@ Run it locally the same way:
 npm run growth:report
 ```
 
+### Private weekly review
+
+Use the same command with `--private-activation` in a private terminal. It
+runs only the account comparison. The optional date is the first unobserved
+UTC day and defaults to today. For example, to review through January 28
+once that day has ended, run
+
+```bash
+npm run growth:report -- --private-activation 2027-01-29
+```
+
+That compares December 25 through January 21 with November 27 through
+December 24. Every signup gets 168 hours starting at its exact timestamp.
+The last seven signup dates stay out. The denominator includes all new email
+accounts, even those with no activity. It excludes the x402 rail. A rate of
+`n/a` means nobody signed up.
+
+- **Activated** counts each account once across completed own lists and API
+  results. For a file, paste or contract import, the job must process at least
+  ten wallets. Starter collections have their own row. System jobs, estimates,
+  status polls and failed requests cannot qualify. The source label cannot
+  distinguish a pasted example from a customer's list.
+- **API result** means a recorded 200 for a single wallet or batch, or an
+  account-owned API job created and completed in the window. A single-wallet
+  miss logs 404 even when the wire response is 200. A batch can have zero
+  matches. A completed job means results were available. The log cannot prove
+  the client fetched them. MCP calls through the same routes count too.
+- **Estimate followed by a batch** requires a logged 200 on the estimate
+  endpoint and a strictly later 200 on the batch endpoint for the same
+  account in week one. Compare this row with all successful estimators.
+  Two API keys on the same account still count once. A tie, a failed request
+  or a batch only before the estimate cannot establish the order. Different
+  lists and replayed responses can count. These rows measure progress through
+  the API and cannot attribute a result to the starter kit.
+- **Reconcile the earlier rule** by subtracting accounts with a 202 but no
+  result and adding accounts whose only result was an API job without a
+  recorded 202. Usage logging is best effort and has no job ID. This
+  comparison works at the account level only.
+- **Repeat** requires qualifying results at least 24 hours apart within that
+  same first week. Replayed batches can count. Check match debits separately.
+  A positive free or lot debit counts for a qualifying job or a direct API
+  call. Direct debits lack an endpoint and can include reverse lookups.
+  Unlocks and starter jobs are excluded. A debit does not establish a sale.
+
+Keep the output private. CI refuses this mode. It uses a single read-only
+transaction with a seven-second statement timeout and returns two aggregate
+rows. Use an existing connection with read access to the source tables.
+The scheduled job, grants and page requests are unchanged. A manual read
+can wake a sleeping database. Historical counts can change after a job
+rerun, key deletion or usage cleanup.
+
+To test without credentials, put PostgreSQL's `initdb`, `pg_ctl` and `psql`
+on the path and run `npx tsx --test scripts/growth-activation.test.ts`.
+The fixture uses a temporary cluster with only a private Unix socket.
+
 ## How the numbers are read without granting CI the customer tables
 
 The weekly job connects as `sweep_runner`, and this repository is public, so its

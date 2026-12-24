@@ -410,6 +410,12 @@ The growth ledger, read through the views above and never the base tables:
 - Every rollup groups by the raw acquisition string and folds to a channel in TypeScript through `channelFrom`, so no second copy of the roster exists in SQL. `docs/GROWTH.md` holds the loop these feed.
 - Every figure is people only, as far as the tag can tell (STA-56). A session any of whose events carries the `bot` tag is a known crawler’s: `crawlerSession` / `humanSession` decide it with a correlated `EXISTS`, never `NOT IN`, and every page-view read names one of them. `getGrowthTotals` counts crawlers from the complement (`crawlerSessions`, `crawlerRuns`, `crawlerRefused`) so people and crawlers add up to every session; `crawlerRuns` is a floor, since a lookup whose session recorded no page view is in no session. Rows recorded before tagging began carry no tag and read as people; the report says from which date. `holdsUntaggedRows` decides whether a window holds such rows from the first tagged row’s exact time against `GrowthWindow.startsAt`, never from days, because a window opens at the time of day the report runs.
 
+The separate local mode of `scripts/growth-report.ts`, `--private-activation`,
+uses `scripts/growth-activation.ts` to compare two 28-day signup cohorts with
+seven full days of follow-up. It joins job, API and debit evidence by account
+inside a read-only transaction and returns only aggregate counts. CI refuses
+this mode. The scheduled report keeps the views above.
+
 ### `lib/access.ts`
 
 Legacy tiers and the whitelist:

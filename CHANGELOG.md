@@ -2,6 +2,16 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (first-week activation in the private growth review)
+
+- `npm run growth:report -- --private-activation` compares two 28-day signup
+  cohorts after every account has had seven full days to use the product.
+- Counts completed own lists and API results once per account. Separates job
+  acceptances, starter runs, repeat results and match debits. Shows how many
+  accounts run a successful batch after a free estimate.
+- This mode runs locally. The public weekly report, database grants and
+  request paths are unchanged.
+
 ### 2026-12-24 (try a wallet list before spending matches)
 
 - Added a [wallet list starter kit](examples/wallet-list/) with a synthetic
