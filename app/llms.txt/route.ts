@@ -239,6 +239,7 @@ Individual holder reports live at /holders/{chain}/{contract address}, for examp
 
 ## Docs and API
 
+- [Wallet to X and Farcaster batch API](https://walletlink.social/wallet-to-social-api) shows how to estimate a wallet list before resolving it, with Python, curl and TypeScript examples.
 - [Documentation](https://docs.walletlink.social/): product and API docs. Every page is also served as markdown by appending .md to its URL.
 - [Quickstart](https://docs.walletlink.social/quickstart.md): from nothing to your first resolved wallet, by upload and by API call.
 - [Running a lookup](https://docs.walletlink.social/app/lookups.md): getting addresses in, choosing a scan, and getting results out.

@@ -67,5 +67,7 @@ jobs:
           cache: npm
       - run: npm ci
       # No database, no network, no secrets: this must run on a fork's PR.
+      - name: Bulk examples prepare address-only requests
+        run: npx tsx scripts/check-batch-example.ts
       - name: Security invariants still hold
         run: npx tsx scripts/check-invariants.ts

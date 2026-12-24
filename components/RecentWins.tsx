@@ -71,6 +71,7 @@ const LiveDot = () => (
 export const RecentWins = memo(function RecentWins() {
   const [wins, setWins] = useState<RecentWin[]>([]);
   const [loading, setLoading] = useState(true);
+  const [now, setNow] = useState(0);
 
   useEffect(() => {
     async function fetchWins() {
@@ -88,19 +89,31 @@ export const RecentWins = memo(function RecentWins() {
       }
     }
 
-    fetchWins();
-
-    // Poll every 3 minutes
-    const interval = setInterval(fetchWins, 3 * 60 * 1000);
-    return () => clearInterval(interval);
+    // The edge and data caches hold the same feed for six hours. Keep
+    // relative times current locally without polling for identical data.
+    let refreshAt = 0;
+    const tick = () => {
+      if (document.hidden) return;
+      const time = Date.now();
+      setNow(time);
+      if (time < refreshAt) return;
+      refreshAt = time + 6 * 60 * 60 * 1000;
+      void fetchWins();
+    };
+    tick();
+    const interval = setInterval(tick, 3 * 60 * 1000);
+    document.addEventListener('visibilitychange', tick);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener('visibilitychange', tick);
+    };
   }, []);
 
   // Format relative time
   const formatTime = (dateStr: string) => {
     if (!dateStr) return '';
     const date = new Date(dateStr);
-    const now = new Date();
-    const diffMs = now.getTime() - date.getTime();
+    const diffMs = now - date.getTime();
     const diffMins = Math.floor(diffMs / 60000);
 
     if (diffMins < 1) return 'just now';

@@ -195,35 +195,28 @@ export function WalletLookupTool() {
       )}
 
       {answer && !answer.found && (
-        /**
-         * The miss is the common case and the real conversion moment. Most
-         * wallets never published anything, so a miss is a fact about the
-         * wallet rather than a failure of the lookup, and saying so is what
-         * keeps the page honest when it is wrong for the visitor.
-         */
         <div className="mt-4 rounded-lg border border-border bg-muted p-4">
-          <p className="font-semibold">
-            No published identity for this wallet.
-          </p>
+          <p className="font-semibold">No identity found in the index.</p>
           <p className="mt-1 text-sm text-muted-foreground">
-            That usually means the owner never published one, not that the
-            lookup failed. Nothing here is guessed from a bio or a post, so a
-            wallet with nothing attested returns nothing.
+            {answer.checked_at
+              ? `We last checked this address on ${new Date(answer.checked_at).toLocaleDateString('en-US', { dateStyle: 'long', timeZone: 'UTC' })} UTC.`
+              : 'There is no recorded check for this address. Its owner may still have a social profile.'}
           </p>
           <p className="mt-3 text-sm">
             <Link
               href="/check"
               className={`underline underline-offset-2 ${FOCUS_RING}`}
             >
-              Try the other direction
+              Check an X handle
             </Link>{' '}
-            if you have a handle instead, or{' '}
-            <Link
-              href="/"
+            or{' '}
+            <button
+              type="button"
+              onClick={tryExample}
               className={`underline underline-offset-2 ${FOCUS_RING}`}
             >
-              run a whole list
-            </Link>
+              try an example wallet
+            </button>
             .
           </p>
         </div>
@@ -294,6 +287,21 @@ export function WalletLookupTool() {
               </div>
             )}
           </dl>
+        </div>
+      )}
+      {answer && (
+        <div className="mt-4 flex flex-wrap items-center gap-3">
+          <span className="text-sm font-medium">Have a list?</span>
+          <Button asChild variant="soft">
+            <Link href="/#bulk-lookup" prefetch={false}>
+              Upload a CSV
+            </Link>
+          </Button>
+          <Button asChild variant="link" size="inline">
+            <Link href="/wallet-to-social-api" prefetch={false}>
+              Use the batch API
+            </Link>
+          </Button>
         </div>
       )}
     </div>

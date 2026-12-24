@@ -97,6 +97,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.9,
     },
     {
+      url: `${baseUrl}/wallet-to-social-api`,
+      changeFrequency: 'monthly',
+      priority: 0.8,
+    },
+    {
       // The buying-intent page: "walletlink pricing" searches and the AI
       // agents shortlisting tools both land here.
       url: `${baseUrl}/pricing`,

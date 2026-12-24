@@ -175,6 +175,9 @@ export function SiteFooter() {
               crawl and the reader had already arrived at. */}
           <FooterColumn title="Developers">
             <FooterLink href="/mcp">MCP server</FooterLink>
+            <FooterLink href="/wallet-to-social-api" prefetch={false}>
+              Bulk lookup API
+            </FooterLink>
             <FooterLink href="https://docs.walletlink.social" external>
               Documentation
             </FooterLink>
@@ -294,10 +297,12 @@ function FooterLink({
   href,
   children,
   external,
+  prefetch,
 }: {
   href: string;
   children: React.ReactNode;
   external?: boolean;
+  prefetch?: boolean;
 }) {
   const className =
     'transition-control inline-flex items-center gap-2 text-sm text-foreground/75 hover:text-accent-brand';
@@ -322,7 +327,7 @@ function FooterLink({
       {children}
     </a>
   ) : (
-    <Link href={href} className={className}>
+    <Link href={href} className={className} prefetch={prefetch}>
       {children}
     </Link>
   );

@@ -160,6 +160,11 @@ re-implements either layer.** `lib/mcp-call.ts` is the exemplar. A
 projection that needs a sentence about meaning takes the canonical sentence; a
 projection that needs a number imports the constant.
 
+**`/wallet-to-social-api` is an L4 guide.** It prepares address-only JSON
+in the browser. Its examples call the existing L2 estimate and batch routes
+from the caller's own environment. Limits come from `lib/api-plans.ts` and
+the definition of a match comes from `lib/canonical-sentences.ts`.
+
 **`/skill.md` (2026-09-18) is the projection for an agent that was handed a
 URL rather than configured.** It is the same content as the plugin's skill
 file, served from `app/skill.md/route.ts` so that it is generated rather than

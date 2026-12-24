@@ -73,7 +73,7 @@ export const metadata: Metadata = {
 const FAQ: Array<{ q: string; a: string }> = [
   {
     q: 'Does every wallet have a Twitter account?',
-    a: 'No, and most do not. This returns an identity only when the wallet owner published one, so a wallet whose owner never did returns nothing. That is a fact about the wallet rather than a failure of the lookup.',
+    a: 'No. The tool checks our index for linked identities. A missing result can also mean there is no recorded check for that address.',
   },
   {
     q: 'Is this scraped from Twitter or X posts?',
@@ -169,9 +169,9 @@ export default function FindTwitterFromWalletPage() {
               thing.
             </p>
             <p>
-              An empty answer means the owner published nothing we can see. It
-              is not an error, and it is the common case: nothing here is
-              inferred from a bio, a display name or a posting pattern.
+              An empty result means the index has no identity to show. When a
+              previous check is recorded, the result gives its date. A missing
+              check leaves the wallet’s status unknown.
             </p>
           </div>
         </section>
@@ -209,7 +209,9 @@ export default function FindTwitterFromWalletPage() {
           </p>
           <div className="mt-4 flex flex-wrap gap-3">
             <Button asChild>
-              <Link href="/">Upload a list</Link>
+              <Link href="/#bulk-lookup" prefetch={false}>
+                Upload a list
+              </Link>
             </Button>
             <Button asChild variant="soft">
               <Link href="/blog/find-twitter-account-from-wallet">

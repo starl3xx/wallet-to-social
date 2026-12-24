@@ -71,7 +71,7 @@ export function IdentityHero() {
             <div>
               <p>
                 The graph preview is temporarily unavailable. You can still try
-                your wallet list below.
+                your wallet list above.
               </p>
               <button
                 className="mt-3 underline underline-offset-4"
