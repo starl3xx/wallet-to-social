@@ -2,6 +2,31 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-23 (the admin agent tile counts matches, not wallets)
+
+**The "Agents and API" tile said "credits spent" over a count of wallets.**
+It summed `api_usage.credits_used`, which holds rate-limit units: one per
+wallet requested, whether it matched or not. Over the last 30 days it read 814
+where the API had charged 129 matches.
+
+- **The tile now reads "129 matches spent on 814 wallets".** Matches come from
+  `credit_ledger`, so the figure is what accounts were actually charged
+  through the API, free allowance included: the rows with no job id, which
+  only `chargeForApiCall` writes, plus the rows of jobs submitted with
+  `POST /v1/jobs` or the MCP `walletlink_submit_job` tool, found by their
+  `inputSource` of `api`. Only the debit itself counts (`free` or `lots`), so
+  a later unlock on an API job is not booked as API spend. Wallets come from
+  `api_usage.wallet_count`, the figure `/v1/usage` reports as
+  `total_wallets`.
+- **A browser lookup can no longer label itself an API job.** `POST /api/jobs`
+  took `inputSource` straight from the request body, so a crafted request
+  could name `api` and be counted as API spend. It now keeps only the three
+  values the browser sends (`file_upload`, `text_input`, `contract_import`)
+  and drops anything else; the lookup still runs.
+- Four new assertions, and two seeded defects that each fail them.
+- Admin only. No public response changed: `/v1/usage` still reports
+  `total_credits` under its historical name.
+
 ### 2026-12-23 (analytics waits for the database)
 
 - The tracking handler now waits for the event write to finish before replying.

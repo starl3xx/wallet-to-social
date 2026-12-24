@@ -14534,6 +14534,39 @@ async function main() {
      * check and a plain insert, leaving the stale holder's row linked and the
      * rerun able to correct only its gate (Bugbot on #393). Rendered exactly.
      */
+    /**
+     * A browser lookup cannot book itself as API spend.
+     *
+     * `getAgentRail` finds the spend of `POST /v1/jobs` by the job's
+     * `inputSource` of `'api'`, and `POST /api/jobs` reads `inputSource` from
+     * a request body that says whatever its sender wrote (Bugbot on #455).
+     * Asserted through the allowlist itself, then that the route uses it.
+     */
+    {
+      const { browserInputSource } = await import('@/lib/history');
+      ok(
+        "the browser job route drops an inputSource of 'api'",
+        browserInputSource('api') === undefined
+      );
+      ok(
+        'it drops a server-only source the browser never sends',
+        browserInputSource('seed_cron') === undefined &&
+          browserInputSource('starter_collection') === undefined
+      );
+      ok(
+        'it drops a value that is not a string',
+        browserInputSource({ toString: () => 'file_upload' }) === undefined
+      );
+      const jobsRoute = withoutComments(
+        readFileSync('app/api/jobs/route.ts', 'utf8')
+      );
+      ok(
+        'the browser job route reads its inputSource through the allowlist',
+        /:\s*browserInputSource\(inputSource\)/.test(jobsRoute) &&
+          !/:\s*inputSource,/.test(jobsRoute)
+      );
+    }
+
     const historySrc = withoutComments(readFileSync('lib/history.ts', 'utf8'));
     const { historyInsertForJob } = await import('@/lib/history');
     const historyQuery = dialect.sqlToQuery(
