@@ -1358,8 +1358,18 @@ export interface AgentRail {
   /**
    * Matches the API charged in the window, free allowance included.
    *
-   * From `credit_ledger`, because `chargeForApiCall` is the only writer of a
-   * ledger row with no job id. Not `api_usage.credits_used`, which this tile
+   * From `credit_ledger`, which the API writes two ways. A synchronous call
+   * debits through `chargeForApiCall`, the only writer of a ledger row with no
+   * job id. A job submitted with `POST /v1/jobs` (or the MCP
+   * `walletlink_submit_job` tool, which runs that same handler) is debited
+   * later by `chargeForJob` under its job id, so it is found by the job's
+   * `options.inputSource = 'api'`. The cleanup cron strips a job's payload but
+   * keeps the row and its `options`, so the mark outlives the wallets.
+   *
+   * Counting only the first kind would leave out every API job's spend while
+   * `wallets` above still counted its wallets (Bugbot on #455).
+   *
+   * Not `api_usage.credits_used`, which this tile
    * summed until 2026-12-23 under the label "credits spent": that column
    * holds rate-limit units (one per wallet requested, whether it matched or
    * not), so over one 30-day window the tile said 814 where the API had
@@ -1415,12 +1425,15 @@ export async function getAgentRail(
           AND created_at <= ${utcBound(endDate)}::timestamp
       ),
       spent AS (
-        SELECT coalesce(sum(matches), 0)::int AS matches
-        FROM credit_ledger
-        WHERE job_id IS NULL
-          AND paid_from IN ('free', 'lots')
-          AND created_at >= ${utcBound(startDate)}::timestamp
-          AND created_at <= ${utcBound(endDate)}::timestamp
+        SELECT coalesce(sum(l.matches), 0)::int AS matches
+        FROM credit_ledger l
+        LEFT JOIN lookup_jobs j ON j.id = l.job_id
+        WHERE l.created_at >= ${utcBound(startDate)}::timestamp
+          AND l.created_at <= ${utcBound(endDate)}::timestamp
+          AND (
+            (l.job_id IS NULL AND l.paid_from IN ('free', 'lots'))
+            OR j.options ->> 'inputSource' = 'api'
+          )
       ),
       onchain AS (
         SELECT

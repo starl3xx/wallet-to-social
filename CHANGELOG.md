@@ -10,10 +10,12 @@ wallet requested, whether it matched or not. Over the last 30 days it read 814
 where the API had charged 129 matches.
 
 - **The tile now reads "129 matches spent on 814 wallets".** Matches come from
-  `credit_ledger`, where only `chargeForApiCall` writes a row with no job id,
-  so the figure is what accounts were actually charged, free allowance
-  included. Wallets come from `api_usage.wallet_count`, the figure
-  `/v1/usage` reports as `total_wallets`.
+  `credit_ledger`, so the figure is what accounts were actually charged
+  through the API, free allowance included: the rows with no job id, which
+  only `chargeForApiCall` writes, plus the rows of jobs submitted with
+  `POST /v1/jobs` or the MCP `walletlink_submit_job` tool, found by their
+  `inputSource` of `api`. Wallets come from `api_usage.wallet_count`, the
+  figure `/v1/usage` reports as `total_wallets`.
 - Admin only. No public response changed: `/v1/usage` still reports
   `total_credits` under its historical name.
 
