@@ -153,7 +153,8 @@ interface AgentRail {
   oauthKeys: number;
   callers: number;
   requests: number;
-  creditsUsed: number;
+  wallets: number;
+  matchesSpent: number;
   onchainSales: number;
   onchainCents: number;
 }
@@ -973,7 +974,7 @@ export function FunnelPane({ password }: { password: string }) {
             <Stat
               label="Requests"
               value={agents.requests.toLocaleString()}
-              note={`${agents.creditsUsed.toLocaleString()} credits spent`}
+              note={`${agents.matchesSpent.toLocaleString()} matches spent on ${agents.wallets.toLocaleString()} wallets`}
             />
             {/* A settled sale is a real outcome, so it is green, same as the
                 paid steps above. */}

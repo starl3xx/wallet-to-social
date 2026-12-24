@@ -492,6 +492,18 @@ const MUTATIONS: Mutation[] = [
     to: '',
   },
   {
+    name: "the browser input-source allowlist lets any string through, 'api' included",
+    file: 'lib/history.ts',
+    from: '  return (BROWSER_INPUT_SOURCES as readonly unknown[]).includes(value)\n',
+    to: "  return typeof value === 'string'\n",
+  },
+  {
+    name: 'the browser job route takes its inputSource straight from the body',
+    file: 'app/api/jobs/route.ts',
+    from: '        : browserInputSource(inputSource),\n',
+    to: '        : inputSource,\n',
+  },
+  {
     name: 'the sale is left floating, so a serverless runtime may discard it',
     file: 'lib/credits.ts',
     from: "    await bookSale(userId, pack, amountCents, 'stripe', stripePaymentId);",

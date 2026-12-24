@@ -36,6 +36,33 @@ export type InputSource =
   // earns an account (lib/starter-collections.ts).
   | 'starter_collection';
 
+/**
+ * The input sources a browser lookup may name.
+ *
+ * `POST /api/jobs` reads `inputSource` from its request body, and a body says
+ * whatever its sender wrote. `'api'` is the mark `getAgentRail` reads to find
+ * the spend of jobs submitted through `POST /v1/jobs`, so a browser request
+ * allowed to claim it could book its own lookup as API spend on the admin
+ * agent tile (Bugbot on #455). The browser sends only these three; anything
+ * else is dropped, not refused, so the lookup still runs and records no
+ * source.
+ */
+export const BROWSER_INPUT_SOURCES = [
+  'file_upload',
+  'text_input',
+  'contract_import',
+] as const;
+
+export type BrowserInputSource = (typeof BROWSER_INPUT_SOURCES)[number];
+
+export function browserInputSource(
+  value: unknown
+): BrowserInputSource | undefined {
+  return (BROWSER_INPUT_SOURCES as readonly unknown[]).includes(value)
+    ? (value as BrowserInputSource)
+    : undefined;
+}
+
 export async function saveLookup(
   results: WalletSocialResult[],
   name?: string,
