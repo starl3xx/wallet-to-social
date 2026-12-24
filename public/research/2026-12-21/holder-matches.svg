@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="368" viewBox="0 0 640 368" role="img" aria-labelledby="title description">
+  <title id="title">Base holders linked to X or Farcaster</title>
+  <desc id="description">On December 21, 2026, 38.3% of 100,517 holder records across eight Base collections had a link. Excluding the highest matching collection, built around Farcaster, the rate was 26.0%. The gap is 12.3 percentage points. These rates measure links, not reachability.</desc>
+  <rect width="640" height="368" rx="16" fill="#F6F6FA"/>
+  <g font-family="system-ui, sans-serif" fill="#181724">
+    <text x="28" y="46" font-size="28" font-weight="650">Base holders linked to X or Farcaster</text>
+    <text x="28" y="80" font-size="21" fill="#524F63">100,517 holder records in the full sample</text>
+    <g font-size="22">
+      <text x="28" y="133">All 8 collections</text>
+      <text x="612" y="133" text-anchor="end" font-weight="700">38.3%</text>
+      <rect x="28" y="148" width="584" height="22" rx="5" fill="#E1DFED"/>
+      <rect x="28" y="148" width="223.672" height="22" rx="5" fill="#4131B0"/>
+      <text x="28" y="214">7 without the Farcaster collection</text>
+      <text x="612" y="214" text-anchor="end" font-weight="700">26.0%</text>
+      <rect x="28" y="229" width="584" height="22" rx="5" fill="#E1DFED"/>
+      <rect x="28" y="229" width="151.84" height="22" rx="5" fill="#4131B0"/>
+    </g>
+    <text x="28" y="301" fill="#4131B0" font-size="24" font-weight="650">One collection moves the rate by 12.3 points</text>
+    <text x="28" y="343" fill="#524F63" font-size="20">walletlink.social</text>
+    <text x="612" y="343" text-anchor="end" fill="#524F63" font-size="20">December 21, 2026</text>
+  </g>
+</svg>

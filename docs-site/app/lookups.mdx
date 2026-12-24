@@ -23,7 +23,9 @@ Three routes, equivalent once the lookup starts.
 
 ### Files
 
-A CSV or `.xlsx` is scanned for a wallet column, and any balance or value column is detected automatically and used for priority scoring. Other columns come along unchanged and appear in the export, so a list arriving with a tier or a cohort label leaves with it.
+Open a CSV or the first sheet of an `.xlsx` file. When several columns contain addresses, choose one using the sample values and distinct counts. In a [Dune holder export](https://walletlink.social/blog/dune-to-dms), choose the holder address. Choosing a column prepares the list locally. Review the count before starting the lookup.
+
+Rows without a valid address in the chosen column are skipped. Repeated wallets keep the last row, including its balance. Sum balances first if you need totals. Other columns accompany the web lookup and appear in the export. A pack adds priority scoring when a balance or value column is detected.
 
 ### Pasting
 

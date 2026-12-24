@@ -1,27 +1,16 @@
 ---
 title: 'Wallet to X and Farcaster lookup API'
 sidebarTitle: 'Overview'
-description: 'Resolve wallet addresses to the people behind them, in both directions.'
+description: 'Estimate how many wallets in a CSV link to X (Twitter) or Farcaster, then look up profiles with a free API key.'
 ---
 
-walletlink turns wallet addresses into social identities: Farcaster usernames, X handles, ENS names, and the follower counts that tell you which of them carry reach.
+Have a list of Ethereum or other EVM wallets? [Prepare a CSV in your browser](https://walletlink.social/wallet-to-social-api#prepare). The file stays on your device. Sign in for a free API key and send 10 to 50 distinct addresses on the default plan for a [counts-only estimate](/api-reference/estimate). Each address uses one rate unit. The estimate spends no matches.
 
-It works in two directions, and the second one is the reason most people end up here.
+When you want profiles, [run a batch](/api-reference/batch). Each wallet with an X handle, a Farcaster account or both costs one match. Starting with a username instead? [Reverse lookup](https://walletlink.social/#reverse-lookup) shows the count for free. Opening the wallet list requires a pack.
 
 ## The index
 
-Everything here rests on one thing, and the docs refer to it constantly, so it is worth defining before anything else.
-
-**The index is our own database of wallet identities.** It is not a cache in front of somebody else’s API, and it is not assembled per request. It is over 4.8 million wallets that we resolved, verified and stored ourselves, including complete coverage of the Farcaster protocol, and it is refreshed every day.
-
-That is what makes a lookup fast: for most addresses the answer already exists before you ask. It is also what a match rate is measured against, what a fast scan reads, what a deep scan adds to, and what [`GET /api/v1/stats`](/api-reference/stats) reports on. Wherever these pages say “the index”, this is what they mean.
-
-<Note>
-  Every API call answers from the index. That is why responses come back in
-  milliseconds rather than in the seconds a live resolution would take, and why
-  the API's coverage is the index's coverage. See [scan
-  depth](/concepts/scan-depth) for the one place that distinction matters.
-</Note>
+The index contains over 4.8 million wallet identities. The estimate and a standard batch read the same index. A missing address may simply be one we have never checked. A background job can check live sources. See [scan depth](/concepts/scan-depth) before choosing how to handle misses.
 
 <CardGroup cols={2}>
   <Card title="Forward" icon="arrow-right">
@@ -40,11 +29,11 @@ That is what makes a lookup fast: for most addresses the answer already exists b
 
 There are three ways to hand us a set of addresses, and they are equivalent once the lookup starts.
 
-| Method              | Good for                                                                                                |
-| ------------------- | ------------------------------------------------------------------------------------------------------- |
-| **CSV upload**      | Holder snapshots and exports. Balance columns are detected automatically and used for priority scoring. |
-| **Contract import** | You have a contract address but not a holder list. We pull the holders for you.                         |
-| **Paste addresses** | Quick one-off checks.                                                                                   |
+| Method              | Good for                                                                         |
+| ------------------- | -------------------------------------------------------------------------------- |
+| **CSV upload**      | Holder snapshots and exports. With a pack, balances can inform priority scoring. |
+| **Contract import** | Import a holder list from a contract address with a pack.                        |
+| **Paste addresses** | Quick one-off checks.                                                            |
 
 [Running a lookup](/app/lookups) covers all three in full, along with the supported networks, what a lookup costs in matches, and what comes back out.
 
@@ -62,14 +51,13 @@ Two pages are worth reading before you wire anything up, because they set expect
     considered stale.
   </Card>
   <Card title="Scan depth" icon="bolt" href="/concepts/scan-depth">
-    Fast reads the index, deep asks every live source. Which one you want, and
-    why the API only ever does the first.
+    When to read the index and when a deeper check can help.
   </Card>
 </CardGroup>
 
 ## The API
 
-Programmatic access is included with every credit pack, drawing on the same balance as the app. Start at the [API introduction](/api-reference/introduction), or jump to the endpoint you need.
+The app and API share your free allowance and any purchased matches. Try the [Python and Postman starter kit](https://walletlink.social/wallet-to-social-api#starter-kit) or follow the [API quickstart](/quickstart).
 
 <Card title="Look up a wallet" icon="code" href="/api-reference/wallet">
   `GET /api/v1/wallet/{address}`

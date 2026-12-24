@@ -1,29 +1,22 @@
 ---
-title: 'Coverage'
-description: 'What fraction of a wallet list resolves, and what the number actually means.'
+title: 'Wallet match rates by chain and collection'
+sidebarTitle: 'Coverage'
+description: 'How one collection changed the Base match rate by 12.3 percentage points. Download the X and Farcaster study, sample list and chart.'
 ---
 
-The single most common question is “what percentage of my list will match”. The honest answer needs two numbers, not one, and mixing them up will make you plan a campaign you cannot run.
+**How much does one collection change a wallet match rate?** Among 100,517 holder records across eight Base collections, **38.3%** had an X handle or Farcaster account in the walletlink index. Exclude the highest matching collection, built around Farcaster, and the rate for the other seven falls to **26.0%**. That is a **12.3 percentage point** difference in the same December 21, 2026 snapshot.
+
+![Base holder records linked to X or Farcaster. All eight collections, 38.3%. Excluding the Farcaster collection, 26.0%.](https://walletlink.social/research/2026-12-21/holder-matches.svg)
+
+[Download aggregate CSV](https://walletlink.social/research/2026-12-21/holder-matches.csv) · [Collection names and selection groups](https://walletlink.social/research/2026-12-21/collections.csv) · [Open the chart](https://walletlink.social/research/2026-12-21/holder-matches.svg)
 
 ## Two different numbers
 
-<CardGroup cols={2}>
-  <Card title="11% to 38% has an X or Farcaster account">
-    The chain moves this, and so does the collection. See the measurements
-    below.
-  </Card>
-  <Card title="Whether it still works is separate">
-    Having an account and reaching it are different claims. We check every
-    handle and report both: see
-    [reachability](/concepts/data-quality#we-check-and-we-tell-you).
-  </Card>
-</CardGroup>
+A **match** means a holder address had at least one X handle or Farcaster account in the index. A wallet with both counts once. An ENS name alone does not qualify. **Reachability** is a separate check of an X handle’s status. Neither measure tells us who reads a message.
 
 ## What a real collection resolves to
 
-There is no single match rate, and quoting one would hide the thing that matters
-most. We measured 44 collections across three chains on 2026-12-21, against our
-own index only, with no external API calls at measurement time.
+We measured 44 collections across three chains on 2026-12-21. Each row below pools the holders of the sampled collections on that chain. Larger collections contribute more weight.
 
 | Chain           | Collections | Holders     | On Farcaster | With an X handle | Either    |
 | --------------- | ----------- | ----------- | ------------ | ---------------- | --------- |
@@ -32,45 +25,32 @@ own index only, with no external API calls at measurement time.
 | Robinhood Chain | 18          | 29,270      | 10.9%        | 12.1%            | **14.9%** |
 | **All three**   | **44**      | **195,863** |              |                  | **25.4%** |
 
-**Base is more than three times Ethereum.** Base is where Farcaster lives, so a
-Base collection’s holders are disproportionately people who have already linked
-a social account to a wallet.
+The share with either link ranged from **0.6% to 86.0%** across individual Base collections, **5.7% to 29.2%** on Ethereum and **7.0% to 42.4%** on Robinhood Chain. The 86.0% collection is the one excluded in the Base comparison above. Removing it illustrates how the sample changes the result. The index and date stay fixed.
 
-**Single collections vary even more than chains do.** On Base they ran from 0.6%
-to 86.0%, and the highest is a collection built around Farcaster: without it,
-Base is 26.0%. Ethereum ran from 5.7% to 29.2%, with the large 2021 collections
-at the low end. Robinhood Chain ran from 7.0% to 42.4%.
+## How we measured
 
-These rates are lower than the ones this page showed from August 2026 (46.2%,
-16.6% and 15.6%). Most of the change is the sample, which now includes nine large
-2021 Ethereum collections, and not the index.
+1. **Selection.** We kept nine Ethereum and nine Robinhood Chain collections recorded in August. In December we added 26 high-ranking collections, eight on Base and nine on each of the other chains. This is a selected sample of NFT collections. It cannot represent every holder on a chain. A comparison to August also changes the mix of collections.
+2. **Counting.** We paged through NFT owner lists, lowercased addresses and counted a wallet once within each collection. A wallet holding three collections contributes three holder records. Several addresses can link to the same account. The 195,863 records therefore do not give a count of distinct wallets, accounts or people.
+3. **Matching.** We checked each list against the existing index without live identity lookups. For each chain we divided the sum of matching holder records by the sum of holder records. Averaging collection percentages would give small and large collections equal weight.
+4. **Precision.** Rates are rounded to one decimal place. The 12.3 point difference uses the two displayed rates. The CSV uses blank cells for unavailable breakdowns, including the denominator for the seven-collection comparison. Only the three `full` rows are additive for holder counts. The pooled and exclusion rows reuse those records.
 
-Start from the row for your chain rather than the average. The average is the honest
-summary of these 44 collections and it describes no collection in particular.
+## Cite or embed this chart
 
-The same table is machine-readable as `match_rates` on
-[`GET /v1/stats`](/api-reference/stats), so an agent can plan a spend from it
-at decision time; pair it with the free
-[`POST /v1/estimate`](/api-reference/estimate), which reports what a specific
-list would bill.
+Cite the study as walletlink.social, _Wallet match rates by chain and collection_, December 21, 2026. Describe the rate as the share of holder records with an indexed X or Farcaster link. Keep the sample size and date with it.
 
-For context, tools that match wallets to social accounts typically publish
-rates in the low single digits. Even the lowest chain here clears that by a
-wide margin.
+```html
+<a href="https://docs.walletlink.social/concepts/coverage">
+  <img
+    src="https://walletlink.social/research/2026-12-21/holder-matches.svg"
+    width="640"
+    height="368"
+    style="max-width:100%;height:auto"
+    alt="Base holders linked to X or Farcaster on December 21, 2026. All eight collections, 38.3%. Excluding the Farcaster collection, 26.0%."
+  />
+</a>
+```
 
-<Note>
-  These are counts of accounts that exist. Roughly a third of attested X handles
-  no longer reach anybody, which we check per record rather than folding into
-  the figures above. See
-  [reachability](/concepts/data-quality#we-check-and-we-tell-you).
-</Note>
-
-<Note>
-  These figures come from measured samples across real collections, not from a
-  marketing estimate. They still vary a lot by collection. A 2021 PFP project
-  and a fresh airdrop farm will not behave the same way, and neither will match
-  the average.
-</Note>
+For your own list, [prepare a CSV locally](https://walletlink.social/wallet-to-social-api#prepare) and [estimate matches](/api-reference/estimate) with a free key. For the latest published chain table, read `match_rates` in [API stats](/api-reference/stats).
 
 ## Coverage is not uniform across networks
 
@@ -78,11 +58,7 @@ The two networks behave so differently that it is worth treating them as separat
 
 ### Farcaster coverage is complete
 
-Every Farcaster account is in [the walletlink index](/#the-index), along with the addresses attached to it, and it is refreshed daily.
-
-This makes Farcaster matching **deterministic rather than probabilistic**. If a wallet belongs to a Farcaster user, we return it. There is no confidence threshold to tune and no long tail we have not reached yet. A miss means the wallet genuinely is not attached to a Farcaster account.
-
-That property is worth more than it first sounds. It means a Farcaster negative is real information, not an absence of information.
+The index is refreshed daily from Farcaster protocol data, including verified and custody addresses. An indexed link is evidence about an address. A miss can also reflect changes since the refresh or a suppressed record. It cannot establish that a person has no Farcaster account.
 
 ### X coverage is attested first, and labeled always
 
@@ -154,4 +130,4 @@ See [data quality](/concepts/data-quality#we-check-and-we-tell-you).
 
 Do not take these numbers on faith. [`GET /api/v1/stats`](/api-reference/stats) returns totals for the whole index, refreshed daily and stamped with `meta.as_of`, and costs no credits. It needs a valid key but no balance, so it answers even when your free allowance is spent. The public reachability check at [walletlink.social/check](https://walletlink.social/check) needs no key at all.
 
-For a specific list, run a sample through [`POST /api/v1/batch`](/api-reference/batch) and measure directly. You pay only for the addresses that match, so a sample costs what it finds. A few hundred addresses is enough to get a usable estimate for your own collection, which is more useful than any average we can publish.
+[Prepare a sample](https://walletlink.social/wallet-to-social-api#prepare) of 10 to 50 distinct addresses on the default plan. [Estimate](/api-reference/estimate) uses one rate unit per submitted address and no match credits. The low figure gives the cost of an indexed batch at that snapshot. Run a [batch](/api-reference/batch) when you want the profiles.

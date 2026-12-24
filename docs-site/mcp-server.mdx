@@ -11,6 +11,29 @@ same key the REST API uses.
 https://walletlink.social/api/mcp
 ```
 
+## Try an estimate
+
+Once connected, copy the [prompt with ten synthetic addresses](https://walletlink.social/mcp#estimate) or use your own list of 10 to 50 distinct addresses on the default plan. Keep your key in your client configuration and out of chat.
+
+```text
+Use only walletlink_estimate_list with these addresses.
+Show the estimated match cost for an indexed batch.
+Explain what an unchecked address means. Stop there.
+Do not resolve profiles or submit a job.
+0x00000000000000000000000000000000000000a1
+0x00000000000000000000000000000000000000a2
+0x00000000000000000000000000000000000000a3
+0x00000000000000000000000000000000000000a4
+0x00000000000000000000000000000000000000a5
+0x00000000000000000000000000000000000000a6
+0x00000000000000000000000000000000000000a7
+0x00000000000000000000000000000000000000a8
+0x00000000000000000000000000000000000000a9
+0x00000000000000000000000000000000000000aa
+```
+
+Expect counts only. Zero matches is a valid result. Each address uses one rate unit and the estimate spends no matches. The low end of the estimate gives the match cost of a standard batch at this snapshot.
+
 ## Connect
 
 ### Sign in, from a client that supports OAuth

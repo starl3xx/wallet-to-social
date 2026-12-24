@@ -77,7 +77,9 @@ test('the quickstart and estimate reference point to the guide and use valid inp
 test('CSV, guide and Postman agree on ten distinct wallets and the default limits', () => {
   const csv = readFileSync(`${kit}/sample.csv`, 'utf8');
   assert.equal(csv.trim().split('\n').length - 1, 12);
-  const { rows, error } = parseCSV(csv);
+  const parsed = parseCSV(csv);
+  assert('rows' in parsed);
+  const { rows, error } = parsed;
   assert.equal(error, undefined);
   assert.equal(rows.length, 10);
   assert.equal(prepareBatch(rows.map((row) => row.wallet))?.body, body);

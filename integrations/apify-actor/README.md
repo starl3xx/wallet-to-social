@@ -1,16 +1,14 @@
 # Wallet to Twitter and Farcaster lookup
 
-**One address? Look it up free at walletlink.social, in one step.** Paste it at [walletlink.social/find-twitter-account-from-wallet-address](https://walletlink.social/find-twitter-account-from-wallet-address?ref=dir-apify) and see the X handle and Farcaster account its owner published. No account, no API key and no run.
+**Have a CSV?** [Check a sample before running this Actor](https://walletlink.social/wallet-to-social-api?ref=dir-apify#prepare). Prepare the file locally. With a free walletlink.social API key you can then estimate 10 to 50 distinct addresses on the default plan. The estimate returns counts only, uses one rate unit per address and spends no matches. Running this Actor can spend matches. Apify platform usage is separate.
 
-This Actor is for lists, and for the reverse direction. It turns Ethereum or EVM **wallet addresses** into the **X (Twitter) handles** and **Farcaster accounts** their owners published, and finds every wallet attested to a handle. It runs on the walletlink.social index of over 4.8 million wallet identities across eight onchain networks.
+**One address?** [Look it up in your browser](https://walletlink.social/find-twitter-account-from-wallet-address?ref=dir-apify) without an Actor run or API key.
 
-This Actor returns the identities a wallet owner published themselves, and labels any it could only correlate. It does not guess, and when it has nothing it says so.
+Use this Actor to match Ethereum and other EVM wallet addresses to X (Twitter) handles and Farcaster accounts, or look up wallets linked to a handle. It reads the walletlink.social index of over 4.8 million wallet identities across eight onchain networks.
 
-## Why this is different from scraping posts
+## What counts as evidence?
 
-Most wallet-to-Twitter tools search X for posts that **contain** an address and ask a language model who the owner probably is. That is the wrong way round. The commonest reason an address appears in a public post is that it belongs to somebody else: a scam call-out, a drainer warning, a dust-sender complaint, a block explorer link someone pasted.
-
-This Actor reads the opposite direction. Every match comes from something the owner did:
+A mention in a post does not establish ownership. Look at the evidence on each row. The main sources are
 
 - a Farcaster verification, signed by the account holder
 - an onchain record the wallet owner wrote, such as an ENS `com.twitter` text record
@@ -19,19 +17,17 @@ This Actor reads the opposite direction. Every match comes from something the ow
 
 Each row is labeled with which class of evidence it came from, so you can set your own confidence bar instead of trusting a score somebody else assigned. Over 99.6% of the wallets in the index with a linked X handle got that link by one of these four routes. The rest are correlated from identity indexes, and their rows say so.
 
-## Handles that no longer reach anybody
+## How to read X account status
 
-Having an account and reaching a person are different claims, and most tools conflate them.
+A linked account can be inactive. Even a live account may never read a message.
 
-Of 494,537 distinct X handles resolved against X itself: **66.5% are live, 22.1% are suspended, and 11.4% are names nobody holds**. Close to a third of the handles on a typical holder list reach nobody at all. Where the check has been run, each row carries an `x_reachability` value of `live`, `suspended`, `unclaimed` or `reassigned`, so you can drop the dead ones before you spend anything on reach.
+Of 494,537 distinct X handles resolved against X itself: **66.5% are live, 22.1% are suspended, and 11.4% are names nobody holds**. Where the check has been run, each row carries an `x_reachability` value of `live`, `suspended`, `unclaimed` or `reassigned`, as of its last check.
 
 An empty `x_reachability` means the handle was not checked. It never means nobody is behind it.
 
 ## How to find the Twitter account behind an Ethereum wallet address
 
-One address or ten thousand, the method is the same and it takes about a minute.
-
-Paste the address into `walletAddresses`, leave `lookupMode` on `wallets`, add your API key, and run. The dataset comes back with the X handle, the Farcaster username, the evidence class behind each one, and whether the X handle still reaches a person. If the owner never published an account, the row says `found: false` and you were not charged for it.
+Paste the address into `walletAddresses`, leave `lookupMode` on `wallets`, add your API key, and run. The dataset comes back with the X handle, the Farcaster username, the evidence class behind each one, and the X account status if checked. With `includeMisses` enabled, an unmatched address returns `found: false` and costs no matches.
 
 Going the other way is one field: set `lookupMode` to `x_handle`, put the handle in `handle`, and you get the wallets that account is attested to.
 
@@ -81,7 +77,7 @@ Fields are flat on purpose, because these datasets are exported to CSV far more 
 
 ## What it costs
 
-The Actor itself is free to run. It calls the walletlink.social API with your key, and that API is metered in **matches**, where one match is one wallet resolved to an X handle or a Farcaster account.
+Apify platform charges may apply. It calls the walletlink.social API with your key, and that API is metered in **matches**, where one match is one wallet resolved to an X handle or a Farcaster account.
 
 A wallet that resolves to nothing costs nothing, which on most lists is the majority of them. The free allowance is 100 matches every 30 days. Credit packs start at $29 for 250 matches and last 12 months, with no subscription.
 
@@ -91,11 +87,11 @@ Reverse lookups are the expensive direction: one page returns up to 100 wallets 
 
 Eight onchain networks: Ethereum, Base, Arbitrum, Optimism, Polygon, BNB Chain, HyperEVM and Robinhood Chain.
 
-Match rates depend on the chain a list comes from and on the collection itself. Measured across 44 real collections: Base 38.3% of holders reachable, Ethereum 10.6%. Plan against the chain your holders are actually on, and expect a single collection to differ.
+Match rates depend on the chain a list comes from and on the collection itself. Our December 21, 2026 study of 44 collections counted holders with X or Farcaster (Base 38.3% of holders linked, Ethereum 10.6%). Try an estimate on your own list before budgeting.
 
 ## Frequently asked questions
 
-**Does it find an account for every wallet?** No, and no honest tool does. Most wallets never published a social identity. You are told which resolved and which did not.
+**Does it find an account for every wallet?** No. A missing link can also mean the address has never been checked. You are told which resolved and which did not.
 
 **Is this scraped from X?** No. Nothing here is read from a post, a display name or a bio.
 

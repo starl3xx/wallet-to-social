@@ -7372,8 +7372,13 @@ async function main() {
     );
     ok(
       'every page link in the Apify README carries ?ref=dir-apify',
-      apifyLinks.length >= 3 &&
-        apifyLinks.every((u) => /[?&]ref=dir-apify(?:&|$)/.test(u))
+      apifyLinks.includes(
+        'https://walletlink.social/wallet-to-social-api?ref=dir-apify#prepare'
+      ) &&
+        apifyLinks.length >= 4 &&
+        apifyLinks.every(
+          (u) => new URL(u).searchParams.get('ref') === 'dir-apify'
+        )
     );
     const readmeLinks = pageLinks(readFileSync('README.md', 'utf8'));
     ok(

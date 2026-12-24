@@ -903,12 +903,12 @@ const MEASUREMENTS: Measurement[] = [
        */
       {
         file: 'integrations/apify-actor/README.md',
-        pattern: /Base ([0-9]+\.[0-9])% of holders reachable/,
+        pattern: /Base ([0-9]+\.[0-9])% of holders linked/,
         rate: 'baseEither',
       },
       {
         file: 'integrations/apify-actor/README.md',
-        pattern: /of holders reachable, Ethereum ([0-9]+\.[0-9])%/,
+        pattern: /of holders linked, Ethereum ([0-9]+\.[0-9])%/,
         rate: 'ethereumEither',
       },
       {

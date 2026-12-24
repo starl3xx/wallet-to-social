@@ -27,7 +27,9 @@ const csv = [
     (address) => address + ',private'
   ),
 ].join('\n');
-const batch = prepareBatch(parseCSV(csv).rows.map((row) => row.wallet));
+const parsed = parseCSV(csv);
+assert('rows' in parsed);
+const batch = prepareBatch(parsed.rows.map((row) => row.wallet));
 assert(batch);
 assert.equal(batch.total, list.length);
 assert.equal(batch.count, DEFAULT_PLAN.maxBatchSize);

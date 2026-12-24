@@ -12,7 +12,8 @@ import { Badge } from '@/components/ui/badge';
 import { cn } from '@/lib/utils';
 import { InlineError } from '@/components/ui/inline-error';
 import { parseFile } from '@/lib/file-parser';
-import type { ParseResult } from '@/lib/csv-parser';
+import { WalletColumnPicker } from '@/components/WalletColumnPicker';
+import type { ColumnChoice, ParsedFile, ParseResult } from '@/lib/csv-parser';
 
 interface InputMethodPickerProps {
   onFileLoaded: (file: File, result: ParseResult) => void;
@@ -45,6 +46,10 @@ export function InputMethodPicker({
   disabled,
 }: InputMethodPickerProps) {
   const [isDragging, setIsDragging] = useState(false);
+  const [pending, setPending] = useState<{
+    file: File;
+    choice: ColumnChoice;
+  }>();
   const [fileName, setFileName] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -61,9 +66,17 @@ export function InputMethodPicker({
     };
   }, []);
 
+  function clearFile() {
+    read.current += 1;
+    setPending(undefined);
+    setFileName(null);
+    setError(null);
+  }
+
   const handleFile = useCallback(
     async (file: File) => {
       const choice = ++read.current;
+      setPending(undefined);
       setError(null);
       setFileName(null);
       const ext = file.name.toLowerCase().split('.').pop();
@@ -72,7 +85,7 @@ export function InputMethodPicker({
         return;
       }
       setFileName(file.name);
-      let result: ParseResult;
+      let result: ParsedFile;
       try {
         result = await parseFile(file);
       } catch (err) {
@@ -82,6 +95,10 @@ export function InputMethodPicker({
         return;
       }
       if (choice !== read.current) return;
+      if ('columns' in result) {
+        setPending({ file, choice: result });
+        return;
+      }
       if (result.error) {
         setError(result.error);
         return;
@@ -269,12 +286,28 @@ export function InputMethodPicker({
         }}
       />
 
+      {pending && (
+        <WalletColumnPicker
+          choice={pending.choice}
+          disabled={disabled}
+          onCancel={clearFile}
+          onSelect={(result) => {
+            clearFile();
+            onFileLoaded(pending.file, result);
+          }}
+        />
+      )}
+
       {/* Alternates: same actions, demoted to their real frequency. */}
       <div className="mt-3 flex flex-col gap-2 sm:flex-row">
         <Button
           type="button"
           variant="soft"
-          onClick={onPasteClick}
+          onClick={() => {
+            // A file may have been dropped while the paste panel was open.
+            if (!pasteActive) clearFile();
+            onPasteClick();
+          }}
           disabled={disabled}
           aria-expanded={pasteActive}
           className={cn(
@@ -291,7 +324,10 @@ export function InputMethodPicker({
         <Button
           type="button"
           variant="soft"
-          onClick={onContractClick}
+          onClick={() => {
+            clearFile();
+            onContractClick();
+          }}
           disabled={disabled}
           className={altClass}
           aria-label={

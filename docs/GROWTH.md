@@ -436,8 +436,9 @@ Applied since 2026-09-29:
 
 Links to `/llms.txt` and other plain files stay untagged: nothing runs on them
 to record a first touch, so a tag there would only make the URL longer. Links
-to the docs host stay untagged for the same reason. The registry and Apify
-copies only change on their next publish (`mcp-publisher publish`, `apify push`).
+to the docs host stay untagged for the same reason. Registry version 1.4.1 was published and verified on 2026-12-24.
+Its website link goes to `/mcp?ref=dir-registry`. Apify and directory mirrors
+update independently of a site deployment.
 
 ### Agent and MCP directories
 

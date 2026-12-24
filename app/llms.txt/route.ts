@@ -246,6 +246,7 @@ Individual holder reports live at /holders/{chain}/{contract address}, for examp
 - [Quickstart](https://docs.walletlink.social/quickstart.md): from nothing to your first resolved wallet, by upload and by API call.
 - [Running a lookup](https://docs.walletlink.social/app/lookups.md): getting addresses in, choosing a scan, and getting results out.
 - [Scan depth](https://docs.walletlink.social/concepts/scan-depth.md): fast is the index alone; deep adds live sources including onchain ENS records.
+- [December 21, 2026 holder match study](https://walletlink.social/research/2026-12-21/holder-matches.csv) and [sampled collections](https://walletlink.social/research/2026-12-21/collections.csv). The comparison omits one Base collection. Count holder records, not people.
 - [Coverage](https://docs.walletlink.social/concepts/coverage.md): what fraction of a wallet list resolves, per chain, and what the number actually means.
 - [Data quality](https://docs.walletlink.social/concepts/data-quality.md): evidence classes, the quality score, reachability states, and when a record goes stale.
 - [API reference](https://docs.walletlink.social/api-reference/introduction.md): base URL, authentication and conventions, then one page per endpoint.
@@ -292,7 +293,7 @@ The blog is the question-shaped half of the site. Every post is public, dated an
 - [Building an ambassador program with wallet identity data](https://walletlink.social/blog/ambassador-program-wallet-data.md): finding the holders with an audience.
 - [Why your DAO has a communication problem, not a participation problem](https://walletlink.social/blog/dao-communication-problem.md): governance turnout, reframed.
 - [Case study: how a DAO increased governance participation from 5% to 22%](https://walletlink.social/blog/dao-governance-case-study.md): the worked example behind that argument.
-- [From Dune dashboard to DMs: turning analytics into action](https://walletlink.social/blog/dune-to-dms.md): the step after the query.
+- [How to match a Dune wallet CSV to X and Farcaster](https://walletlink.social/blog/dune-to-dms.md): sample SQL, a CSV and how to choose the holder column.
 - [Web3 marketing in 2025: from spray-and-pray to identity-first](https://walletlink.social/blog/web3-marketing-2025.md): the category argument.
 - [Wallets are the new social profiles: why Web3 identity changes everything](https://walletlink.social/blog/wallet-identity.md): the premise, stated plainly.
 - [The future of wallet identity: what comes after 22%](https://walletlink.social/blog/future-of-wallet-identity.md): where coverage can honestly go.

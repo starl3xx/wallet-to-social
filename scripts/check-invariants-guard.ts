@@ -6728,7 +6728,7 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'STA-54: the figures check stops reading the Apify README’s Ethereum rate',
     file: 'scripts/check-published-figures.ts',
-    from: "      {\n        file: 'integrations/apify-actor/README.md',\n        pattern: /of holders reachable, Ethereum ([0-9]+\\.[0-9])%/,\n        rate: 'ethereumEither',\n      },\n",
+    from: "      {\n        file: 'integrations/apify-actor/README.md',\n        pattern: /of holders linked, Ethereum ([0-9]+\\.[0-9])%/,\n        rate: 'ethereumEither',\n      },\n",
     to: '',
   },
   {

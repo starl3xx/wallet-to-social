@@ -2,6 +2,24 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (a reusable wallet match study)
+
+- Publish the December 21 sample, aggregate rates and an embeddable Base
+  chart. Explain how holder weighting and one collection affect the result.
+
+### 2026-12-24 (choose the wallet column in a file)
+
+- Preview distinct addresses, duplicates and examples before choosing a
+  column on the homepage, in the API guide or when adding addresses.
+  Keep single-column CSV and Excel imports automatic.
+- Follow the Dune guide with a downloadable synthetic holder list and SQL.
+
+### 2026-12-24 (try an estimate from the docs, MCP and Apify)
+
+- Start with a local CSV and a free key, or use the same ten synthetic
+  addresses in an MCP client. Separate match costs from rate limits and
+  distinguish linked accounts from live ones on Apify.
+
 ### 2026-12-24 (one next step in each welcome email)
 
 - Explain how matches count and how to estimate a batch with a free API

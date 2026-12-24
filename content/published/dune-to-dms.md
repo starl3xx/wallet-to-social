@@ -1,123 +1,59 @@
 ---
-title: 'From Dune dashboard to DMs: turning analytics into action'
-meta_description: 'Dune shows who holds your token. But you can’t DM a wallet address. Here’s how to bridge the gap between onchain analytics and real outreach.'
+title: 'How to match a Dune wallet CSV to X and Farcaster'
+meta_description: 'Try a sample Dune export with two address columns. Pick the holders, check duplicates and estimate X and Farcaster matches before running a batch.'
 published: true
 publish_date: '2026-05-07'
-updated_date: '2026-10-13'
+updated_date: '2026-12-24'
 ---
 
-# From Dune dashboard to DMs: turning analytics into action
+# How to match a Dune wallet CSV to X and Farcaster
 
-Dune Analytics is one of the best tools in crypto. You can query any EVM chain, build dashboards that track holder behavior in real time, and share everything publicly. For understanding onchain activity, nothing else comes close.
+For a token holder list, choose `holder_address`. The `token_address` column usually repeats the contract in every row. Both columns can contain perfectly valid Ethereum addresses. Pick the contract in the example below and you’ll check one address instead of ten.
 
-But Dune has a hard stop. It tells you what is happening onchain. It does not tell you who is behind those wallets or how to reach them.
+[Download the sample CSV](https://walletlink.social/examples/dune-holders.csv) and [open the file picker](https://walletlink.social/wallet-to-social-api#prepare). You can finish the exercise in your browser without a Dune account, API key or lookup.
 
-This is the gap between analytics and action, and it is where most token projects get stuck.
+## Which column should I use?
 
-## The dashboard plateau
+Choose **Use my CSV or Excel file** and select the sample. It contains 12 synthetic rows. Both address columns pass the same format check.
 
-Here is a scenario that plays out constantly:
+| Column           | Valid rows | Distinct addresses | Duplicates |
+| ---------------- | ---------: | -----------------: | ---------: |
+| `token_address`  |         12 |                  1 |         11 |
+| `holder_address` |         12 |                 10 |          2 |
 
-A project team builds a Dune dashboard tracking their token holders. They can see wallet-level data: balances, transaction history, holding duration, governance votes. They identify their most valuable holders, their most active participants, and their at-risk wallets showing signs of selling.
+Choose **holder_address**. Check that the preview says **Prepared 10 distinct wallets**. The JSON should contain addresses ending in `00a1` through `00aa`. The token contract and balances stay out of the request. Nothing has been sent.
 
-Then what?
+The first two holders appear twice. One address changes case. The reader compares addresses in lowercase and keeps the last row for each wallet. If the rows represent separate positions, sum the balances by holder in your query first.
 
-The dashboard gives them a list of addresses. They know `0xABC...` has held 100K tokens for six months and voted in every proposal. They know `0xDEF...` just sold 40% of their position. They know `0x123...` is a new holder who bought in last week.
+For transfer data, decide whether you want senders or recipients. Either column might have more distinct addresses. A recipient at the time of a transfer might have sold since then. Use a balance snapshot for a question about current holders.
 
-These are actionable insights trapped behind an identity wall. You cannot DM a hex string.
+## Recreate the file in DuneSQL
 
-## What teams actually do (and why it doesn’t work)
+This query builds the same rows without reading any chain tables. If you already have the sample, you can skip this step. [Dune exports](https://dune.com/docs/learning/how-tos/export-data-out) depend on your plan and use credits.
 
-Faced with this gap, most teams default to one of three approaches:
-
-**1. Ignore the individual data, blast the group.**
-
-Post a general announcement in Discord: “Governance vote this week, please participate!” This reaches maybe 2-3% of holders. The specific wallet you identified as a non-voting whale never sees it.
-
-**2. Try to manually identify addresses.**
-
-Someone on the team starts copying wallet addresses into Etherscan, checking ENS names, searching Twitter for people who have posted their address. This works for maybe the top 10 holders. It does not scale to 500 or 5,000.
-
-**3. Build an internal tool.**
-
-Some larger teams build custom scripts that check ENS, cross-reference known addresses, and try to match wallets to community members. This works but requires engineering time, ongoing maintenance, and usually produces mediocre match rates because it only checks one or two sources.
-
-None of these approaches actually close the gap. The data stays in the dashboard.
-
-## The missing step
-
-The workflow that actually works has four steps, not three:
-
-```
-1. Query    -->  Dune / onchain analytics
-2. Export   -->  CSV of wallet addresses + relevant data
-3. Resolve  -->  Wallet-to-social identity resolution
-4. Outreach -->  Personalized contact via Twitter / Farcaster DMs
+```sql
+WITH sample (suffix, balance) AS (
+  VALUES
+    ('a1', 1), ('a2', 2), ('a3', 3), ('a4', 4),
+    ('a5', 5), ('a6', 6), ('a7', 7), ('a8', 8),
+    ('a9', 9), ('aa', 10), ('a1', 11), ('A2', 12)
+)
+SELECT
+  '0xffffffffffffffffffffffffffffffffffffffff' AS token_address,
+  '0x00000000000000000000000000000000000000' || suffix AS holder_address,
+  balance
+FROM sample
+ORDER BY balance
 ```
 
-Most teams stop after step 2 because step 3 has historically been difficult. There was no reliable way to batch-resolve thousands of wallet addresses to social profiles. You could check ENS one at a time. You could search Farcaster manually. But there was no pipeline.
+For a real export, give the wallet field a descriptive name such as `holder_address`. Filter to the chain, asset and date you mean to study. Remove any columns you don’t want included in a web lookup.
 
-This is exactly the problem that [walletlink.social](https://walletlink.social) solves. You take your Dune export, upload the wallet list, and get back Twitter handles, Farcaster accounts, and ENS names for every resolvable address. At current rates, about 22% of wallets resolve to some identity, enough to meaningfully act on your analytics.
+## When do I need a lookup?
 
-## A concrete example
+If you only need verified Ethereum addresses linked to Farcaster profiles, Dune already has a [Farcaster profile table](https://dune.com/docs/data-catalog/community/farcaster/profile_with_addresses). You can join it to your query in Dune.
 
-Let’s walk through a real workflow. Say you run a DeFi protocol and want to contact holders who have been inactive in governance.
+For X handles alongside Farcaster profiles, [upload a list in the web app](https://walletlink.social/#bulk-lookup), review the count, then start the lookup and export the results. Check the source of each link and the X account status where available. A match says nothing about whether someone will see a message. Several wallets can belong to the same account.
 
-**Step 1: Dune query.**
+For a script, use a free API key and [estimate a sample](https://walletlink.social/wallet-to-social-api#prepare) of 10 to 50 distinct addresses on the default plan. Each address uses one rate unit. The estimate returns counts only and spends no matches. Zero matches is a reasonable result for this synthetic list.
 
-You write a query that returns all token holders who have _not_ voted in the last three governance proposals but hold more than 10,000 tokens. The query returns 2,300 wallet addresses.
-
-**Step 2: Export.**
-
-Download the results as a CSV. Your file has wallet addresses and token balances.
-
-**Step 3: Resolve.**
-
-Upload the CSV to a wallet identity resolution tool. You get back results:
-
-- 506 wallets matched to at least one linked identity
-- 312 have Farcaster accounts
-- 287 have Twitter handles (each labelled live, suspended, or gone, so the DM list is smaller than the match list)
-- 43 are flagged as AI agents or bots
-
-**Step 4: Outreach.**
-
-Now you have 463 real humans with a linked identity (506 minus 43 agents). Not all of them are contactable: some hold only an ENS or Lens identity, and some X handles are dead, so the export's reachability labels decide who makes the outreach list. You segment the reachable ones:
-
-| Segment                | Count | Message                                                     |
-| ---------------------- | ----- | ----------------------------------------------------------- |
-| Whales (>100K tokens)  | 21    | Personal DM from a core team member about upcoming proposal |
-| Mid-holders (10K-100K) | 118   | Farcaster cast tagging them in a governance summary thread  |
-| Smaller holders        | 161   | Batch outreach with a link to a governance guide            |
-
-You just turned a Dune dashboard into a targeted outreach campaign.
-
-## Why this matters more than you think
-
-The projects that close this loop have a structural advantage. Consider the compounding effects:
-
-**Better governance participation.** Quorum requirements exist for a reason. When you can directly notify large holders about proposals, participation rates climb. Some projects have reported 3-5x increases in governance engagement after implementing direct outreach.
-
-**Reduced sell pressure during volatility.** Holders who feel connected to a project are less likely to panic sell. A single DM from a team member during a dip (“here’s what’s happening, here’s our plan”) can be the difference between a holder and a seller.
-
-**More effective airdrop targeting.** Instead of airdropping to all holders equally, you can identify which holders have social reach and prioritize them. A holder with 10K Farcaster followers who receives a generous airdrop becomes an organic marketing channel.
-
-**Community feedback loops.** When you can reach your holders, you can ask them questions. What features do they want? What would make them more active? This direct line to your community is valuable data that no dashboard can provide.
-
-## The technical reality
-
-The reason this workflow was not standard practice until recently is simple: wallet identity resolution at scale was unreliable. Match rates in the low single digits meant that resolving 2,300 wallets would give you maybe 50-60 identities. Not enough to justify the effort.
-
-At a 22% identity rate, the math changes. 2,300 wallets yield 500+ identities. That is a meaningful population. You can segment it, prioritize it, and build a real outreach operation around it.
-
-And match rates are climbing. More users verifying on Farcaster, more ENS text records being populated, more attestation infrastructure coming online. The gap between “what Dune shows you” and “who you can actually reach” is narrowing.
-
-## Start where you are
-
-You do not need to build a sophisticated system on day one. Start with one Dune query, one export, one resolution batch, and one round of outreach. Measure what happens. Then iterate.
-
-The analytics are already there. Your Dune dashboards already surface the insights. The only thing missing is the bridge from wallet to person.
-
----
-
-Bridge the gap. Upload your Dune export to [walletlink.social](https://walletlink.social) and turn your analytics into outreach. Free for your first 100 matches in every rolling 30-day window.
+Read `data.would_bill_estimate.low` for the current indexed match count. Run a batch only when you want the profiles. Each wallet with X, Farcaster or both costs one match. [See how much match rates vary by collection](https://docs.walletlink.social/concepts/coverage).

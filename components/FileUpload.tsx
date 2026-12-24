@@ -3,41 +3,25 @@
 import { useCallback, useRef, useState } from 'react';
 import { CloudArrowUp } from '@phosphor-icons/react';
 import { Card, CardContent } from '@/components/ui/card';
-import { InlineError } from '@/components/ui/inline-error';
 import { Button } from '@/components/ui/button';
 
 interface FileUploadProps {
   onFileLoaded: (file: File) => void;
+  fileName: string | null;
+  onClear: () => void;
   disabled?: boolean;
   compact?: boolean;
 }
 
 export function FileUpload({
   onFileLoaded,
+  fileName,
+  onClear,
   disabled,
   compact,
 }: FileUploadProps) {
   const [isDragging, setIsDragging] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [fileName, setFileName] = useState<string | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  const handleFile = useCallback(
-    (file: File) => {
-      setError(null);
-
-      const ext = file.name.toLowerCase().split('.').pop();
-      if (ext !== 'csv' && ext !== 'xlsx') {
-        setError('Please upload a CSV or Excel (.xlsx) file');
-        return;
-      }
-
-      setFileName(file.name);
-      onFileLoaded(file);
-    },
-    [onFileLoaded]
-  );
-
   const handleDrop = useCallback(
     (e: React.DragEvent) => {
       e.preventDefault();
@@ -45,10 +29,10 @@ export function FileUpload({
 
       const file = e.dataTransfer.files[0];
       if (file) {
-        handleFile(file);
+        onFileLoaded(file);
       }
     },
-    [handleFile]
+    [onFileLoaded]
   );
 
   const handleDragOver = useCallback((e: React.DragEvent) => {
@@ -65,10 +49,10 @@ export function FileUpload({
     (e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (file) {
-        handleFile(file);
+        onFileLoaded(file);
       }
     },
-    [handleFile]
+    [onFileLoaded]
   );
 
   return (
@@ -99,14 +83,12 @@ export function FileUpload({
 
           {fileName ? (
             <div className="space-y-2">
-              <p className="text-sm font-medium">{fileName}</p>
+              <p className="break-all text-sm font-medium">{fileName}</p>
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => {
-                  setFileName(null);
-                  setError(null);
-                }}
+                type="button"
+                onClick={onClear}
               >
                 Choose different file
               </Button>
@@ -151,8 +133,6 @@ export function FileUpload({
               </Button>
             </>
           )}
-
-          {error && <InlineError className="mt-4">{error}</InlineError>}
         </div>
       </CardContent>
     </Card>

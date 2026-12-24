@@ -1,0 +1,6 @@
+measured_on,chain,sample,collections,holder_records,farcaster_pct,x_pct,either_pct,collection_min_either_pct,collection_max_either_pct,source
+2026-12-21,Base,full,8,100517,36.0,27.9,38.3,0.6,86.0,https://docs.walletlink.social/concepts/coverage
+2026-12-21,Ethereum,full,18,66076,7.1,7.8,10.6,5.7,29.2,https://docs.walletlink.social/concepts/coverage
+2026-12-21,Robinhood Chain,full,18,29270,10.9,12.1,14.9,7.0,42.4,https://docs.walletlink.social/concepts/coverage
+2026-12-21,All three,pooled,44,195863,,,25.4,,,https://docs.walletlink.social/concepts/coverage
+2026-12-21,Base,excluding_highest_farcaster_native,7,,,,26.0,,,https://docs.walletlink.social/concepts/coverage
