@@ -910,18 +910,18 @@ cards. Farcaster is the one mark Phosphor lacks; it stays a local SVG.
 Ten, and two can only receive this partially. Saying so is better than claiming
 coverage.
 
-| Surface            | Receives                      | Notes                                                         |
-| ------------------ | ----------------------------- | ------------------------------------------------------------- |
-| App UI             | everything                    | the reference implementation                                  |
-| Marketing `/vs` ×5 | everything                    | server components; SSR icon entrypoint                        |
-| Blog               | everything                    | plus the prose scale and 68ch measure                         |
-| Admin              | everything                    | 9 components, 2,595 lines                                     |
-| Share images ×3    | type, colour, icons, numerals | icons as data URIs; no CSS, no fallback chain                 |
-| Sign-in email      | colour, radius, copy          | no webfonts, and SVG is unreliable, so no icons               |
-| Favicon, app icon  | the mark                      | static 512px PNGs                                             |
-| Docs               | colour, face, logo            | **partial** — Mintlify: `docs.json` plus custom CSS           |
-| AI chat bubble     | colour, copy                  | **partial** — third-party shadow DOM via `adoptedStyleSheets` |
-| CSV export         | nothing                       | listed so the count is honest                                 |
+| Surface            | Receives                      | Notes                                                                               |
+| ------------------ | ----------------------------- | ----------------------------------------------------------------------------------- |
+| App UI             | everything                    | the reference implementation                                                        |
+| Marketing `/vs` ×5 | everything                    | server components; SSR icon entrypoint                                              |
+| Blog               | everything                    | plus the prose scale and 68ch measure                                               |
+| Admin              | everything                    | 9 components, 2,595 lines                                                           |
+| Share images ×3    | type, colour, icons, numerals | icons as data URIs; no CSS, no fallback chain                                       |
+| Sign-in email      | colour, radius, copy          | no webfonts, and SVG is unreliable, so no icons                                     |
+| Favicon, app icon  | the mark                      | static 512px PNGs                                                                   |
+| Docs               | colour, face, logo            | Mintlify colors, native body type and light/dark Söhne lockups in `docs-site/brand` |
+| AI chat bubble     | colour, copy                  | **partial** — third-party shadow DOM via `adoptedStyleSheets`                       |
+| CSV export         | nothing                       | listed so the count is honest                                                       |
 
 ---
 

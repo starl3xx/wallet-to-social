@@ -1,3 +1,4 @@
+import { shareImage } from '@/lib/share-cards';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
@@ -197,16 +198,13 @@ export const metadata: Metadata = {
     url: CANONICAL,
     type: 'website',
     siteName: 'walletlink.social',
-    // Declaring this block drops the root segment's opengraph-image file, so
-    // the image is named here. The same one-line omission this change fixes
-    // on twelve other pages would have shipped on the newest one.
-    images: ['/opengraph-image'],
+    images: [shareImage('mcp')],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'MCP server: connect an AI agent to walletlink.social',
     description: SUMMARY,
-    images: ['/twitter-image'],
+    images: [shareImage('mcp')],
   },
 };
 

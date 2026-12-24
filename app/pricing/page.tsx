@@ -1,3 +1,4 @@
+import { shareImage } from '@/lib/share-cards';
 import type { Metadata } from 'next';
 import { PageShell } from '@/components/ui/page-shell';
 import { PackPricing } from '@/components/PackPricing';
@@ -38,20 +39,25 @@ import {
  * characters and turn the blog into "Blog - walletlink.social -
  * walletlink.social".
  */
+const pricingSummary =
+  'Pay per match with one-time credit packs. A wallet linked to both X and Farcaster counts once. Misses cost nothing.';
+
 export const metadata: Metadata = {
   title: 'walletlink.social pricing: what a match costs',
   description: `Credit packs bought once, metered in matches: wallets resolved to an X or Farcaster account. Misses cost nothing. Free is ${FREE_MATCHES_PER_WINDOW} matches per rolling ${FREE_WINDOW_DAYS} days.`,
   alternates: { canonical: 'https://walletlink.social/pricing' },
   openGraph: {
     title: 'walletlink.social pricing',
-    description: `Packs from $${PACKS[PACK_IDS[0]].priceCents / 100}, bought once. You are charged for matches, not for wallets, and misses cost nothing.`,
+    description: pricingSummary,
+    url: 'https://walletlink.social/pricing',
     type: 'website',
-    // A page declaring its own openGraph block loses the root segment's
-    // opengraph-image file, so this card had no image. Relative, resolved
-    // against the apex metadataBase, never a host that redirects. No twitter
-    // block is declared here, and the X card is fine: with nothing to
-    // override it, the root twitter-image still reaches this route.
-    images: ['/opengraph-image'],
+    images: [shareImage('pricing')],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'walletlink.social pricing',
+    description: pricingSummary,
+    images: [shareImage('pricing')],
   },
 };
 

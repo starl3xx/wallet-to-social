@@ -72,7 +72,7 @@ const SURFACES = [
   },
   { file: 'lib/email.ts', why: 'email clients strip CSS custom properties' },
   { file: 'app/blog/[slug]/opengraph-image.tsx', why: 'Satori share card' },
-  { file: 'app/opengraph-image.tsx', why: 'Satori share card' },
+  { file: 'lib/render-share-card.tsx', why: 'Satori share card' },
 ];
 
 // Hex, rgb()/rgba() and named gradients. Deliberately not matching `var(--x)`,

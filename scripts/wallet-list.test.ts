@@ -189,3 +189,27 @@ test('the runner stops after the estimate and only an explicit batch gets creden
   });
   assert.equal(prepare(batch, approved).skipped, true);
 });
+
+test('the estimate request panel and schema match the local starter', () => {
+  const mdx = readFileSync('docs-site/api-reference/estimate.mdx', 'utf8');
+  const panel = mdx.split('<RequestExample>')[1].split('</RequestExample>')[0];
+  const snippets = Array.from(
+    panel.matchAll(/^\x60{3}(\w+) [^\n]+\n([\s\S]*?)^\x60{3}$/gm)
+  );
+  assert.deepEqual(
+    snippets.map((m) => m[1]),
+    ['bash', 'python', 'javascript', 'php', 'go', 'java', 'ruby']
+  );
+  for (const [, , code] of snippets) {
+    assert.ok(code.includes(estimate.request.url));
+    assert.ok(code.includes('WALLETLINK_API_KEY'));
+    assert.match(code, /Authorization/);
+    assert.match(code, /Bearer /);
+    assert.doesNotMatch(code, /\/batch|<string>/);
+  }
+  assert.ok(snippets[0][2].includes('WALLETLINK_API_KEY:?'));
+  const schema = readFileSync('docs-site/openapi.yaml', 'utf8')
+    .split('#/components/schemas/EstimateRequest')[1]
+    .split('responses:')[0];
+  assert.deepEqual(schema.match(/0x[a-f0-9]{40}/g), SAMPLE_WALLETS);
+});

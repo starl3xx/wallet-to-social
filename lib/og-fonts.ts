@@ -6,7 +6,7 @@
  * cannot read woff2 either, which is why `public/fonts` carries `.ttf`
  * duplicates of the three weights used here alongside the woff2 the site loads.
  *
- * These routes run on the edge, so there is no filesystem to read from. Fetching
+ * The blog route runs on the edge without a filesystem. Fetching
  * by URL is the same mechanism the generators already use for the logo.
  *
  * Weight coverage is deliberate and minimal. Every weight added here is another

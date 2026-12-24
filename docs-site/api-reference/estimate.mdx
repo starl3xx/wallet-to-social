@@ -16,11 +16,12 @@ can cost one match.
 ## Request
 
 Set `WALLETLINK_API_KEY` in your terminal as shown in the
-[quickstart](/quickstart#estimate-the-cost-first). This example uses ten
-synthetic addresses. For CSV input or Postman, use the
+[quickstart](/quickstart#estimate-the-cost-first). The examples use the same ten synthetic addresses, ending in a1 through aa. For CSV input or Postman, use the
 [wallet list starter kit](https://walletlink.social/wallet-to-social-api#starter-kit).
 
-```bash
+<RequestExample>
+
+```bash cURL
 curl --fail-with-body --silent --show-error https://walletlink.social/api/v1/estimate \
   -H "Authorization: Bearer ${WALLETLINK_API_KEY:?Set WALLETLINK_API_KEY}" \
   -H "Content-Type: application/json" \
@@ -37,6 +38,131 @@ curl --fail-with-body --silent --show-error https://walletlink.social/api/v1/est
     "0x00000000000000000000000000000000000000aa"
   ]}'
 ```
+
+```python Python
+import json, os, urllib.request
+
+key = os.environ.get("WALLETLINK_API_KEY")
+if not key:
+    raise SystemExit("Set WALLETLINK_API_KEY")
+wallets = [f"0x{n:040x}" for n in range(161, 171)]
+request = urllib.request.Request(
+    "https://walletlink.social/api/v1/estimate",
+    data=json.dumps({"wallets": wallets}).encode(),
+    headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+)
+with urllib.request.urlopen(request, timeout=30) as response:
+    print(response.read().decode())
+```
+
+```javascript JavaScript
+// Node.js 18 or later
+const key = process.env.WALLETLINK_API_KEY;
+if (!key) throw new Error('Set WALLETLINK_API_KEY');
+const wallets = Array.from(
+  { length: 10 },
+  (_, i) => '0x' + (161 + i).toString(16).padStart(40, '0')
+);
+fetch('https://walletlink.social/api/v1/estimate', {
+  method: 'POST',
+  redirect: 'error',
+  headers: {
+    Authorization: 'Bearer ' + key,
+    'Content-Type': 'application/json',
+  },
+  body: JSON.stringify({ wallets }),
+})
+  .then((r) => r.json())
+  .then(console.log);
+```
+
+```php PHP
+<?php
+$key = getenv("WALLETLINK_API_KEY");
+if (!$key) throw new RuntimeException("Set WALLETLINK_API_KEY");
+$wallets = array_map(fn($n) => sprintf("0x%040x", $n), range(161, 170));
+$req = curl_init("https://walletlink.social/api/v1/estimate");
+curl_setopt_array($req, [
+    CURLOPT_HTTPHEADER => ["Authorization: Bearer $key", "Content-Type: application/json"],
+    CURLOPT_POSTFIELDS => json_encode(["wallets" => $wallets]),
+    CURLOPT_TIMEOUT => 30,
+]);
+curl_exec($req);
+```
+
+```go Go
+package main
+
+import (
+    "bytes"
+    "encoding/json"
+    "fmt"
+    "io"
+    "net/http"
+    "os"
+    "time"
+)
+
+func main() {
+    key := os.Getenv("WALLETLINK_API_KEY")
+    if key == "" { panic("Set WALLETLINK_API_KEY") }
+    wallets := make([]string, 10)
+    for i := range wallets { wallets[i] = fmt.Sprintf("0x%040x", 161+i) }
+    body, err := json.Marshal(map[string][]string{"wallets": wallets})
+    if err != nil { panic(err) }
+    req, err := http.NewRequest("POST", "https://walletlink.social/api/v1/estimate", bytes.NewReader(body))
+    if err != nil { panic(err) }
+    req.Header.Set("Content-Type", "application/json")
+    req.Header.Set("Authorization", "Bearer "+key)
+    client := http.Client{Timeout: 30 * time.Second}
+    res, err := client.Do(req)
+    if err != nil { panic(err) }
+    defer res.Body.Close()
+    io.Copy(os.Stdout, res.Body)
+}
+```
+
+```java Java
+// Java 11 or later
+import java.net.URI;
+import java.net.http.*;
+import java.util.stream.*;
+
+class Estimate {
+    public static void main(String[] args) throws Exception {
+        String key = System.getenv("WALLETLINK_API_KEY");
+        if (key == null || key.isBlank()) throw new IllegalStateException("Set WALLETLINK_API_KEY");
+        String body = IntStream.range(161, 171)
+            .mapToObj(n -> String.format("\"0x%040x\"", n))
+            .collect(Collectors.joining(",", "{\"wallets\":[", "]}"));
+        HttpRequest request = HttpRequest.newBuilder(URI.create("https://walletlink.social/api/v1/estimate"))
+            .header("Authorization", "Bearer " + key)
+            .header("Content-Type", "application/json")
+            .POST(HttpRequest.BodyPublishers.ofString(body))
+            .build();
+        System.out.println(HttpClient.newHttpClient().send(request, HttpResponse.BodyHandlers.ofString()).body());
+    }
+}
+```
+
+```ruby Ruby
+require "net/http"
+require "json"
+
+key = ENV["WALLETLINK_API_KEY"]
+abort "Set WALLETLINK_API_KEY" if key.to_s.empty?
+wallets = (161..170).map { |n| format("0x%040x", n) }
+uri = URI("https://walletlink.social/api/v1/estimate")
+response = Net::HTTP.post(uri, JSON.generate(wallets: wallets),
+  "Authorization" => "Bearer " + key, "Content-Type" => "application/json")
+puts response.body
+```
+
+</RequestExample>
+
+<ParamField header="Authorization" type="string" required>
+  Use `Bearer` followed by a space and your API key. Keep the key local.
+</ParamField>
 
 <ParamField body="wallets" type="string[]" required>
   Send at most `max_batch_size` addresses (50 on the default plan). The size and
@@ -67,7 +193,9 @@ For example, suppose four of ten wallets have an indexed identity. Three of
 those four have X or Farcaster, so a batch would cost three matches at this
 snapshot. These illustrative counts are independent of the sample addresses.
 
-```json
+<ResponseExample>
+
+```json 200
 {
   "data": {
     "requested": 10,
@@ -86,6 +214,8 @@ snapshot. These illustrative counts are independent of the sample addresses.
   }
 }
 ```
+
+</ResponseExample>
 
 ## Reading the band
 

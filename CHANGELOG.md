@@ -2,6 +2,13 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (share images and API examples)
+
+- Give the finder, checker, pricing, bulk API, MCP and Base study their own
+  static share cards. Distinguish owner-published links from correlated ones.
+- Use the wallet mark in the docs. Show a complete estimate request in
+  seven languages with the same ten synthetic wallets and a local key.
+
 ### 2026-12-24 (a reusable wallet match study)
 
 - Publish the December 21 sample, aggregate rates and an embeddable Base
