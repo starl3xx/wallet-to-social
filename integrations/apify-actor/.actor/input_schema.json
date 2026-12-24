@@ -1,7 +1,7 @@
 {
   "$schema": "https://apify.com/schemas/v1/input.ide.json",
   "title": "Wallet to Twitter & Farcaster Lookup",
-  "description": "Paste wallet addresses to get the X and Farcaster accounts their owners published, or give a handle to get the wallets attested to it.",
+  "description": "Match Ethereum and EVM wallet addresses to X (Twitter) handles and Farcaster profiles. Paste an address column, inspect evidence and X account status, then export CSV or JSON. Reverse lookup is available too.",
   "type": "object",
   "schemaVersion": 1,
   "properties": {

@@ -2,6 +2,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
 import { Eyebrow } from '@/components/ui/eyebrow';
+import { SAMPLE_WALLETS } from '@/lib/batch-example';
 import { PRODUCTION_URL } from '@/lib/site-url';
 import { MCP_URL, SKILL_URL, mcpJsonBlock } from '@/lib/mcp-install';
 import {
@@ -283,8 +284,8 @@ export default function McpPage() {
         <p className="mb-8 max-w-[52ch] text-lg font-light leading-snug tracking-[var(--tracking-lead)] text-muted-foreground">
           A remote MCP server at one URL. {TOOLS.length} tools over the same
           handlers, the same key and the same credits as the REST API, so an
-          agent can resolve a wallet to the accounts its owner published without
-          a person reading a reference first.
+          agent can find accounts linked to a wallet without a person reading a
+          reference first.
         </p>
 
         <Eyebrow className="mb-2">Endpoint</Eyebrow>
@@ -301,6 +302,35 @@ export default function McpPage() {
           with no credential at all, so an agent can see what is on offer before
           anything is bought. Calling a tool needs one.
         </p>
+
+        <section id="estimate" className="mt-12 scroll-mt-24">
+          <h2 className="mb-3 text-2xl font-light tracking-[var(--tracking-title)]">
+            Estimate a list before spending matches
+          </h2>
+          <p className="max-w-[65ch] text-muted-foreground">
+            Connect with OAuth or configure a free API key in your client. Keep
+            the key out of chat. Try this prompt with {SAMPLE_WALLETS.length}{' '}
+            synthetic wallets. You get counts only, which may be zero. The
+            estimate uses one rate unit per address and no matches.
+          </p>
+          <details className="my-4">
+            <summary className="mb-3 cursor-pointer text-accent-brand">
+              Show example prompt
+            </summary>
+            <CodeBlock>{`Use only walletlink_estimate_list with these addresses.
+Show the estimated match cost for an indexed batch.
+Explain what an unchecked address means. Stop there.
+Do not resolve profiles or submit a job.
+${SAMPLE_WALLETS.join('\n')}`}</CodeBlock>
+          </details>
+          <Link
+            href="/wallet-to-social-api#prepare"
+            prefetch={false}
+            className="text-accent-brand hover:underline"
+          >
+            Prepare your own CSV locally
+          </Link>
+        </section>
 
         <section className="mt-16">
           <h2 className="mb-3 text-2xl font-light tracking-[var(--tracking-title)]">

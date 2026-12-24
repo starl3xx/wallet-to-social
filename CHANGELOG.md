@@ -2,6 +2,12 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (try an estimate from the docs, MCP and Apify)
+
+- Start with a local CSV and a free key, or use the same ten synthetic
+  addresses in an MCP client. Separate match costs from rate limits and
+  distinguish linked accounts from live ones on Apify.
+
 ### 2026-12-24 (one next step in each welcome email)
 
 - Explain how matches count and how to estimate a batch with a free API
