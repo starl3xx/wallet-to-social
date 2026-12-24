@@ -134,6 +134,10 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ wins }, { headers: CACHE_HEADERS });
   } catch (error) {
     console.error('Wins fetch error:', error);
-    return NextResponse.json({ wins: [] });
+    // A failed read must not replace a good feed with a six-hour empty one.
+    return NextResponse.json(
+      { wins: [] },
+      { status: 503, headers: { 'Cache-Control': 'no-store' } }
+    );
   }
 }

@@ -78,6 +78,7 @@ export const RecentWins = memo(function RecentWins() {
     const cacheMs = 6 * 60 * 60 * 1000;
     let refreshAt = 0;
     let retried = false;
+    let staleDelay = tickMs;
 
     async function fetchWins(startedAt: number) {
       try {
@@ -89,8 +90,16 @@ export const RecentWins = memo(function RecentWins() {
         // A response near the end of its edge lifetime should not get
         // another full six hours in an open tab.
         const ageMs = Number(res.headers.get('age')) * 1000;
-        if (ageMs > 0 && ageMs < cacheMs) {
-          refreshAt = startedAt + Math.max(tickMs, cacheMs - ageMs);
+        if (ageMs >= cacheMs || res.headers.get('x-vercel-cache') === 'STALE') {
+          // The edge is revalidating. Back off if it keeps returning stale
+          // data so a prolonged outage cannot bring back constant polling.
+          refreshAt = startedAt + staleDelay;
+          staleDelay = Math.min(cacheMs, staleDelay * 2);
+        } else {
+          staleDelay = tickMs;
+          if (ageMs > 0) {
+            refreshAt = startedAt + Math.max(tickMs, cacheMs - ageMs);
+          }
         }
         retried = false;
       } catch (error) {

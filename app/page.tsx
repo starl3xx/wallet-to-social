@@ -571,6 +571,10 @@ export default function Home() {
      */
     if (window.location.search.includes('lookup=')) return;
 
+    // The bulk links ask for a new list. Leave both saved-job pointers
+    // untouched so an ordinary visit can still resume the prior lookup.
+    if (window.location.hash === '#bulk-lookup') return;
+
     const savedJobId = localStorage.getItem('currentJobId');
     if (savedJobId) {
       // Check if job still exists and get its status
@@ -688,6 +692,16 @@ export default function Home() {
       })
       .catch(() => forgetGatedJob());
   }, []);
+
+  // Once a list replaces the uploader, a reload should resume the job again.
+  useEffect(() => {
+    if (state === 'upload' || window.location.hash !== '#bulk-lookup') return;
+    window.history.replaceState(
+      window.history.state,
+      '',
+      window.location.pathname + window.location.search
+    );
+  }, [state]);
 
   // The buy-credits modal is owned by the layout (see UpgradeModalProvider),
   // so the header can open it on every page. This wrapper is what every call

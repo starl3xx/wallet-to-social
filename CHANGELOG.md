@@ -66,8 +66,11 @@ grant has always written `rail: 'x402'`; the card grant wrote nothing.
 - The bulk API guide and the homepage can prepare an address-only JSON file
   in the browser. Python, curl and TypeScript examples start with a free
   estimate and show the metered batch call separately.
-- The recent wins feed refreshes on visible tabs at the six-hour cache
-  interval. Relative times update locally between requests.
+- The recent wins feed respects cache age and pauses in hidden tabs.
+  A failed read returns an uncached 503 so the page can keep its last
+  good results and retry once. Relative times update locally.
+- Opening the uploader from a bulk link leaves a saved job available to
+  resume on an ordinary visit. Loading a list clears the uploader anchor.
 
 ### 2026-12-21 (NFT imports read every holder)
 
