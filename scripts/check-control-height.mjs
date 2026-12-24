@@ -79,15 +79,17 @@ const TOLERANCE = 0.5;
 
 /**
  * Phone widths first, because that is where the bug lived. 320 and 360 are the
- * two the design language names; 390 is the most common phone in use; 768 and
- * 1280 confirm the desktop side of every `sm:` branch.
+ * two the design language names. Check the first pixel of each breakpoint
+ * in the header. A 767px row passed at 768 but clipped Sign in at 640.
  */
 const VIEWPORTS = [
   { width: 320, height: 844, mobile: true },
   { width: 360, height: 844, mobile: true },
   { width: 390, height: 844, mobile: true },
   { width: 430, height: 932, mobile: true },
+  { width: 640, height: 960, mobile: false },
   { width: 768, height: 1024, mobile: false },
+  { width: 1024, height: 900, mobile: false },
   { width: 1280, height: 900, mobile: false },
 ];
 
@@ -97,7 +99,7 @@ const VIEWPORTS = [
  * secretless run it is an empty page and would assert nothing while looking
  * like coverage.
  */
-const PATHS = ['/', '/check', '/pricing'];
+const PATHS = ['/', '/wallet-to-social-api', '/check', '/pricing'];
 
 /**
  * The floor that stops a blank page from passing.

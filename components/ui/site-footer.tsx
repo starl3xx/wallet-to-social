@@ -83,13 +83,8 @@ export function SiteFooter() {
               Wallet addresses to the identities their owners published.
               Attested, never inferred.
             </p>
-            {/* Below `sm` only, because above it the control is in the header.
-                The header row wants 606px and cannot shrink, and this control is
-                132px of that, so a phone gets it here where there is room. The
-                two are mutually exclusive: there is never a second one on
-                screen, which is the whole reason this carries `sm:hidden`
-                rather than simply existing. */}
-            <div className="mt-4 sm:hidden">
+            {/* PageShell shows the same control in the header at lg. */}
+            <div className="mt-4 lg:hidden">
               <ThemeToggle />
             </div>
             {/* The round 34px icon control, the same object as the overflow

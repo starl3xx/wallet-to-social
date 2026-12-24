@@ -56,6 +56,14 @@ grant has always written `rail: 'x402'`; the card grant wrote nothing.
 - One new assertion, read inside the card grant's own insert, and one seeded
   defect that fails it.
 
+### 2026-12-23 (header on phones and tablets)
+
+- Sign in and the account menu stay within reach at tablet widths. The theme
+  control is in the footer below 1024px. A long paid balance can wrap with
+  its controls on a narrow phone.
+- The layout check now covers the bulk API guide and tests the 640px and
+  1024px breakpoints.
+
 ### 2026-12-23 (bulk wallet lookup)
 
 - The homepage opens with the file picker and a worked example. Single-wallet

@@ -389,10 +389,9 @@ while no larger scale existed. The size gap IS the hierarchy.
 | `--height-control-compact` | 28  | table-row and dense admin controls                                       |
 | `--height-control-micro`   | 24  | chart timeframe/filter rows only; the WCAG 2.2 floor exactly             |
 
-**The header is standard-tier by arithmetic**, stated here so no reskin raises
-it: two 34px squares put the phone header at 316px against 320. Hero never
-enters the header, which is why the arithmetic survives the ladder. 48 rather
-than 52 because 48 is on the nine-step spacing scale.
+**Keep header controls at 34px.** The avatar and collapsed Buy credits
+button both use the square control size. The 48px hero tier is for the main
+action in the body.
 
 **Hit areas are bought per axis**, and the `::after` inset may never exceed
 half the smallest gap to a neighbouring target on that axis. In a table the
@@ -411,12 +410,9 @@ the guard does not read them; they are named here so the ladder cannot be
 Heights derived from padding can never agree across different font
 sizes, which is how three heights ended up in one header.
 
-**It is a width as much as a height.** `size-control` takes both from the same
-token, so raising it moves the header row, not just the control. The phone
-header fits 320px with 4px to spare, and two of its parts are 34px squares: the
-avatar and the collapsed Buy credits. At 44px that row is 336px, which is 16px
-over the screen the whole "header on a phone" section exists to fit. That is the
-argument against raising the token, and it is arithmetic rather than taste.
+**It is a width as much as a height.** `size-control` sets both dimensions.
+Raising two square controls from 34px to 44px takes another 20px from the
+space available for a balance and the brand.
 
 34px is under Apple's 44pt recommendation and above the WCAG 2.2 AA floor, which
 is 24px. Every control on the homepage meets AA. Where 44 is genuinely wanted it
@@ -473,43 +469,23 @@ the blog post centred it while /check and the blog index did not; one rule.) On 
 the header, the prose, the back link and the CTA, so all four share one left
 edge; `ch` is computed from the wrapper's size, not the prose's.
 
-### The header on a phone
+### The header on a phone or tablet
 
-A row of `flex-none`, `whitespace-nowrap` parts has one width, and it is the
-same width on a phone as on a desktop. The header measured **606px and never
-shrank**, so it overflowed every phone made: by 231px at 375, by 286px at 320.
-Nothing caught it, because nothing overflowed _its own_ box; the row simply
-pushed past the viewport.
+The shared header must keep Sign in, Buy credits and the account menu reachable
+without horizontal scrolling. A signed-out row previously reached 767px at a
+640px viewport. Testing at 768px alone missed the problem.
 
-The 606px, measured with Söhne loaded: 48 padding, 36 mark, 162 wordmark, 30
-gaps, and **338 of actions**. Actions are always the problem, because the brand
-is one object and the actions are four.
+| Minimum width | Header treatment                                                                                                           |
+| ------------- | -------------------------------------------------------------------------------------------------------------------------- |
+| 320px         | Use the 28px mark and 20px wordmark. Keep the label on Sign in. Use the named icon for Buy credits and hide the free chip. |
+| 640px (`sm`)  | Show the domain suffix, free chip and Buy credits label. Keep the smaller mark and wordmark.                               |
+| 768px (`md`)  | Increase the mark to 36px and the wordmark to 30px.                                                                        |
+| 1024px (`lg`) | Move the 132px theme toggle from the footer to the header. Show exactly one toggle at every width.                         |
 
-What gives, below `sm`, and why each is defensible on its own and not only for
-space:
-
-| Part                    | Below `sm`          | Why                                                                   |
-| ----------------------- | ------------------- | --------------------------------------------------------------------- |
-| `.social`               | hidden              | the address, not the name; 46px                                       |
-| Theme toggle            | moves to the footer | 132px, and the footer is on every page                                |
-| "Free · N matches" chip | hidden              | a visitor with no account does not need a badge saying so; 61px       |
-| Mark and wordmark       | 28px / 20px         | steps down as one lockup, not a shrunken word beside a full-size mark |
-
-An account holding credits keeps its balance chip at every width, for the same
-reason the free chip goes: the chip is the only thing saying the account is
-paid, and the balance is the one number a buyer came back to check. The row can
-afford it because a signed-in row carries an avatar instead of "Sign in" and the
-Buy credits button collapses to the icon control (`size="icon"`, named by
-`aria-label`) below `sm`; measure it anyway. Legacy Pro
-and Unlimited keep their chip too: those rows are shorter still, with no Buy
-credits button at all.
-
-That brings it to **316px**, which clears 320 by 4px and 375 by 59. Desktop is
-untouched at 606px.
-
-**Measure a header before trusting it.** Every part here was individually
-on-system, and the row was unusable on the most common screen size the product
-has.
+A paying customer can always see their balance. If a long balance leaves
+too little room on a phone, the account controls move together to a second
+line. Legacy accounts keep their tier badge. Check these states with the
+fonts loaded and verify the rightmost control stays inside the page gutter.
 
 ### The page on a phone
 
@@ -1015,7 +991,7 @@ recorded below:
 | `scripts/check-design-language.mjs` | radius, elevation, arbitrary type sizes (px and rem; the 11px size may be written only inside `Eyebrow`, `Badge` and the micro `Button` size), the uppercase label, hairline opacity (every tint included), the unadapted `primary` token, the wrong icon library, `transition-colors` and `transition-all`, a `/NN` wash on a surface token, a tracking literal, plus three whole-file rules: `role="menu"`, a submit disabled on an empty field, and `aria-invalid` driven by a shared error slot |
 | `scripts/check-contrast.mjs`        | WCAG AA in both themes: 4.5:1 text, 3:1 control edges, **and each badge hue on its own tint**                                                                                                                                                                                                                                                                                                                                                                                                       |
 | `scripts/check-house-style.mjs`     | onchain as one word, no em dash, no spaced hyphen standing in for one, the ellipsis character, curly apostrophes in UI copy, American English. Reads JSX text, prose-shaped string literals and Markdown outside code fences; never comments, identifiers or data values                                                                                                                                                                                                                            |
-| `scripts/check-control-height.mjs`  | **rendered** height: every visible element declaring any ladder token (`h-control`, `-hero`, `-compact`, `-micro`, `size-` twins) measures that token, on three pages at six widths, plus no sideways scroll                                                                                                                                                                                                                                                                                        |
+| `scripts/check-control-height.mjs`  | **rendered** height: every visible element declaring any ladder token (`h-control`, `-hero`, `-compact`, `-micro`, `size-` twins) measures that token, on four pages at eight widths, plus no sideways scroll                                                                                                                                                                                                                                                                                       |
 | `eslint.config.mjs`                 | the palette rule, in the editor                                                                                                                                                                                                                                                                                                                                                                                                                                                                     |
 
 Every guard runs its **own fixtures first**, so one that has stopped working

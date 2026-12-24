@@ -42,11 +42,11 @@ import { cn } from '@/lib/utils';
  */
 const LOCKUP = {
   header: {
-    mark: 'h-7 w-7 sm:h-9 sm:w-9',
+    mark: 'h-7 w-7 md:h-9 md:w-9',
     // text-3xl (30px), not the 32px it was: 32 is not a step on the type
     // scale, and at 30px the tracking token is the title one, so both values
     // come from the system. The header row is 10px narrower for it.
-    word: 'text-xl tracking-[var(--tracking-title)] sm:text-3xl',
+    word: 'text-xl tracking-[var(--tracking-title)] md:text-3xl',
   },
   footer: {
     mark: 'h-7 w-7',
