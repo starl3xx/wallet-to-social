@@ -2,6 +2,26 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-23 (a card sale records that it was a card sale)
+
+**The first card pack was stored with no payment rail.** A Campaign pack sold
+by card on 2026-12-22. Its credits, its sale event and its terms acceptance
+were all recorded correctly, but its `credit_lots.rail` was NULL. The onchain
+grant has always written `rail: 'x402'`; the card grant wrote nothing.
+
+- **The admin Purchases table filed the sale under "(unknown)".** NULL is the
+  value the schema keeps for lots older than the column. Revenue figures were
+  not affected: the admin Revenue panel reads payments from Stripe directly,
+  and the weekly growth report takes the rail from the buyer's account, not
+  from this column.
+- **The card grant now writes `rail: 'stripe'`.** New card sales are labeled
+  correctly from this change on. The one existing row was corrected by hand
+  on 2026-12-23, with one `UPDATE` keyed on its lot id and its Stripe payment
+  id. That is not a guessed backfill: the payment is in Stripe, and its
+  `payment_completed` event already said `rail: 'stripe'`.
+- One new assertion, read inside the card grant's own insert, and one seeded
+  defect that fails it.
+
 ### 2026-12-21 (NFT imports read every holder)
 
 **A large NFT collection could import as a partial holder list that said it was

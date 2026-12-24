@@ -907,6 +907,11 @@ export async function grantPack(
       amountCents,
       stripePaymentId,
       ...termsColumns(terms),
+      // The onchain twin below always said `rail: 'x402'`; this one said
+      // nothing, so every card sale was stored as NULL, which the schema
+      // reserves for lots older than the column. The first card pack
+      // (2026-12-22) showed up in the admin Purchases table as "(unknown)".
+      rail: 'stripe',
       expiresAt,
     });
     await bookSale(userId, pack, amountCents, 'stripe', stripePaymentId);
