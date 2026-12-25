@@ -5,7 +5,14 @@ import { neonConfig } from '@neondatabase/serverless';
 import { saveHolderListing } from '@/lib/holder-build';
 import HoldersHubPage from '@/app/holders/page';
 import { renderToStaticMarkup } from 'react-dom/server';
-import type { ListedHolderCollection } from '@/lib/holder-pages';
+import {
+  listHolderCollectionsCached,
+  getHolderOverlapCached,
+  holderKey,
+  readHolderOverlaps,
+  getHolderOverlap,
+  type ListedHolderCollection,
+} from '@/lib/holder-pages';
 import sitemap from '@/app/sitemap';
 import { withHolderListing } from './holder-build';
 
@@ -176,4 +183,91 @@ test('empty live data never replaces a working directory or sitemap', async () =
     withHolderListing(() => assert.fail('called Next')),
     /empty or invalid/
   );
+});
+
+test('a cache hit from a previous deployment filters blank links without running either aggregate', async () => {
+  const key = holderKey(rows[0].chain, rows[0].address);
+  const old = [
+    ...rows,
+    { ...rows[0], name: '' },
+    { ...rows[0], name: '\u00a0' },
+    { ...rows[0], name: ' Unknown Token' },
+  ];
+  const seen: string[] = [];
+  const prior = Object.getOwnPropertyDescriptor(
+    globalThis,
+    '__incrementalCache'
+  );
+  Object.defineProperty(globalThis, '__incrementalCache', {
+    configurable: true,
+    value: {
+      generateSimpleCacheKey: async (k: string) => k,
+      get: async (k: string) => {
+        seen.push(k);
+        const value = k.includes('holder-list-') ? old : { [key]: old };
+        return {
+          isStale: false,
+          value: { kind: 'FETCH', data: { body: JSON.stringify(value) } },
+        };
+      },
+    },
+  });
+  calls.length = 0;
+  try {
+    assert.deepEqual(await listHolderCollectionsCached(), rows);
+    assert.deepEqual(
+      await getHolderOverlapCached(rows[0].chain, rows[0].address),
+      rows
+    );
+    assert.equal(seen.length, 2);
+    assert.deepEqual(calls, []);
+  } finally {
+    if (prior) Object.defineProperty(globalThis, '__incrementalCache', prior);
+    else Reflect.deleteProperty(globalThis, '__incrementalCache');
+  }
+});
+
+test('both overlap queries omit names only JavaScript trims', async () => {
+  const prior = neonConfig.fetchFunction;
+  const source = rows[0];
+  const destination = rows[1];
+  const fields = [
+    'address',
+    'chain',
+    'name',
+    'sharedHolders',
+    'forChain',
+    'forAddress',
+  ];
+  neonConfig.fetchFunction = async () =>
+    Response.json({
+      command: 'SELECT',
+      rowCount: 2,
+      fields: fields.map((name) => ({
+        name,
+        dataTypeID: name === 'sharedHolders' ? 23 : 25,
+      })),
+      rows: ['\u00a0', destination.name].map((name) => [
+        destination.address,
+        destination.chain,
+        name,
+        '23',
+        source.chain,
+        source.address,
+      ]),
+    });
+  try {
+    const direct = await getHolderOverlap(source.chain, source.address);
+    const bulk = await readHolderOverlaps();
+    assert.deepEqual(
+      direct.map((r) => r.name),
+      [destination.name]
+    );
+    assert.deepEqual(
+      bulk[holderKey(source.chain, source.address)].map((r) => r.name),
+      [destination.name]
+    );
+  } finally {
+    neonConfig.fetchFunction = prior;
+  }
 });

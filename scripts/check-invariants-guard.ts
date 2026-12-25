@@ -5347,8 +5347,8 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'STA-77 an accessor indexes the snapshot directly, so a crafted URL reads Object.prototype',
     file: 'lib/holder-pages.ts',
-    from: '  return ownEntry(overlaps, holderKey(chain, address)) ?? [];',
-    to: '  return overlaps[holderKey(chain, address)] ?? [];',
+    from: '  const rows = ownEntry(overlaps, holderKey(chain, address)) ?? [];',
+    to: '  const rows = overlaps[holderKey(chain, address)] ?? [];',
   },
   {
     name: 'STA-77 the holder page reads a per-report query again',
@@ -5407,8 +5407,8 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'STA-77 a holder entry is a bare unstable_cache again, keyed per compiled layer',
     file: 'lib/holder-pages.ts',
-    from: "export const listHolderCollectionsCached = sharedCache(\n  'holder-list-v1',\n  listHolderCollections,\n  HOLDER_CACHE\n);",
-    to: "export const listHolderCollectionsCached = Object.assign(\n  unstable_cache(listHolderCollections, ['holder-list-v1', CACHE_ENV], HOLDER_CACHE),\n  { direct: listHolderCollections }\n);",
+    from: "const readHolderListingCached = sharedCache(\n  'holder-list-v1',\n  listHolderCollections,\n  HOLDER_CACHE\n);",
+    to: "const readHolderListingCached = Object.assign(\n  unstable_cache(listHolderCollections, ['holder-list-v1', CACHE_ENV], HOLDER_CACHE),\n  { direct: listHolderCollections }\n);",
   },
   {
     name: 'STA-77 an accessor reads past the render cache, so a cold page runs the bulk query twice',

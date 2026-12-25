@@ -552,7 +552,7 @@ export async function getHolderOverlap(
     ORDER BY count(*) DESC
     LIMIT ${limit}
   `)) as unknown as { rows: HolderOverlap[] };
-  return result.rows;
+  return result.rows.filter((row) => isNamed(row.name));
 }
 
 export function chainLabel(chain: string): string {
@@ -767,11 +767,18 @@ const HOLDER_CACHE = {
   tags: [HOLDER_DATA_TAG],
 };
 
-export const listHolderCollectionsCached = sharedCache(
+const readHolderListingCached = sharedCache(
   'holder-list-v1',
   listHolderCollections,
   HOLDER_CACHE
 );
+
+// The stored shape is unchanged. Apply the display policy after cache reads
+// too, so older entries are safe without forcing a cold aggregate on deploy.
+export async function listHolderCollectionsCached() {
+  const rows = await readHolderListingCached();
+  return rows.filter((row) => isNamed(row.name));
+}
 
 /**
  * # One snapshot for every report, not one query per report
@@ -953,6 +960,7 @@ export async function readHolderOverlaps(): Promise<
   };
   const overlaps: Record<string, HolderOverlap[]> = {};
   for (const { forAddress, forChain, ...row } of result.rows) {
+    if (!isNamed(row.name)) continue;
     (overlaps[holderKey(forChain, forAddress)] ??= []).push(row);
   }
   return overlaps;
@@ -1026,7 +1034,8 @@ export async function getHolderOverlapCached(
   address: string
 ): Promise<HolderOverlap[]> {
   const overlaps = await overlapsThisRender();
-  return ownEntry(overlaps, holderKey(chain, address)) ?? [];
+  const rows = ownEntry(overlaps, holderKey(chain, address)) ?? [];
+  return rows.filter((row) => isNamed(row.name));
 }
 
 /** The collection and its stats from one read, for a caller with no render. */
