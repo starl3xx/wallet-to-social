@@ -1309,6 +1309,15 @@ print them. This is the same split `/check` publishes in prose; the public
   `lib/starter-collections.ts` (a week, tag `holder-data`, keyed by
   `CACHE_ENV` from `lib/cache-env.ts`). `/api/cron/warm-holders?phase=expire`
   (07:28 UTC) expires them; the plain call (07:30) regenerates.
+- **Holder directory at build time.** The existing 07:30 UTC warm saves the
+  public listing in one `ingest_state` row (`holder_build_listing_v1`).
+  `npm run build` runs `scripts/build.ts`. On production with a database,
+  `scripts/holder-build.ts` reads the row or computes the listing once if
+  the copy is missing, invalid or older than 26 hours. It passes a temporary
+  file to the Next build child and removes it on exit. `holderPageListing`
+  in `lib/holder-build.ts` reads the file for the hub and sitemap, keeping
+  the aggregate outside both page timers. Runtime regeneration still reads
+  the tagged cache. No new cron or per-visit write.
 - **One holder snapshot for every report (STA-77, PR #432).** The holder
   pages and the markdown mirror read `getHolderCollectionCached`,
   `getHolderStatsCached` and `getHolderOverlapCached`, which look up two

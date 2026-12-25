@@ -2,12 +2,12 @@ import type { MetadataRoute } from 'next';
 import { getAllPosts } from '@/lib/blog';
 import {
   holderSitemapPriority,
-  listHolderCollectionsCached,
   SITEMAP_MIN_REACHABLE,
 } from '@/lib/holder-pages';
+import { holderPageListing } from '@/lib/holder-build';
 
 /**
- * Regenerate hourly, on the same cadence as the holder pages themselves.
+ * Refresh daily alongside the holder directory.
  *
  * Without this the route is an async function Next prerenders once, so the
  * sitemap freezes at build time: the daily seed cron adds collections that
@@ -42,7 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
    * crawl", and it had been borrowing the answer to the first. See
    * SITEMAP_MIN_REACHABLE for what Search Console said about that.
    */
-  const holderCollections = await listHolderCollectionsCached();
+  const holderCollections = await holderPageListing();
   const holderEntries: MetadataRoute.Sitemap = holderCollections
     .filter((c) => c.reachableAny >= SITEMAP_MIN_REACHABLE)
     .map((c) => ({

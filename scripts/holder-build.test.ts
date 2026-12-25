@@ -1,0 +1,141 @@
+import assert from 'node:assert/strict';
+import { existsSync } from 'node:fs';
+import { test } from 'node:test';
+import { neonConfig } from '@neondatabase/serverless';
+import { saveHolderListing } from '@/lib/holder-build';
+import HoldersHubPage from '@/app/holders/page';
+import { renderToStaticMarkup } from 'react-dom/server';
+import type { ListedHolderCollection } from '@/lib/holder-pages';
+import sitemap from '@/app/sitemap';
+import { withHolderListing } from './holder-build';
+
+// Exercise the actual DB driver with synthetic results. No credentials or network.
+process.env.DATABASE_URL = 'postgres://test:test@holders.invalid/test';
+process.env.USE_CONNECTION_POOLING = 'false';
+const rows: ListedHolderCollection[] = [100, 99].map((reachableAny, index) => ({
+  chain: 'base',
+  address: '0x' + String(index + 1).repeat(40),
+  name: 'Example ' + index,
+  symbol: null,
+  contractType: 'erc721',
+  holdersImported: 500,
+  totalHolders: 500,
+  lastSeenAt: '2026-12-20T00:00:00.000Z',
+  reachableAny,
+}));
+
+let saved: unknown;
+let live = rows;
+const calls: string[] = [];
+neonConfig.fetchFunction = async (_url: string, init: RequestInit) => {
+  const { query, params } = JSON.parse(String(init.body));
+  let result: unknown[][] = [];
+  let fields: { name: string; dataTypeID: number }[] = [];
+  if (query.includes('INSERT INTO ingest_state')) {
+    calls.push('save');
+    saved = JSON.parse(params[1]);
+  } else if (query.includes('FROM ingest_state')) {
+    calls.push('read');
+    if (saved === 'unavailable') throw new Error('read failed');
+    fields = [{ name: 'value', dataTypeID: 3802 }];
+    if (saved) result = [[JSON.stringify(saved)]];
+  } else if (query.includes('FROM wallet_holdings')) {
+    calls.push('scan');
+    fields = Object.keys(rows[0]).map((name) => ({
+      name,
+      dataTypeID:
+        typeof rows[0][name as keyof ListedHolderCollection] === 'number'
+          ? 23
+          : 25,
+    }));
+    result = live.map((row) =>
+      Object.values(row).map((v) => (v === null ? null : String(v)))
+    );
+  } else {
+    throw new Error('Unexpected query');
+  }
+  return Response.json({
+    command: 'SELECT',
+    rowCount: result.length,
+    fields,
+    rows: result,
+  });
+};
+
+test('a preview cannot write, read or inherit the production listing', async () => {
+  calls.length = 0;
+  process.env.VERCEL_ENV = 'preview';
+  await saveHolderListing(rows);
+  const status = await withHolderListing((path) => {
+    assert.equal(path, '');
+    return 7;
+  });
+  assert.equal(status, 7);
+  assert.deepEqual(calls, []);
+});
+
+test('the daily listing feeds both pages without a holdings scan', async () => {
+  calls.length = 0;
+  process.env.VERCEL_ENV = 'production';
+  await saveHolderListing(rows);
+  await saveHolderListing([]);
+  let file = '';
+  const status = await withHolderListing(async (path) => {
+    file = path;
+    process.env.WALLETLINK_HOLDER_BUILD_FILE = path;
+    try {
+      const [hub, map] = await Promise.all([HoldersHubPage(), sitemap()]);
+      // Just the body. The surrounding navigation needs session providers.
+      const html = renderToStaticMarkup(hub.props.children);
+      for (const row of rows) {
+        assert.ok(html.includes(`href="/holders/base/${row.address}"`));
+      }
+      const reports = map.filter((entry) => entry.url.includes('/holders/'));
+      assert.deepEqual(
+        reports.map((r) => r.url),
+        [`https://walletlink.social/holders/base/${rows[0].address}`]
+      );
+      assert.deepEqual(reports[0].lastModified, new Date(rows[0].lastSeenAt));
+      return 0;
+    } finally {
+      delete process.env.WALLETLINK_HOLDER_BUILD_FILE;
+    }
+  });
+  assert.equal(status, 0);
+  assert.deepEqual(calls, ['save', 'read']);
+  assert.ok(file && !existsSync(file));
+});
+
+test('a miss or broken snapshot does one scan, even when the build fails', async () => {
+  process.env.VERCEL_ENV = 'production';
+  for (const bad of [
+    null,
+    [],
+    'unavailable',
+    [{ ...rows[0], lastSeenAt: 'bad' }],
+  ]) {
+    saved = bad;
+    calls.length = 0;
+    let file = '';
+    await assert.rejects(
+      withHolderListing((path) => {
+        file = path;
+        assert.ok(existsSync(path));
+        throw new Error('simulated build failure');
+      }),
+      /simulated build failure/
+    );
+    assert.deepEqual(calls, ['read', 'scan']);
+    assert.ok(file && !existsSync(file));
+  }
+});
+
+test('empty live data never replaces a working directory or sitemap', async () => {
+  process.env.VERCEL_ENV = 'production';
+  saved = null;
+  live = [];
+  await assert.rejects(
+    withHolderListing(() => assert.fail('called Next')),
+    /empty or invalid/
+  );
+});

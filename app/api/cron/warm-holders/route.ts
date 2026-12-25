@@ -6,6 +6,7 @@ import {
   warmHolderSnapshot,
 } from '@/lib/holder-pages';
 import { listStarterCollectionsCached } from '@/lib/starter-collections';
+import { saveHolderListing } from '@/lib/holder-build';
 import { getSiteUrl } from '@/lib/site-url';
 
 export const runtime = 'nodejs';
@@ -78,6 +79,13 @@ function expirePhase() {
 async function warmPhase() {
   const snapshot = await warmHolderSnapshot();
   const collections = await listHolderCollectionsCached();
+  // A failed handoff only costs the next build one live listing query.
+  // Keep warming the public routes even if the checkpoint write fails.
+  try {
+    await saveHolderListing(collections);
+  } catch {
+    console.error('Could not save the holder listing for production builds');
+  }
   const paths = [
     ...DAILY_PATHS,
     ...collections.map((c) => `/holders/${c.chain}/${c.address}`),

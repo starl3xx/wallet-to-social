@@ -2,6 +2,13 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-25 (holder directory build timeouts)
+
+- Give the directory and sitemap one listing before Next starts generating
+  pages. Two workers could run the same slow query and retry it after 60 seconds.
+- Save the public listing during the existing morning warm. A production
+  build without a usable copy computes it once. Previews still skip Neon.
+
 ### 2026-12-24 (checker link regression test)
 
 - Test a broken link from the handle checker to the wallet finder by
