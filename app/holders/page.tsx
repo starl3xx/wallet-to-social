@@ -2,11 +2,11 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
 import {
-  listHolderCollectionsCached,
   chainLabel,
   holderDisplayName,
   type ListedHolderCollection,
 } from '@/lib/holder-pages';
+import { holderPageListing } from '@/lib/holder-build';
 import { INDEXED_WALLETS_PLUS } from '@/lib/public-figures';
 import { breadcrumbJsonLd } from '@/lib/breadcrumbs';
 
@@ -55,7 +55,7 @@ const breadcrumbJson = breadcrumbJsonLd([
 ]);
 
 export default async function HoldersHubPage() {
-  const collections = await listHolderCollectionsCached();
+  const collections = await holderPageListing();
 
   const byChain = new Map<string, ListedHolderCollection[]>();
   for (const c of collections) {

@@ -38,6 +38,15 @@ row above can stay deterministic: the invariants check Expires against
 `SECURITY_CONTACT_VERIFIED` and never against the clock. A red is not an
 outage; renew as `docs/OPERATIONS.md` describes ("The security contact").
 Local repro: `GITHUB_TOKEN=$(gh auth token) node scripts/check-security-contact.mjs`.
+
+Use `npm run build` for production. Running `next build` directly skips
+the step that shares the holder listing between the directory and sitemap.
+Look for one `Holder build` line before static generation. The first deploy
+uses a live query. After the morning warm, expect `daily warm` and no page
+retries. Repeated `live query` lines across deployments mean the checkpoint
+needs inspection. Run `npx tsx --test scripts/holder-build.test.ts` offline
+to check both paths. A green preview alone cannot test the production read.
+
 After each production deploy, not a PR gate: `cache-warm.yml` requests every
 holder report in the sitemap so crawlers find them cached. Every preview (and
 every Mintlify deployment) starts a run whose `warm` job is skipped; that is

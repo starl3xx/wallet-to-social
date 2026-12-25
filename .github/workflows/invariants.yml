@@ -71,5 +71,7 @@ jobs:
         run: npx tsx scripts/check-batch-example.ts
       - name: Security invariants still hold
         run: npx tsx scripts/check-invariants.ts
+      - name: The holder directory and sitemap share one build listing
+        run: npx tsx --test scripts/holder-build.test.ts
       - name: Analytics waits for the insert
         run: npx tsx scripts/check-analytics-ingest.ts
