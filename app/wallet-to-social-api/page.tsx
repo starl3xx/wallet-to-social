@@ -134,11 +134,18 @@ export default function WalletToSocialApiPage() {
               unknown wallets, use an async job.
             </p>
             <Link
-              className="text-accent-brand hover:underline"
+              className="block text-accent-brand hover:underline"
               prefetch={false}
               href="/blog/dune-to-dms"
             >
               Try a Dune export with token and holder columns
+            </Link>
+            <Link
+              className="block text-accent-brand hover:underline"
+              prefetch={false}
+              href="/blog/nft-collection-wallet-identity-guide"
+            >
+              Build an NFT holder snapshot at a fixed block
             </Link>
           </div>
           <div className="min-w-0 space-y-4">

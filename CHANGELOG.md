@@ -2,6 +2,13 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (NFT holder snapshots)
+
+- Replace the incoming-transfer example with a downloadable Ethereum
+  ERC-721 balance query at a fixed block and a synthetic holder CSV.
+- Explain how to check supply, former holders and event coverage before
+  looking up profiles. Link the snapshot to the CSV and API guides.
+
 ### 2026-12-24 (wallet CSV comparisons)
 
 - Compare Cookie3, Nansen and Formo using worked examples and the same

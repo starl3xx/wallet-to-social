@@ -287,7 +287,7 @@ The blog is the question-shaped half of the site. Every post is public, dated an
 - [Sybil resistance through identity: a better approach](https://walletlink.social/blog/sybil-resistance-identity.md): attestation as a filter.
 - [How to reach your token holders on Farcaster](https://walletlink.social/blog/reach-holders-on-farcaster.md): the reachable subset, and how to use it.
 - [5 ways to use wallet identity for token holder outreach](https://walletlink.social/blog/five-ways-wallet-identity.md): the campaign patterns.
-- [Wallet identity for NFT collections: a step-by-step guide](https://walletlink.social/blog/nft-collection-wallet-identity-guide.md): a collection from snapshot to outreach list.
+- [How to find X accounts for current NFT holders](https://walletlink.social/blog/nft-collection-wallet-identity-guide.md): build an Ethereum ERC-721 snapshot at a fixed block. Includes [DuneSQL](https://walletlink.social/examples/nft-holders.sql) and a [synthetic holder CSV](https://walletlink.social/examples/nft-holders.csv).
 - [Token launch marketing: reaching your earliest holders](https://walletlink.social/blog/token-launch-marketing.md): the launch case.
 - [NFT holder engagement: from anonymous wallets to real relationships](https://walletlink.social/blog/nft-holder-engagement.md): retention after mint.
 - [Community retention: the case for direct holder outreach](https://walletlink.social/blog/community-retention-direct-outreach.md): why a channel you own beats a feed.
