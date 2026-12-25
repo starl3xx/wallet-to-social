@@ -71,11 +71,9 @@ export function ReachabilityClaim({
           </h2>
 
           <p className="text-sm text-muted-foreground">
-            Farcaster stores a verified X account as a name, written once, with
-            no account number and no later check. So when somebody renames or
-            gets suspended, nothing in the protocol notices. Every tool built on
-            those verifications carries the same dead handles, and none of them
-            can tell you which.
+            A Farcaster verification may still carry an old X username after a
+            rename. Checking the username tells you whether an account held it
+            when we looked. The name alone cannot tell you who held it.
           </p>
 
           <p className="text-sm text-muted-foreground">
@@ -99,10 +97,10 @@ export function ReachabilityClaim({
           </p>
 
           <p className="text-sm text-muted-foreground">
-            Every match now carries that answer. The handle export leaves out
-            the ones we checked and found dead, so a campaign is not sending
-            into accounts that cannot receive it. A freed name matters most:
-            somebody else may hold it now, and a message would reach a stranger.
+            The handle export leaves out suspended, unclaimed and reassigned
+            matches. An unchecked handle can still appear. To flag a
+            reassignment, we need different X account IDs for the original
+            wallet link and the latest check.
           </p>
 
           {/* The claim above is large and about other people's data. Handing over

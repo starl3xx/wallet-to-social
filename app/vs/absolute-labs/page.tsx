@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
+import { ComparisonApiNote } from '@/components/ComparisonCsv';
 import { PackPricing } from '@/components/PackPricing';
 import { PACKS, FREE_MATCHES_PER_WINDOW, FREE_WINDOW_DAYS } from '@/lib/packs';
 import { Button } from '@/components/ui/button';
@@ -106,7 +107,7 @@ const jsonLd = {
   // The file's last authored change, not the render date: a dateModified
   // taken from the clock tells a crawler every page changed today, on every
   // request. Move it when the copy moves.
-  dateModified: '2026-09-21',
+  dateModified: '2026-12-24',
   keywords:
     'absolute labs alternative, wallet relationship management, web3 CRM, wallet to social',
 };
@@ -416,7 +417,7 @@ export default function AbsoluteLabsComparison() {
                           className="mt-0.5 h-4 w-4 flex-none text-attested"
                         />
                         <span className="text-xs text-muted-foreground">
-                          (in every pack, plus an x402 rail for agents)
+                          (free API key, with x402 available for agents)
                         </span>
                       </span>
                     </td>
@@ -481,12 +482,7 @@ export default function AbsoluteLabsComparison() {
             <PackPricing />
 
             <div className="p-6 border rounded-lg bg-accent-brand-tint border-accent-brand">
-              <p className="text-sm">
-                <span className="font-medium">No contract to negotiate:</span>{' '}
-                every pack is a one-time payment and every one includes API
-                access. Credits last 12 months, and a wallet that resolves to
-                nothing is never billed.
-              </p>
+              <ComparisonApiNote />
             </div>
           </section>
 

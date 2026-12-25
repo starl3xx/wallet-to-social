@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
+import { ComparisonApiNote } from '@/components/ComparisonCsv';
 import { PackPricing } from '@/components/PackPricing';
 import { PACKS, FREE_MATCHES_PER_WINDOW, FREE_WINDOW_DAYS } from '@/lib/packs';
 import { Button } from '@/components/ui/button';
@@ -79,7 +80,7 @@ const jsonLd = {
   // The file's last authored change (`git log -1 -- app/vs/holder/page.tsx`),
   // not the render date: a dateModified taken from the clock tells a crawler
   // every page changed today, on every request. Move it when the copy moves.
-  dateModified: '2026-08-30',
+  dateModified: '2026-12-24',
   keywords:
     'holder.xyz alternative, holder xyz shut down, web3 CRM, wallet lookup',
 };
@@ -453,11 +454,7 @@ export default function HolderComparison() {
             <PackPricing />
 
             <div className="p-6 border rounded-lg bg-accent-brand-tint border-accent-brand">
-              <p className="text-sm">
-                <span className="font-medium">No subscription to replace:</span>{' '}
-                every pack is a one-time payment, and every one includes API
-                access. Pay once; what you export is yours to keep.
-              </p>
+              <ComparisonApiNote />
             </div>
           </section>
 

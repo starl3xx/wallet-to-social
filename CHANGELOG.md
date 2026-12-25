@@ -2,6 +2,13 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (wallet CSV comparisons)
+
+- Compare Cookie3, Nansen and Formo using worked examples and the same
+  synthetic holder CSV. Link directly to the local request preparer.
+- Clarify that API keys are free and the app and API share a match balance
+  on the migration and comparison pages.
+
 ### 2026-12-24 (X handle checks and wallet links)
 
 - Show the last known username status separately from wallet-specific

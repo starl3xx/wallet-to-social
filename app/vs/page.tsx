@@ -74,19 +74,19 @@ const LIVE: Comparison[] = [
     slug: 'cookie3',
     name: 'Cookie3',
     blurb:
-      'Onchain marketing analytics. Its X-to-wallet matching is capped at 10,000 accounts on every tier you can buy.',
+      'Compare campaign analytics with a wallet list lookup. See how to read an X match, an unchecked handle and a miss.',
   },
   {
     slug: 'formo',
     name: 'Formo',
     blurb:
-      'Product analytics and attribution for DeFi apps. Wallet profiles carry social handles as a feature inside it.',
+      'Compare app attribution and wallet profiles with a CSV lookup. See which column to choose for a holder list.',
   },
   {
     slug: 'nansen',
     name: 'Nansen',
     blurb:
-      'Wallet intelligence for traders and funds. Its address API returns behavior and labels, and no social account.',
+      'Compare wallet labels and linked X profiles. See how to keep both in one spreadsheet.',
   },
 ];
 
