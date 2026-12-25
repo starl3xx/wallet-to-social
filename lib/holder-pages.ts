@@ -215,6 +215,7 @@ export interface HolderOverlap {
 const PLACEHOLDER_NAME = /^unknown\b/i;
 
 export function isNamed(name: string | null | undefined): boolean {
+  name = name?.trim();
   return Boolean(name && !PLACEHOLDER_NAME.test(name));
 }
 
@@ -231,7 +232,7 @@ export function isNamed(name: string | null | undefined): boolean {
  * holding two. Checked live on 2026-09-07 over all 260 seeded_contracts names:
  * this predicate and isNamed classify every one of them the same way.
  */
-const namedContract = sql`sc.name IS NOT NULL AND sc.name !~* '^unknown([^a-z0-9_]|$)'`;
+const namedContract = sql`sc.name IS NOT NULL AND sc.name ~ '[^[:space:]]' AND sc.name !~* '^[[:space:]]*unknown([^a-z0-9_]|$)'`;
 
 /**
  * Every named collection above the listing floor; the page list, the sitemap
@@ -287,7 +288,9 @@ export async function listHolderCollections(): Promise<
       AND r.reachable >= r.holder_count * ${LISTING_MIN_RATE}::float8
     ORDER BY r.reachable DESC, sc.name
   `)) as unknown as { rows: ListedHolderCollection[] };
-  return result.rows;
+  // PostgreSQL whitespace classes depend on collation. Apply the display
+  // rule too, so an invisible name never invalidates the entire directory.
+  return result.rows.filter((row) => isNamed(row.name));
 }
 
 /**

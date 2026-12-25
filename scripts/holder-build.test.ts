@@ -113,6 +113,7 @@ test('a miss or broken snapshot does one scan, even when the build fails', async
     [],
     'unavailable',
     [{ ...rows[0], lastSeenAt: 'bad' }],
+    [{ ...rows[0], name: '' }],
   ]) {
     saved = bad;
     calls.length = 0;
@@ -127,6 +128,43 @@ test('a miss or broken snapshot does one scan, even when the build fails', async
     );
     assert.deepEqual(calls, ['read', 'scan']);
     assert.ok(file && !existsSync(file));
+  }
+});
+
+test('a mixed listing omits blank labels and retains every named report', async () => {
+  process.env.VERCEL_ENV = 'production';
+  calls.length = 0;
+  saved = null;
+  live = [
+    ...rows,
+    ...['', '  ', '\t', '\u00a0', ' Unknown Token'].map((name, i) => ({
+      ...rows[0],
+      name,
+      address: '0x' + String(i + 3).repeat(40),
+    })),
+  ];
+  try {
+    await withHolderListing(async (file) => {
+      process.env.WALLETLINK_HOLDER_BUILD_FILE = file;
+      const html = renderToStaticMarkup(
+        (await HoldersHubPage()).props.children
+      );
+      for (const row of rows) assert.ok(html.includes(row.address));
+      for (const row of live.slice(rows.length))
+        assert.ok(!html.includes(row.address));
+      const reports = (await sitemap()).filter((e) =>
+        e.url.includes('/holders/')
+      );
+      assert.deepEqual(
+        reports.map((e) => e.url),
+        [`https://walletlink.social/holders/base/${rows[0].address}`]
+      );
+      return 0;
+    });
+    assert.deepEqual(calls, ['read', 'scan']);
+  } finally {
+    delete process.env.WALLETLINK_HOLDER_BUILD_FILE;
+    live = rows;
   }
 });
 
