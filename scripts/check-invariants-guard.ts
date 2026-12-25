@@ -6541,8 +6541,8 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'STA-54: /check drops its link to the free tool page',
     file: 'app/check/page.tsx',
-    from: '              <Link href="/find-twitter-account-from-wallet-address">\n                find the X (Twitter) account behind a wallet\n              </Link>',
-    to: '              <Link href="/">find the X (Twitter) account behind a wallet</Link>',
+    from: '<Link href="/find-twitter-account-from-wallet-address">',
+    to: '<Link href="/">',
   },
   {
     name: 'STA-54: the guide drops its link to the free tool page',

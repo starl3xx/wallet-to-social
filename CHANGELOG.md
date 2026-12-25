@@ -2,6 +2,11 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (checker link regression test)
+
+- Test a broken link from the handle checker to the wallet finder by
+  changing only its destination. The check still verifies the link text.
+
 ### 2026-12-24 (NFT holder snapshots)
 
 - Replace the incoming-transfer example with a downloadable Ethereum
