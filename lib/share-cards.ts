@@ -43,8 +43,8 @@ export const cards = {
     description:
       'See the last known status and when it was checked. Even an active handle can change hands.',
     facts: [
-      ['Live', 'active at last check'],
-      ['Reassigned', 'different owner'],
+      ['Active', 'at last check'],
+      ['Unavailable', 'at last check'],
       ['Unknown', 'no status yet'],
     ],
   },

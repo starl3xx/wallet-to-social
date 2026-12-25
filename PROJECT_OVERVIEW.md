@@ -1371,6 +1371,9 @@ print them. This is the same split `/check` publishes in prose; the public
   as a `twitter_also` CSV column and included in the X list by
   `components/ExportButton.tsx`. Read by `alsoOnXForWallets` in
   `lib/handle-reachability.ts`, one query per batch.
+- The free `/api/reachability` checker reports a username’s status, date and
+  wallet count via `lib/handle-check.ts`. Only a wallet lookup can flag a
+  reassignment by comparing the stored and observed numeric X account IDs.
 - **Done (2026-08-22):** every social_graph writer that carries an incoming X
   handle refuses one equal to `twitter_renamed_from`. The sweep and the live
   lookup upsert shipped with the guard (PRs #135/#136). The fill-if-empty

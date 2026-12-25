@@ -2,6 +2,13 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (X handle checks and wallet links)
+
+- Show the last known username status separately from wallet-specific
+  reassignment evidence. Clear stale results when the input changes.
+- Link to wallet, reverse and CSV lookups from the checker. Explain the
+  account ID comparison in the data quality guide.
+
 ### 2026-12-24 (from the inbox to a first API request)
 
 - Give sign-in, purchase and welcome emails the same live-text wordmark,

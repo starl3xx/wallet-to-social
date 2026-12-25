@@ -138,11 +138,10 @@ export const REACHABILITY_LABEL: Record<Reachability, string> = {
  * what to do rather than what happened internally.
  */
 export const REACHABILITY_DETAIL: Record<Reachability, string> = {
-  live: 'The owner attested this account, and the same account still holds the handle.',
-  suspended:
-    'The owner attested this account and X has since suspended it. Messages will not arrive.',
+  live: 'This handle pointed to an active X account at the last check. A live status alone cannot confirm who holds it.',
+  suspended: 'X reported this account as unavailable at the last check.',
   unclaimed:
-    'The owner attested this handle and no account holds it now, usually a rename. Somebody else may have taken the name, so treat it as a lead rather than a contact.',
+    'No account held this name at the last check. The account may have changed its username.',
   /**
    * The strongest warning of the four, because it is the only one that is
    * confirmed rather than suspected. `unclaimed` says somebody else *may* have
@@ -153,7 +152,7 @@ export const REACHABILITY_DETAIL: Record<Reachability, string> = {
    * reaches a real, active person, and that person is not the wallet owner.
    */
   reassigned:
-    'The owner attested this handle, and it now belongs to a different live account. Messages would reach a stranger, not the wallet owner.',
+    'This handle now points to a different X account than the one linked to this wallet. Messages could reach someone else.',
 };
 
 /** True only where we checked and it reaches someone. Null where unchecked. */
