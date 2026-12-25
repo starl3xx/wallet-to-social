@@ -101,8 +101,11 @@ stopped pointing at the person who made it.
 
 ## We check, and we tell you
 
-Every X handle we hold is now resolved against X itself, and the answer travels
-with the record.
+The [free X handle checker](https://walletlink.social/check) shows the last
+recorded status, check date and linked wallet count. A live username can
+change hands. To check for a change of account, look up the original wallet.
+
+When we have a result, the wallet response includes the status and check time.
 
 ```json
 "twitter": {
@@ -115,27 +118,18 @@ with the record.
 }
 ```
 
-| `reachability` | Meaning                                                                                                                                                  |
-| -------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `live`         | The owner attested this account, and it still reaches them.                                                                                              |
-| `suspended`    | The owner attested it and X has since suspended it. Messages will not arrive.                                                                            |
-| `unclaimed`    | The owner attested it and no account holds the name now, usually a rename. Somebody else may have taken it, so treat it as a lead rather than a contact. |
-| `reassigned`   | The owner attested it and the name now belongs to a **different live account**. Messages would reach a stranger, not the wallet owner.                   |
+| `reachability` | Meaning at the last check                                                             |
+| -------------- | ------------------------------------------------------------------------------------- |
+| `live`         | The username resolved to an active X account. This alone cannot confirm identity.     |
+| `suspended`    | X reported the account as unavailable.                                                |
+| `unclaimed`    | No account held the username. The account may have changed its name.                  |
+| `reassigned`   | The username resolved to a different account ID from the one recorded for the wallet. |
 
-The three fields are **absent, not false, when we have not checked**. That is the
-same rule the verified flags follow, for the same reason.
+When there is no check result, the three reachability fields are absent.
 
-`suspended` and `unclaimed` are kept apart because they mean different things. A
-suspended account still belongs to the same person and may come back. A freed
-name may already belong to somebody else, which is the only case where an old
-record can point at a stranger rather than at nobody.
-
-`reassigned` is that case, confirmed rather than suspected. Where a source
-recorded the numeric account id alongside the wallet, we can compare it against
-the id the name resolves to today, and a mismatch is proof the name has moved on.
-It is the only state where the record looks perfectly healthy: the name resolves,
-to a real and active account, and that account is not the one that attested it.
-`reachable` is false for it, and the handle export leaves it out.
+Detecting `reassigned` requires both the original and the observed numeric X
+account IDs. If either is missing, a change can go undetected. When the IDs
+differ, `reachable` is false and the handle export leaves out that match.
 
 ### What we found when we checked
 

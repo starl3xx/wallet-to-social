@@ -25,7 +25,7 @@ Choose **holder_address**. Check that the preview says **Prepared 10 distinct wa
 
 The first two holders appear twice. One address changes case. The reader compares addresses in lowercase and keeps the last row for each wallet. If the rows represent separate positions, sum the balances by holder in your query first.
 
-For transfer data, decide whether you want senders or recipients. Either column might have more distinct addresses. A recipient at the time of a transfer might have sold since then. Use a balance snapshot for a question about current holders.
+For transfer data, decide whether you want senders or recipients. Either column might have more distinct addresses. A recipient at the time of a transfer might have sold since then. For an Ethereum ERC-721 collection, [build a holder snapshot at a fixed block](https://walletlink.social/blog/nft-collection-wallet-identity-guide) before choosing the address column.
 
 ## Recreate the file in DuneSQL
 

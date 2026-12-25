@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
+import { ComparisonCsv } from '@/components/ComparisonCsv';
 import { PackPricing } from '@/components/PackPricing';
 import {
   PACKS,
@@ -17,7 +18,7 @@ import {
   ArrowRight,
   BookOpenText,
   Check,
-  MagnifyingGlass,
+  FileCsv,
   X,
 } from '@phosphor-icons/react/dist/ssr';
 import {
@@ -47,10 +48,13 @@ import { breadcrumbJsonLd } from '@/lib/breadcrumbs';
  * rather than typed, so a pack or rate change moves the page.
  * `MEASURED_MATCH_RATE` is a display estimate and never bills anyone.
  */
+const title = 'Formo vs Walletlink for a wallet CSV';
+const description =
+  'Compare Formo wallet profiles and attribution with a one-time lookup. See the input and output columns side by side and prepare your CSV for free.';
+
 export const metadata: Metadata = {
-  title: 'walletlink.social vs Formo: Comparison (2026)',
-  description:
-    'Formo is an analytics and attribution platform for DeFi apps, with wallet profiles inside. Compare a dedicated wallet-to-social lookup priced once per match.',
+  title,
+  description,
   keywords: [
     'Formo alternative',
     'wallet profiles',
@@ -59,9 +63,8 @@ export const metadata: Metadata = {
     'crypto marketing',
   ],
   openGraph: {
-    title: 'walletlink.social vs Formo: which is right for you?',
-    description:
-      'A system of record for the users of your own app, or a lookup that takes a wallet list and returns the X and Farcaster accounts behind it.',
+    title,
+    description,
     type: 'article',
     url: 'https://walletlink.social/vs/formo',
     siteName: 'walletlink.social',
@@ -71,9 +74,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'walletlink.social vs Formo comparison',
-    description:
-      'Wallet-to-social lookups priced once, by the match, against a DeFi analytics subscription with wallet profiles inside it.',
+    title,
+    description,
     images: ['/twitter-image'],
   },
   alternates: {
@@ -84,9 +86,8 @@ export const metadata: Metadata = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Article',
-  headline: 'walletlink.social vs Formo: which is right for you?',
-  description:
-    'Detailed comparison of a dedicated wallet-to-social lookup with Formo, a product-analytics and attribution platform for DeFi apps. Compare the wallet import, the pricing model and what each returns for a list.',
+  headline: title,
+  description,
   author: {
     '@type': 'Organization',
     name: 'walletlink.social',
@@ -105,7 +106,7 @@ const jsonLd = {
   // The file's last authored change (`git log -1 -- app/vs/formo/page.tsx`),
   // not the render date: a dateModified taken from the clock tells a crawler
   // every page changed today, on every request. Move it when the copy moves.
-  dateModified: '2026-09-01',
+  dateModified: '2026-12-24',
   keywords:
     'Formo alternative, wallet profiles, wallet to social, DeFi analytics',
 };
@@ -168,24 +169,23 @@ export default function FormoComparison() {
             {/* The emphasis span is the type system's one device: a 600-weight
                 word inside a 200-weight line. Both cuts are already loaded. */}
             <h1 className="mb-4 max-w-[17ch] text-4xl font-extralight leading-[1.02] tracking-[var(--tracking-display)] sm:text-5xl">
-              A list in, the{' '}
+              Formo vs Walletlink for a{' '}
               <em className="font-semibold not-italic text-accent-brand">
-                people
-              </em>{' '}
-              out.
+                wallet CSV
+              </em>
             </h1>
             {/* The lede: 300 at 18px with the lead tracking, in the muted token. */}
             <p className="max-w-[46ch] text-lg font-light leading-snug tracking-[var(--tracking-lead)] text-muted-foreground">
-              Formo is a system of record for the users of your own DeFi app. We
-              take a wallet list you already have and return the X and Farcaster
-              accounts behind it, paid once per match.
+              Formo connects wallet profiles to activity in your app. For a list
+              you already have, Walletlink can match addresses to X and
+              Farcaster and export the results.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild>
-                <Link href="/">
-                  <MagnifyingGlass className="h-4 w-4" aria-hidden />
-                  Run a lookup
+                <Link href="/wallet-to-social-api#prepare" prefetch={false}>
+                  <FileCsv className="h-4 w-4" aria-hidden />
+                  Prepare a CSV
                 </Link>
               </Button>
               <Button asChild variant="soft">
@@ -213,10 +213,41 @@ export default function FormoComparison() {
               />
               <Figure
                 value={`$${PACKS.trial.priceCents / 100}`}
-                label="once, no subscription"
+                label="for a one-time Trial pack"
               />
             </dl>
           </header>
+
+          <ComparisonCsv title="Which column should I upload?">
+            <p className="text-muted-foreground">
+              The first sample row has two valid addresses. The contract repeats
+              on every row. Choose the holder to look for a social profile.
+            </p>
+            <dl className="grid gap-4 border-y border-border py-4 text-sm sm:grid-cols-2">
+              <div className="space-y-2">
+                <dt className="font-semibold">Sample input</dt>
+                <dd>
+                  <code>token_address</code> ends in <code>ffff</code>
+                </dd>
+                <dd>
+                  <code>holder_address</code> ends in <code>00a1</code>
+                </dd>
+              </div>
+              <div className="space-y-2">
+                <dt className="font-semibold">Example lookup export</dt>
+                <dd>
+                  <code>twitter_handle</code> is blank
+                </dd>
+                <dd>
+                  <code>farcaster</code> has a username
+                </dd>
+              </div>
+            </dl>
+            <p className="text-muted-foreground">
+              That illustrative row costs one match. A counts-only estimate uses
+              rate capacity and spends no matches.
+            </p>
+          </ComparisonCsv>
 
           <div className="mb-16">
             <ReachabilityClaim competitor="Formo" undocumented />
@@ -417,10 +448,13 @@ export default function FormoComparison() {
               </table>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              Formo figures read from formo.so/pricing and docs.formo.so on
-              2026-08-22. The monthly prices come from the billing toggle on
-              that page; the yearly ones are 20% lower. Their prices may have
-              moved since.
+              Formo figures read from the{' '}
+              <Button asChild variant="link" size="inline">
+                <a href="https://formo.so/pricing">Formo pricing page</a>
+              </Button>{' '}
+              and docs.formo.so on 2026-08-22. The monthly prices come from the
+              billing toggle on that page; the yearly ones are 20% lower. Their
+              prices may have moved since.
             </p>
           </section>
 
@@ -720,7 +754,7 @@ export default function FormoComparison() {
               install.
             </p>
             <Button asChild>
-              <Link href="/">
+              <Link href="/#bulk-lookup" prefetch={false}>
                 Run a lookup
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>

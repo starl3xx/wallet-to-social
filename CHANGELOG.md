@@ -2,6 +2,32 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-24 (checker link regression test)
+
+- Test a broken link from the handle checker to the wallet finder by
+  changing only its destination. The check still verifies the link text.
+
+### 2026-12-24 (NFT holder snapshots)
+
+- Replace the incoming-transfer example with a downloadable Ethereum
+  ERC-721 balance query at a fixed block and a synthetic holder CSV.
+- Explain how to check supply, former holders and event coverage before
+  looking up profiles. Link the snapshot to the CSV and API guides.
+
+### 2026-12-24 (wallet CSV comparisons)
+
+- Compare Cookie3, Nansen and Formo using worked examples and the same
+  synthetic holder CSV. Link directly to the local request preparer.
+- Clarify that API keys are free and the app and API share a match balance
+  on the migration and comparison pages.
+
+### 2026-12-24 (X handle checks and wallet links)
+
+- Show the last known username status separately from wallet-specific
+  reassignment evidence. Clear stale results when the input changes.
+- Link to wallet, reverse and CSV lookups from the checker. Explain the
+  account ID comparison in the data quality guide.
+
 ### 2026-12-24 (from the inbox to a first API request)
 
 - Give sign-in, purchase and welcome emails the same live-text wordmark,

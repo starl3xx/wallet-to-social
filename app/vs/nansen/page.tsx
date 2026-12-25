@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
+import { ComparisonCsv, ComparisonApiNote } from '@/components/ComparisonCsv';
 import { PackPricing } from '@/components/PackPricing';
 import { PACKS, FREE_MATCHES_PER_WINDOW, FREE_WINDOW_DAYS } from '@/lib/packs';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ import {
   ArrowRight,
   BookOpenText,
   Check,
-  MagnifyingGlass,
+  FileCsv,
   X,
 } from '@phosphor-icons/react/dist/ssr';
 import {
@@ -49,10 +50,13 @@ import { breadcrumbJsonLd } from '@/lib/breadcrumbs';
  * it never claims Nansen is worse at what Nansen does.
  */
 
+const title = 'Nansen wallet labels vs Walletlink X profiles';
+const description =
+  'Compare Nansen wallet labels with linked X and Farcaster profiles. See how to keep a label alongside a wallet lookup and prepare a CSV for free.';
+
 export const metadata: Metadata = {
-  title: 'Nansen alternative for wallet to social lookup',
-  description:
-    'Nansen tells you what a wallet does. walletlink.social tells you who published it and whether you can still reach them on X or Farcaster.',
+  title,
+  description,
   keywords: [
     'nansen alternative',
     'nansen wallet labels',
@@ -61,9 +65,8 @@ export const metadata: Metadata = {
     'onchain audience',
   ],
   openGraph: {
-    title: 'Nansen alternative for wallet to social lookup',
-    description:
-      'Nansen answers what a wallet does. We answer who is behind it, and whether the account still reaches a person.',
+    title,
+    description,
     type: 'article',
     url: 'https://walletlink.social/vs/nansen',
     siteName: 'walletlink.social',
@@ -73,9 +76,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Nansen alternative for wallet to social lookup',
-    description:
-      'Nansen answers what a wallet does. We answer who is behind it.',
+    title,
+    description,
     images: ['/twitter-image'],
   },
   alternates: {
@@ -86,9 +88,8 @@ export const metadata: Metadata = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Article',
-  headline: 'Nansen alternative for wallet to social lookup',
-  description:
-    'How Nansen and walletlink.social differ: wallet behavior and labels against owner-published social accounts with reachability checked.',
+  headline: title,
+  description,
   author: {
     '@type': 'Organization',
     name: 'walletlink.social',
@@ -107,7 +108,7 @@ const jsonLd = {
   // The file's last authored change (`git log -1 -- app/vs/nansen/page.tsx`),
   // not the render date: a dateModified taken from the clock tells a crawler
   // every page changed today, on every request. Move it when the copy moves.
-  dateModified: '2026-09-21',
+  dateModified: '2026-12-24',
   keywords: 'nansen alternative, wallet labels, wallet to twitter, onchain',
 };
 
@@ -131,22 +132,22 @@ export default function NansenComparison() {
         <article className="max-w-[68ch]">
           <header className="mb-12">
             <h1 className="mb-4 max-w-[19ch] text-4xl font-extralight leading-[1.02] tracking-[var(--tracking-display)] sm:text-5xl">
-              What it does, or{' '}
+              Nansen wallet labels and{' '}
               <em className="font-semibold not-italic text-accent-brand">
-                who it is
+                X profiles
               </em>
-              .
             </h1>
             <p className="max-w-[46ch] text-lg font-light leading-snug tracking-[var(--tracking-lead)] text-muted-foreground">
-              Nansen reads a wallet’s behavior. We read what its owner
-              published, and check whether the account still reaches a person.
+              Nansen labels help describe an address and its activity.
+              Walletlink looks for the X and Farcaster accounts linked to that
+              address. You can keep both in the same spreadsheet.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild>
-                <Link href="/">
-                  <MagnifyingGlass className="h-4 w-4" aria-hidden />
-                  Run a lookup
+                <Link href="/wallet-to-social-api#prepare" prefetch={false}>
+                  <FileCsv className="h-4 w-4" aria-hidden />
+                  Prepare a CSV
                 </Link>
               </Button>
               <Button asChild variant="soft">
@@ -171,10 +172,24 @@ export default function NansenComparison() {
               />
               <Figure
                 value={`$${PACKS.trial.priceCents / 100}`}
-                label="to start, no subscription"
+                label="for a one-time Trial pack"
               />
             </dl>
           </header>
+
+          <ComparisonCsv title="Does a wallet label tell me the X account?">
+            <p className="text-muted-foreground">
+              Suppose you tag the sample wallet ending in <code>00a1</code> as
+              “repeat buyer”. That label describes a pattern. It gives you no
+              username.
+            </p>
+            <p className="text-muted-foreground">
+              Keep the label in your sheet and send just the wallet addresses.
+              Join the results back by full address, even if the rows change
+              order. If a profile comes back, review the evidence for that link
+              separately from your label.
+            </p>
+          </ComparisonCsv>
 
           <div className="mb-16">
             <ReachabilityClaim competitor="Nansen" undocumented />
@@ -182,30 +197,27 @@ export default function NansenComparison() {
 
           <section className="mb-12">
             <h2 className="text-2xl font-light tracking-[var(--tracking-title)] mb-4">
-              These are two different purchases
+              What can I learn from a wallet?
             </h2>
             <p className="text-muted-foreground mb-4">
-              Nansen is wallet intelligence, sold to traders, funds and research
-              teams. It answers questions about behavior: what this address
-              holds, what it traded, who funded it first, which wallets move
-              alongside it, and whether its pattern matches a cohort Nansen has
-              named. That is a good product and this page is not an argument
-              that it is a bad one.
-            </p>
-            <p className="text-muted-foreground mb-4">
-              It is an argument that it answers a different question. We sell
-              one thing: the X handle and the Farcaster account the owner of an
-              address published, with the evidence behind each match and a state
-              saying whether the handle still reaches anybody.
+              The{' '}
+              <Button asChild variant="link" size="inline">
+                <a href="https://docs.nansen.ai/api/profiler">
+                  Nansen Profiler API
+                </a>
+              </Button>{' '}
+              covers balances, trading history, counterparties and labels. Start
+              there for questions about activity.
             </p>
             <p className="text-muted-foreground">
-              The difference shows up in the endpoint list rather than in any
-              marketing claim. Read on 2026-09-21, the Nansen Profiler API sells
-              fourteen address endpoints: balances, historical balances, DEX
-              trades, transactions, counterparties, counterparties in batch,
-              related wallets, first funder, PnL and trade performance, labels,
-              perp positions, perp trades, and two Hyperliquid endpoints. None
-              of them returns a social account.
+              For a single address,{' '}
+              <Button asChild variant="link" size="inline">
+                <Link href="/find-twitter-account-from-wallet-address">
+                  look up a linked profile
+                </Link>
+              </Button>{' '}
+              for free. Several addresses can link to one account. A profile
+              alone cannot tell you who made a particular trade.
             </p>
           </section>
 
@@ -483,12 +495,7 @@ export default function NansenComparison() {
             <PackPricing />
 
             <div className="p-6 border rounded-lg bg-accent-brand-tint border-accent-brand">
-              <p className="text-sm">
-                <span className="font-medium">Nothing recurring:</span> every
-                pack is a one-time payment and every one includes API access.
-                There is no seat, no tier to keep paying for, and what you
-                export is yours to keep.
-              </p>
+              <ComparisonApiNote />
             </div>
           </section>
 
@@ -501,7 +508,7 @@ export default function NansenComparison() {
               rolling {FREE_WINDOW_DAYS}-day window, no credit card required.
             </p>
             <Button asChild>
-              <Link href="/">
+              <Link href="/#bulk-lookup" prefetch={false}>
                 Run a lookup
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>

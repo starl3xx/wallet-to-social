@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useRef, useState } from 'react';
+import type { HandleCheck } from '@/lib/handle-check';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
@@ -29,23 +30,12 @@ import {
  * error the page exists to disprove.
  */
 
-type State = 'live' | 'suspended' | 'unclaimed' | 'unchecked' | 'unknown';
-
-interface Answer {
-  handle: string;
-  state: State;
-  label: string;
-  detail: string;
-  wallets: number;
-  checkedAt: string | null;
-}
-
 /**
  * One row per state, so the treatment is a lookup rather than a chain of
  * ternaries that can disagree with itself as states are added.
  */
 const TREATMENT: Record<
-  State,
+  HandleCheck['state'],
   { tone: string; tint: string; Icon: typeof SealCheck }
 > = {
   live: { tone: 'text-attested', tint: 'bg-attested-tint', Icon: SealCheck },
@@ -61,7 +51,7 @@ const TREATMENT: Record<
 
 export function ReachabilityChecker() {
   const [value, setValue] = useState('');
-  const [answer, setAnswer] = useState<Answer | null>(null);
+  const [answer, setAnswer] = useState<HandleCheck | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   /** Guards against an earlier request resolving after a later one. */
@@ -146,6 +136,11 @@ export function ReachabilityChecker() {
             ref={inputRef}
             value={value}
             onChange={(e) => {
+              // An outstanding response describes the previous input.
+              seq.current++;
+              setLoading(false);
+              setAnswer(null);
+              setError(null);
               setValue(e.target.value);
               if (fieldInvalid) setFieldInvalid(false);
             }}
@@ -214,7 +209,7 @@ export function ReachabilityChecker() {
             <dl className="flex flex-wrap gap-x-12 gap-y-3 border-t border-border pt-4">
               <div className="flex flex-col gap-1">
                 <dt>
-                  <Eyebrow as="span">Wallets carrying it</Eyebrow>
+                  <Eyebrow as="span">Linked wallets</Eyebrow>
                 </dt>
                 <dd className="text-sm tabular-nums">
                   {answer.wallets.toLocaleString()}
@@ -227,7 +222,7 @@ export function ReachabilityChecker() {
                 <dd className="text-sm tabular-nums">
                   {answer.checkedAt
                     ? new Date(answer.checkedAt).toISOString().slice(0, 10)
-                    : 'never'}
+                    : 'No date available'}
                 </dd>
               </div>
             </dl>

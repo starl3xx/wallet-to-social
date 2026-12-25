@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
+import { ComparisonApiNote } from '@/components/ComparisonCsv';
 import { PackPricing } from '@/components/PackPricing';
 import { PACKS, FREE_MATCHES_PER_WINDOW, FREE_WINDOW_DAYS } from '@/lib/packs';
 import { Button } from '@/components/ui/button';
@@ -78,7 +79,7 @@ const jsonLd = {
   // The file's last authored change (`git log -1 -- app/vs/airstack/page.tsx`),
   // not the render date: a dateModified taken from the clock tells a crawler
   // every page changed today, on every request. Move it when the copy moves.
-  dateModified: '2026-08-30',
+  dateModified: '2026-12-24',
   keywords:
     'airstack alternative, airstack api deprecated, farcaster wallet index, reverse farcaster lookup',
 };
@@ -265,7 +266,7 @@ export default function AirstackComparison() {
                           className="mt-0.5 h-4 w-4 flex-none text-attested"
                         />
                         <span className="text-xs text-muted-foreground">
-                          (every pack)
+                          (free key)
                         </span>
                       </span>
                     </td>
@@ -325,7 +326,7 @@ export default function AirstackComparison() {
                         ${PACKS.trial.priceCents / 100} - $
                         {PACKS.index.priceCents / 100}
                       </span>{' '}
-                      one-time, API included
+                      per paid pack
                     </td>
                     <td className="py-4 pl-4">Was usage-based subscription</td>
                   </tr>
@@ -371,11 +372,10 @@ export default function AirstackComparison() {
               sign-in or a manually verified record.
             </p>
             <p className="text-muted-foreground">
-              If you used Airstack for Farcaster identity resolution, the API
-              (included with every pack) covers the same core jobs: wallet →
-              socials, and reverse lookup from any Farcaster handle to its
-              wallets. If you only need a one-off enrichment, skip the API
-              entirely and upload a CSV.
+              If you used Airstack for Farcaster identity resolution, you can
+              look up profiles by wallet or use reverse lookup to find linked
+              wallets by Farcaster handle. If you only need a one-off
+              enrichment, skip the API entirely and upload a CSV.
             </p>
           </section>
 
@@ -386,29 +386,42 @@ export default function AirstackComparison() {
             </h2>
             <div className="border rounded-lg p-6 bg-accent-brand-tint border-accent-brand">
               <h3 className="font-semibold mb-4 text-accent-brand">
-                Three steps to replace your Airstack integration:
+                How to migrate your Airstack integration
               </h3>
               <ul className="space-y-3 text-sm">
                 <li className="flex items-start gap-2">
                   <Check className="h-4 w-4 mt-0.5 text-accent-brand flex-shrink-0" />
                   <span>
-                    Map your queries: wallet-to-identity and handle-to-wallets
-                    calls both have direct equivalents in our REST API
+                    Choose the lookup direction. Start with a wallet address for
+                    profiles or a handle for linked wallets.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="h-4 w-4 mt-0.5 text-accent-brand flex-shrink-0" />
                   <span>
-                    Grab an API key, included with every pack from $
-                    {PACKS.trial.priceCents / 100}, drawing the same credits as
-                    the app
+                    <Button asChild variant="link" size="inline">
+                      <a href="https://docs.walletlink.social/quickstart#get-a-key">
+                        Create a free API key
+                      </a>
+                    </Button>{' '}
+                    in your account menu. The app and API share the same match
+                    balance.
                   </span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="h-4 w-4 mt-0.5 text-accent-brand flex-shrink-0" />
                   <span>
-                    Point your app at the new endpoints: responses include
-                    Farcaster usernames, FIDs, and follower counts
+                    For a wallet list,{' '}
+                    <Button asChild variant="link" size="inline">
+                      <Link
+                        prefetch={false}
+                        href="/wallet-to-social-api#prepare"
+                      >
+                        prepare an estimate
+                      </Link>
+                    </Button>{' '}
+                    first. It uses rate capacity and spends no matches. A batch
+                    lookup spends one match per wallet with X or Farcaster.
                   </span>
                 </li>
               </ul>
@@ -427,12 +440,7 @@ export default function AirstackComparison() {
             <PackPricing />
 
             <div className="p-6 border rounded-lg bg-accent-brand-tint border-accent-brand">
-              <p className="text-sm">
-                <span className="font-medium">No usage invoices:</span> every
-                pack is a one-time payment with API access included, so there is
-                nothing usage-based to forecast, and no deprecation risk priced
-                into a subscription.
-              </p>
+              <ComparisonApiNote />
             </div>
           </section>
 

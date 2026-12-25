@@ -3,11 +3,7 @@ import { sql } from 'drizzle-orm';
 import { getDb } from '@/db';
 import { everySourceAttested } from '@/lib/social-graph';
 import { cleanTwitterHandle } from '@/lib/twitter-cleaner';
-import {
-  REACHABILITY_DETAIL,
-  REACHABILITY_LABEL,
-  type Reachability,
-} from '@/lib/handle-reachability';
+import { handleCheck } from '@/lib/handle-check';
 import {
   checkIpRateLimit,
   formatRateLimitHeaders,
@@ -48,30 +44,6 @@ export const runtime = 'nodejs';
  * unknown to us. Saying so is the whole point: a tool that guessed here would
  * be the thing this endpoint exists to distinguish itself from.
  */
-
-interface Answer {
-  handle: string;
-  /** `unknown` means we hold no wallet carrying this handle at all. */
-  state: Reachability | 'unchecked' | 'unknown';
-  label: string;
-  detail: string;
-  /** Wallets in the index carrying this handle. Never the addresses. */
-  wallets: number;
-  /** When we last resolved it, ISO. Null when never checked. */
-  checkedAt: string | null;
-}
-
-const NOT_IN_INDEX: Omit<Answer, 'handle'> = {
-  state: 'unknown',
-  label: 'Not in the index',
-  detail:
-    'No wallet we hold carries this handle, so we have never had reason to check it. That is a fact about our coverage, not about the account.',
-  wallets: 0,
-  checkedAt: null,
-};
-
-const UNCHECKED_DETAIL =
-  'We hold wallets carrying this handle but have not resolved it yet. It is reported as unchecked rather than assumed live; the daily sweep works through the queue oldest first.';
 
 export async function GET(request: NextRequest) {
   const raw = request.nextUrl.searchParams.get('handle') ?? '';
@@ -133,16 +105,15 @@ export async function GET(request: NextRequest) {
      * also covers the two exposure windows the removal endpoint leaves
      * (after the suppression rows commit but before the deletes land, and
      * a failed erasure awaiting its re-run). A suppressed handle gets the
-     * NOT_IN_INDEX answer verbatim; the residual is timing (this branch
+     * unknown answer verbatim; the residual is timing (this branch
      * skips the count query), which is the same accepted residual as the
      * reverse routes. Fail closed: a throw here lands in the catch below
      * and the request errors rather than answering unchecked.
      */
     if ((await isSuppressed('twitter', [handle])).size > 0) {
-      return NextResponse.json(
-        { handle, ...NOT_IN_INDEX },
-        { headers: formatRateLimitHeaders(limit) }
-      );
+      return NextResponse.json(handleCheck(handle), {
+        headers: formatRateLimitHeaders(limit),
+      });
     }
 
     /**
@@ -179,39 +150,7 @@ export async function GET(request: NextRequest) {
       }>;
     };
 
-    const row = result.rows[0];
-    const wallets = row?.wallets ?? 0;
-
-    if (wallets === 0 && !row?.status) {
-      return NextResponse.json(
-        { handle, ...NOT_IN_INDEX },
-        { headers: formatRateLimitHeaders(limit) }
-      );
-    }
-
-    // Internal vocabulary in, public vocabulary out. See lib/handle-reachability.
-    const state: Reachability | 'unchecked' =
-      row?.status === 'live'
-        ? 'live'
-        : row?.status === 'unavailable'
-          ? 'suspended'
-          : row?.status === 'not_found'
-            ? 'unclaimed'
-            : 'unchecked';
-
-    const answer: Answer = {
-      handle,
-      state,
-      label:
-        state === 'unchecked' ? 'Not checked yet' : REACHABILITY_LABEL[state],
-      detail:
-        state === 'unchecked' ? UNCHECKED_DETAIL : REACHABILITY_DETAIL[state],
-      wallets,
-      checkedAt: row?.checked_at
-        ? new Date(row.checked_at).toISOString()
-        : null,
-    };
-    return NextResponse.json(answer, {
+    return NextResponse.json(handleCheck(handle, result.rows[0]), {
       headers: formatRateLimitHeaders(limit),
     });
   } catch (error) {

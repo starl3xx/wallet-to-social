@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
+import { ComparisonCsv } from '@/components/ComparisonCsv';
 import { PackPricing } from '@/components/PackPricing';
 import { PACKS, FREE_MATCHES_PER_WINDOW, FREE_WINDOW_DAYS } from '@/lib/packs';
 import { Button } from '@/components/ui/button';
@@ -9,7 +10,7 @@ import {
   ArrowRight,
   BookOpenText,
   Check,
-  MagnifyingGlass,
+  FileCsv,
   X,
 } from '@phosphor-icons/react/dist/ssr';
 import {
@@ -44,10 +45,13 @@ import { breadcrumbJsonLd } from '@/lib/breadcrumbs';
  * unpriced, lifts it. That cap is the whole reason this page exists, so it is
  * stated once in the hero and once in the table and nowhere else.
  */
+const title = 'Cookie3 vs Walletlink for matching wallets to X handles';
+const description =
+  'Compare Cookie3 campaign analytics with a wallet list lookup. Read a sample X match, a miss and an unchecked handle, then prepare a CSV for free.';
+
 export const metadata: Metadata = {
-  title: 'walletlink.social vs Cookie3: Comparison (2026)',
-  description:
-    'Cookie3 caps X to wallet matching at 10,000 accounts on every tier you can buy. Compare it with a dedicated wallet-to-social lookup priced once.',
+  title,
+  description,
   keywords: [
     'Cookie3 alternative',
     'Twitter wallet matching',
@@ -56,9 +60,8 @@ export const metadata: Metadata = {
     'crypto marketing',
   ],
   openGraph: {
-    title: 'walletlink.social vs Cookie3: which is right for you?',
-    description:
-      'A marketing analytics suite that matches your first 10,000 accounts, or a wallet-to-social lookup that matches the whole list.',
+    title,
+    description,
     type: 'article',
     url: 'https://walletlink.social/vs/cookie3',
     siteName: 'walletlink.social',
@@ -68,9 +71,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'walletlink.social vs Cookie3 comparison',
-    description:
-      'Wallet-to-social lookups priced once, by the match, against a subscription analytics suite.',
+    title,
+    description,
     images: ['/twitter-image'],
   },
   alternates: {
@@ -81,9 +83,8 @@ export const metadata: Metadata = {
 const jsonLd = {
   '@context': 'https://schema.org',
   '@type': 'Article',
-  headline: 'walletlink.social vs Cookie3: which is right for you?',
-  description:
-    'Detailed comparison of a dedicated wallet-to-social lookup with Cookie3, a web3 marketing analytics suite. Compare the matching cap, pricing model and export limits.',
+  headline: title,
+  description,
   author: {
     '@type': 'Organization',
     name: 'walletlink.social',
@@ -102,7 +103,7 @@ const jsonLd = {
   // The file's last authored change (`git log -1 -- app/vs/cookie3/page.tsx`),
   // not the render date: a dateModified taken from the clock tells a crawler
   // every page changed today, on every request. Move it when the copy moves.
-  dateModified: '2026-08-30',
+  dateModified: '2026-12-24',
   keywords:
     'Cookie3 alternative, Twitter wallet matching, wallet to social, web3 analytics',
 };
@@ -133,25 +134,25 @@ export default function Cookie3Comparison() {
             {/* The emphasis span is the type system's one device: a 600-weight
                 word inside a 200-weight line. Both cuts are already loaded. */}
             <h1 className="mb-4 max-w-[17ch] text-4xl font-extralight leading-[1.02] tracking-[var(--tracking-display)] sm:text-5xl">
-              The whole list, not the first{' '}
+              Match wallets to X with{' '}
               <em className="font-semibold not-italic text-accent-brand">
-                10,000
+                Cookie3 or Walletlink
               </em>
-              .
             </h1>
             {/* The lede: 300 at 18px with the lead tracking, in the muted token.
                 `text-foreground/80` was an opacity wash standing in for the
                 token that already means "secondary text". */}
             <p className="max-w-[46ch] text-lg font-light leading-snug tracking-[var(--tracking-lead)] text-muted-foreground">
-              Cookie3 includes wallet-to-X matching from $749 a month, and caps
-              it at 10,000 accounts on every tier a person can buy.
+              Cookie3 tracks campaign activity across websites and wallets. If
+              you already have a list of addresses, Walletlink can look up
+              linked X and Farcaster profiles in one batch.
             </p>
 
             <div className="mt-6 flex flex-wrap gap-3">
               <Button asChild>
-                <Link href="/">
-                  <MagnifyingGlass className="h-4 w-4" aria-hidden />
-                  Run a lookup
+                <Link href="/wallet-to-social-api#prepare" prefetch={false}>
+                  <FileCsv className="h-4 w-4" aria-hidden />
+                  Prepare a CSV
                 </Link>
               </Button>
               <Button asChild variant="soft">
@@ -191,13 +192,45 @@ export default function Cookie3Comparison() {
               />
               <Figure
                 value={`$${PACKS.trial.priceCents / 100}`}
-                label="once, no subscription"
+                label="for a one-time Trial pack"
               />
             </dl>
           </header>
 
+          <ComparisonCsv title="What does an X match look like?">
+            <p className="text-muted-foreground">
+              Take the first holder in the sample, ending in <code>00a1</code>.
+              After a lookup, the same input could produce any of these
+              illustrative results.
+            </p>
+            <dl className="divide-y divide-border text-sm">
+              <div className="grid gap-1 py-3 sm:grid-cols-[8rem_1fr]">
+                <dt className="font-semibold">X match</dt>
+                <dd>
+                  With <code>twitter_handle</code> filled and{' '}
+                  <code>twitter_reachable</code> set to <code>true</code>, the
+                  handle was active at the last check.
+                </dd>
+              </div>
+              <div className="grid gap-1 py-3 sm:grid-cols-[8rem_1fr]">
+                <dt className="font-semibold">Unchecked</dt>
+                <dd>
+                  A handle with a blank reachability field has a link and no
+                  recorded status yet.
+                </dd>
+              </div>
+              <div className="grid gap-1 py-3 sm:grid-cols-[8rem_1fr]">
+                <dt className="font-semibold">No match</dt>
+                <dd>
+                  If both X and Farcaster are empty, check <code>locked</code>{' '}
+                  first. An unlocked miss costs zero matches.
+                </dd>
+              </div>
+            </dl>
+          </ComparisonCsv>
+
           <div className="mb-16">
-            <ReachabilityClaim competitor="Cookie3" />
+            <ReachabilityClaim competitor="Cookie3" undocumented />
           </div>
 
           {/* Quick comparison. A Check in a capability cell is green, whichever
@@ -297,7 +330,7 @@ export default function Cookie3Comparison() {
                   </tr>
                   <tr className="border-b">
                     <td className="py-4 pr-4 font-medium">
-                      Cheapest option with X matching
+                      Example paid plans
                     </td>
                     <td className="py-4 px-4 bg-accent-brand-tint">
                       <span className="font-semibold text-accent-brand">
@@ -455,9 +488,14 @@ export default function Cookie3Comparison() {
               </table>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              Cookie3 figures read from their plan table at cookie3.com/business
-              on 20 August 2026. It sits partway down that page rather than at
-              /pricing. Their prices may have moved since.
+              Figures from the{' '}
+              <Button asChild variant="link" size="inline">
+                <a href="https://www.cookie3.com/business">
+                  Cookie3 plan table
+                </a>
+              </Button>{' '}
+              on 20 August 2026. Confirm current pricing and limits before
+              buying.
             </p>
           </section>
 
@@ -737,7 +775,7 @@ export default function Cookie3Comparison() {
               rolling {FREE_WINDOW_DAYS}-day window, no card, no call.
             </p>
             <Button asChild>
-              <Link href="/">
+              <Link href="/#bulk-lookup" prefetch={false}>
                 Run a lookup
                 <ArrowRight className="h-4 w-4" aria-hidden />
               </Link>

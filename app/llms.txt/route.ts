@@ -231,7 +231,7 @@ The key is shown once. If it is lost, sign a challenge with the wallet that paid
 - [Wallet lookup](https://walletlink.social/): the app. Upload a holder list or a contract address, get the reachable people behind it, ranked, with the evidence on every row.
 - [Reverse lookup in the app](https://walletlink.social/#reverse-lookup) counts wallets linked to an X handle or Farcaster username for free. Seeing the addresses requires credits.
 - [Find the X (Twitter) account behind a wallet](https://walletlink.social/find-twitter-account-from-wallet-address): free, no account. Paste one EVM wallet address to check for an indexed X handle or Farcaster profile. Wallet evidence can be attested or correlated. For a list, use the app above.
-- [Handle check](https://walletlink.social/check): free, no account. Check whether an X handle verified on Farcaster still reaches anyone. Returns how many wallets in the index carry it, never which ones.
+- [Handle check](https://walletlink.social/check): free, no account. See the last known X status, check date and linked wallet count. A username alone cannot establish reassignment. A wallet lookup can flag a change when both account IDs are available.
 - [Pricing](https://walletlink.social/pricing): the packs, the free allowance, what counts as a match, and the questions people ask before buying.
 - [Holder reports](https://walletlink.social/holders): per-collection reachability reports on named token and NFT contracts, grouped by chain. Aggregates only, never wallet or handle lists.
 - [Blog](https://walletlink.social/blog): guides on holder outreach, airdrop targeting, Farcaster, and wallet identity.
@@ -263,9 +263,9 @@ Claim-by-claim comparisons with the alternatives, maintained and dated:
 - [All comparisons](https://walletlink.social/vs): the hub over the eight pages below, split by whether the service still exists.
 - [walletlink vs Absolute Labs](https://walletlink.social/vs/absolute-labs): a wallet relationship management platform sold by demo, with no price published anywhere on its site. Different purchase.
 - [walletlink vs Addressable](https://walletlink.social/vs/addressable): deterministic and owner-attested against probabilistic fingerprinting, and self-serve against a sales call.
-- [walletlink vs Cookie3](https://walletlink.social/vs/cookie3): their wallet-to-X matching caps at ten thousand accounts on every tier a person can buy. Cookie3 is not Cookie.fun; the page says so explicitly.
-- [walletlink vs Formo](https://walletlink.social/vs/formo): Formo is product analytics for your own app, billed per request whether or not an address resolves. Different purchase.
-- [walletlink vs Nansen](https://walletlink.social/vs/nansen): Nansen answers what a wallet does; its address API returns behavior and labels and no social account. We answer who published it.
+- [walletlink vs Cookie3](https://walletlink.social/vs/cookie3): compare campaign analytics with matching wallets to X handles, including how to read an unchecked result.
+- [walletlink vs Formo](https://walletlink.social/vs/formo): compare wallet profiles and attribution with a CSV lookup. Includes an example of the input and output columns.
+- [walletlink vs Nansen](https://walletlink.social/vs/nansen): compare wallet labels with linked X profiles and combine both in a spreadsheet.
 - [walletlink vs Holder](https://walletlink.social/vs/holder): Holder sunset in June 2024. A migration page, with no subscription to replace.
 - [walletlink vs Blaze](https://walletlink.social/vs/blaze): Blaze is no longer available. The page records the comparison for the searches that still land on it.
 - [walletlink vs Airstack](https://walletlink.social/vs/airstack): Airstack is no longer available, and its Farcaster APIs were deprecated before that. Same treatment.
@@ -287,7 +287,7 @@ The blog is the question-shaped half of the site. Every post is public, dated an
 - [Sybil resistance through identity: a better approach](https://walletlink.social/blog/sybil-resistance-identity.md): attestation as a filter.
 - [How to reach your token holders on Farcaster](https://walletlink.social/blog/reach-holders-on-farcaster.md): the reachable subset, and how to use it.
 - [5 ways to use wallet identity for token holder outreach](https://walletlink.social/blog/five-ways-wallet-identity.md): the campaign patterns.
-- [Wallet identity for NFT collections: a step-by-step guide](https://walletlink.social/blog/nft-collection-wallet-identity-guide.md): a collection from snapshot to outreach list.
+- [How to find X accounts for current NFT holders](https://walletlink.social/blog/nft-collection-wallet-identity-guide.md): build an Ethereum ERC-721 snapshot at a fixed block. Includes [DuneSQL](https://walletlink.social/examples/nft-holders.sql) and a [synthetic holder CSV](https://walletlink.social/examples/nft-holders.csv).
 - [Token launch marketing: reaching your earliest holders](https://walletlink.social/blog/token-launch-marketing.md): the launch case.
 - [NFT holder engagement: from anonymous wallets to real relationships](https://walletlink.social/blog/nft-holder-engagement.md): retention after mint.
 - [Community retention: the case for direct holder outreach](https://walletlink.social/blog/community-retention-direct-outreach.md): why a channel you own beats a feed.
