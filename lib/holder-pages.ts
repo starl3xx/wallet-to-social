@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { stagedHolderPart, publishHolderStage } from './holder-stage';
 import { sharedCache } from '@/lib/shared-cache';
 import { getDb } from '@/db';
 import { sql } from 'drizzle-orm';
@@ -765,7 +766,7 @@ const HOLDER_CACHE = {
 
 const readHolderListingCached = sharedCache(
   'holder-list-v1',
-  listHolderCollections,
+  async () => (await stagedHolderPart('listing')) ?? listHolderCollections(),
   HOLDER_CACHE
 );
 
@@ -962,14 +963,76 @@ export async function readHolderOverlaps(): Promise<
   return overlaps;
 }
 
+// Build the directory from the same counts and dates the reports publish.
+// This removes a third holdings scan and avoids races with a concurrent seed.
+export function listingFromReports(reports: Record<string, HolderReport>) {
+  const rows: ListedHolderCollection[] = [];
+  for (const [key, { collection, stats }] of Object.entries(reports)) {
+    if (!stats) continue;
+    const { name, chain, address, lastSeenAt } = collection;
+    const { holderCount, reachableAny } = stats;
+    if (
+      key !== holderKey(chain, address) ||
+      !/^0x[a-f0-9]{40}$/i.test(address) ||
+      !lastSeenAt ||
+      !Number.isFinite(Date.parse(lastSeenAt)) ||
+      !Number.isSafeInteger(holderCount) ||
+      holderCount < 1 ||
+      !Number.isSafeInteger(reachableAny) ||
+      reachableAny < 0 ||
+      reachableAny > holderCount
+    )
+      throw new Error('Invalid holder report');
+    if (isNamed(name) && meetsListingFloor(reachableAny, holderCount))
+      rows.push({ ...collection, lastSeenAt, reachableAny });
+  }
+  return rows.sort(
+    (a, b) => b.reachableAny - a.reachableAny || a.name.localeCompare(b.name)
+  );
+}
+
+export async function stageHolderSnapshot() {
+  const startedAt = Date.now();
+  const reports = await readHolderReports();
+  const listing = listingFromReports(reports);
+  const overlaps = await readHolderOverlaps();
+  for (const [key, rows] of Object.entries(overlaps)) {
+    // wallet_holdings can outlive its source contract. The overlap query
+    // limits destinations, but has no seeded-contract join on the source.
+    if (!reports[key]) {
+      delete overlaps[key];
+      continue;
+    }
+    if (
+      !reports[key].stats ||
+      !rows.length ||
+      rows.length > OVERLAP_REPORT_LIMIT ||
+      rows.some(
+        (row) =>
+          !reports[holderKey(row.chain, row.address)]?.stats ||
+          !isNamed(row.name) ||
+          !Number.isInteger(row.sharedHolders) ||
+          row.sharedHolders < OVERLAP_MIN_SHARED
+      )
+    )
+      throw new Error('Invalid holder overlaps');
+  }
+  await publishHolderStage({ reports, listing, overlaps });
+  console.log('Holder stage ready', {
+    reports: Object.keys(reports).length,
+    listed: listing.length,
+    ms: Date.now() - startedAt,
+  });
+}
+
 const readHolderReportsCached = sharedCache(
   'holder-reports-v1',
-  readHolderReports,
+  async () => (await stagedHolderPart('reports')) ?? readHolderReports(),
   HOLDER_CACHE
 );
 const readHolderOverlapsCached = sharedCache(
   'holder-overlaps-v1',
-  readHolderOverlaps,
+  async () => (await stagedHolderPart('overlaps')) ?? readHolderOverlaps(),
   HOLDER_CACHE
 );
 

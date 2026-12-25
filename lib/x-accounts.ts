@@ -199,6 +199,7 @@ async function resolve(
         ),
         {
           headers: { 'x-api-key': key },
+          redirect: 'error',
           /**
            * Without this the request inherits undici's default header timeout
            * of 300s, which equals the cron route's entire maxDuration. One
@@ -354,9 +355,11 @@ export async function resolveByIds(ids: string[]): Promise<ResolveByIdsResult> {
         ),
         {
           headers: resolverHeaders(),
+          redirect: 'error',
           signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
         }
       );
+      if (res.status === 410 || res.status === 401 || res.status === 403) break;
       if (!res.ok) continue;
       const { resolved: got, answered: isEvidence } = parseBatchByIds(
         await res.json()
@@ -409,22 +412,67 @@ async function controlsHold(key: string): Promise<boolean> {
   return controlsPass(key);
 }
 
-/** Credits left on the account, or null if the balance cannot be read. */
-export async function remainingCredits(key: string): Promise<number | null> {
+type BalanceReading =
+  | { balance: number; failure: null; status: number }
+  | {
+      balance: null;
+      failure: 'gone' | 'http' | 'invalid' | 'timeout' | 'network';
+      status: number | null;
+    };
+
+function creditAmount(value: unknown): number {
+  if (typeof value === 'string' && /^\d+(?:\.\d+)?$/.test(value))
+    value = Number(value);
+  return typeof value === 'number' && value >= 0 && Number.isFinite(value)
+    ? value
+    : NaN;
+}
+
+/** Safe to record. Never propagate response bodies, headers, URLs or exceptions. */
+export async function readResolverBalance(
+  key: string
+): Promise<BalanceReading> {
+  let status: number | null = null;
   try {
     const res = await fetch(resolverUrl('/oapi/my/info'), {
       headers: { 'x-api-key': key },
+      redirect: 'error',
       signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
     });
-    if (!res.ok) return null;
-    const b = (await res.json()) as {
-      recharge_credits?: number;
-      total_bonus_credits?: number;
+    status = res.status;
+    if (!res.ok)
+      return {
+        balance: null,
+        failure: status === 410 ? 'gone' : 'http',
+        status,
+      };
+    const b = await res.json();
+    const balance =
+      creditAmount(b?.recharge_credits) +
+      creditAmount(
+        b?.total_bonus_credits === undefined ? 0 : b.total_bonus_credits
+      );
+    if (
+      (b?.status !== undefined && b.status !== 'success') ||
+      !Number.isFinite(balance) ||
+      balance > Number.MAX_SAFE_INTEGER
+    )
+      return { balance: null, failure: 'invalid', status };
+    return { balance: Math.floor(balance), failure: null, status };
+  } catch (error) {
+    const timedOut =
+      error instanceof Error &&
+      ['TimeoutError', 'AbortError'].includes(error.name);
+    return {
+      balance: null,
+      failure: timedOut ? 'timeout' : status === null ? 'network' : 'invalid',
+      status,
     };
-    return (b.recharge_credits ?? 0) + (b.total_bonus_credits ?? 0);
-  } catch {
-    return null;
   }
+}
+
+export async function remainingCredits(key: string): Promise<number | null> {
+  return (await readResolverBalance(key)).balance;
 }
 
 /**

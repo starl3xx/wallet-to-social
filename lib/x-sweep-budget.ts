@@ -112,9 +112,13 @@ export function planSweep(balance: number | null, now: Date): SweepBudget {
    * different: nothing customer-facing depends on this sweep running today,
    * and the cost of guessing wrong is real money spent unattended.
    */
-  if (balance === null) {
+  if (balance === null || !Number.isFinite(balance) || balance < 0) {
     return { ...base, refusal: 'could not read the credit balance' };
   }
+  if (!Number.isFinite(daysLeft))
+    return { ...base, refusal: 'invalid reset day' };
+  if (!Number.isSafeInteger(RESERVE_CREDITS) || RESERVE_CREDITS < 0)
+    return { ...base, refusal: 'invalid credit reserve' };
   if (balance <= RESERVE_CREDITS) {
     return {
       ...base,

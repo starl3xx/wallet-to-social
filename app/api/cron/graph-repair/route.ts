@@ -3,7 +3,7 @@ import { runGraphRepairs, findUnrepairable } from '@/lib/graph-repair';
 import { trackEvent } from '@/lib/analytics';
 
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+export const maxDuration = 120;
 
 /**
  * Weekly hygiene pass over `social_graph`.
@@ -49,6 +49,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const startedAt = Date.now();
     const run = await runGraphRepairs(true);
     const blocked = (await findUnrepairable()).filter((b) => b.count > 0);
 
@@ -59,7 +60,7 @@ export async function POST(request: NextRequest) {
     // happy path, so both are recorded as events rather than only logged. The
     // whole point of the ceiling is that somebody finds out it was hit.
     if (refused.length > 0 || incomplete.length > 0) {
-      trackEvent('graph_repair_blocked', {
+      await trackEvent('graph_repair_blocked', {
         metadata: {
           refused: refused.map((r) => ({
             id: r.id,
@@ -75,7 +76,7 @@ export async function POST(request: NextRequest) {
     }
 
     if (run.totalChanged > 0) {
-      trackEvent('graph_repair_applied', {
+      await trackEvent('graph_repair_applied', {
         metadata: {
           totalChanged: run.totalChanged,
           byRepair: run.results
@@ -86,7 +87,7 @@ export async function POST(request: NextRequest) {
     }
 
     console.log(
-      `Graph repair: ${run.totalChanged} rows changed, ${run.refusals} refused` +
+      `Graph repair: ${run.totalChanged} rows changed, ${run.refusals} refused, ${incomplete.length} incomplete in ${Date.now() - startedAt} ms` +
         (blocked.length > 0
           ? `, ${blocked.reduce((s, b) => s + b.count, 0)} left for a live lookup`
           : '')

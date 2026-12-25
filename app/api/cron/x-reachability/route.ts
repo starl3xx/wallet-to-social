@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import {
   pendingHandles,
-  remainingCredits,
+  readResolverBalance,
   sweepHandles,
 } from '@/lib/x-accounts';
 import { isConfigured, resolverKey } from '@/lib/x-resolver';
@@ -70,6 +70,26 @@ const WORKING_WINDOW_MS = 240_000;
  */
 const CONTROL_EVERY = 250;
 
+// Most inserts finish in milliseconds. Bound the wait even on a cold database.
+async function record(options: { metadata: Record<string, unknown> }) {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    await Promise.race([
+      trackEvent('lookup_completed', options),
+      new Promise<void>((resolve) => {
+        timer = setTimeout(() => {
+          console.warn('Sweep audit timed out');
+          resolve();
+        }, 2000);
+      }),
+    ]);
+  } catch {
+    console.error('Sweep audit failed');
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
@@ -95,9 +115,14 @@ export async function GET(request: NextRequest) {
 
   try {
     const key = resolverKey();
-    const budget = planSweep(await remainingCredits(key), new Date());
+    const reading = await readResolverBalance(key);
+    const budget = planSweep(reading.balance, new Date());
 
     if (budget.refusal) {
+      console.warn('X sweep refused', {
+        failure: reading.failure ?? 'budget',
+        status: reading.status,
+      });
       /**
        * Recorded with ok:false so a refusal is visible in the health panel
        * rather than looking like a quiet success. A sweep that has not run for
@@ -105,17 +130,25 @@ export async function GET(request: NextRequest) {
        * needs to know, and it is exactly the shape of failure that hid the
        * missing cron in the first place.
        */
-      trackEvent('lookup_completed', {
+      await record({
         metadata: {
           eventSubtype: 'x_reachability_sweep',
           ok: false,
           refusal: budget.refusal,
-          balance: budget.balance,
+          balance: reading.balance,
+          balanceFailure: reading.failure,
+          balanceStatus: reading.status,
           daysLeft: budget.daysLeft,
         },
-      }).catch(console.error);
+      });
       return NextResponse.json(
-        { message: `Refused: ${budget.refusal}`, ...budget },
+        {
+          message: `Refused: ${budget.refusal}`,
+          ...budget,
+          balance: reading.balance,
+          balanceFailure: reading.failure,
+          balanceStatus: reading.status,
+        },
         { status: 503 }
       );
     }
@@ -124,14 +157,14 @@ export async function GET(request: NextRequest) {
     const handles = await pendingHandles(want);
 
     if (handles.length === 0) {
-      trackEvent('lookup_completed', {
+      await record({
         metadata: {
           eventSubtype: 'x_reachability_sweep',
           ok: true,
           checked: 0,
           caughtUp: true,
         },
-      }).catch(console.error);
+      });
       return NextResponse.json({
         message: 'Nothing pending',
         checked: 0,
@@ -154,7 +187,7 @@ export async function GET(request: NextRequest) {
       progress.checked > 0 &&
       progress.live + progress.notFound + progress.unavailable > 0;
 
-    trackEvent('lookup_completed', {
+    await record({
       metadata: {
         eventSubtype: 'x_reachability_sweep',
         ok,
@@ -164,7 +197,7 @@ export async function GET(request: NextRequest) {
         daysLeft: budget.daysLeft,
         durationMs: Date.now() - startedAt,
       },
-    }).catch(console.error);
+    });
 
     if (!ok) {
       return NextResponse.json(
@@ -180,15 +213,15 @@ export async function GET(request: NextRequest) {
       requested: handles.length,
       ...progress,
     });
-  } catch (error) {
-    console.error('X reachability sweep cron error:', error);
-    trackEvent('lookup_completed', {
+  } catch {
+    console.error('X reachability sweep failed');
+    await record({
       metadata: {
         eventSubtype: 'x_reachability_sweep',
         ok: false,
-        error: error instanceof Error ? error.message : String(error),
+        error: 'sweep_failed',
       },
-    }).catch(console.error);
+    });
     return NextResponse.json({ error: 'Sweep failed' }, { status: 500 });
   }
 }

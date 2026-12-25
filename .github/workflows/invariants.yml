@@ -17,6 +17,11 @@ on:
   pull_request:
     types: [opened, synchronize, reopened]
 
+# Only superseded commits of this PR. Every new head still needs all shards.
+concurrency:
+  group: invariants-pr-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 jobs:
   # The guard runs the whole invariants file once per mutation, so it took 50
   # to 95 minutes as one job by September 2026 (Linear STA-53). Eight shards
@@ -73,5 +78,7 @@ jobs:
         run: npx tsx scripts/check-invariants.ts
       - name: The holder directory and sitemap share one build listing
         run: npx tsx --test scripts/holder-build.test.ts
+      - name: Background work stays bounded and reports partial results
+        run: node --import tsx --test scripts/operating-costs.test.ts scripts/maintenance.test.ts scripts/ethos-history.test.ts
       - name: Analytics waits for the insert
         run: npx tsx scripts/check-analytics-ingest.ts

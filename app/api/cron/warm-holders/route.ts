@@ -4,9 +4,11 @@ import {
   HOLDER_DATA_TAG,
   listHolderCollectionsCached,
   warmHolderSnapshot,
+  stageHolderSnapshot,
 } from '@/lib/holder-pages';
 import { listStarterCollectionsCached } from '@/lib/starter-collections';
 import { saveHolderListing } from '@/lib/holder-build';
+import { waitForHolderStage } from '@/lib/holder-stage';
 import { getSiteUrl } from '@/lib/site-url';
 
 export const runtime = 'nodejs';
@@ -42,25 +44,24 @@ const DAILY_PATHS = ['/sitemap.xml', '/holders', '/api/public-stats'];
  * handler returns. A single request that expired the caches and then fetched
  * the pages fetched them from the still-valid cache, and the real regeneration
  * happened later, whenever a crawler arrived: the random-hour wake this route
- * exists to prevent. So `?phase=expire` (07:28 UTC) only expires, and the plain
- * call (07:30 UTC) only regenerates: it refills the snapshot and the listing,
- * fetches every listed page, whose stale render is rebuilt from the fresh
- * snapshot, and refills the starter collections directly, because their edge
- * cache may still answer a fetch without running the route. The two minutes
- * between them are the only time a visitor can meet an expired snapshot.
+ * exists to prevent. At 07:28 we prepare all three entries while the
+ * existing pages and data stay valid. Only a successful, atomic handoff
+ * expires them. At 07:30 the warm reads that handoff before fetching pages.
  */
 export async function GET(request: NextRequest) {
   const authHeader = request.headers.get('authorization');
   const cronSecret = process.env.CRON_SECRET;
-  if (cronSecret && authHeader !== `Bearer ${cronSecret}`) {
+  if (!cronSecret || authHeader !== `Bearer ${cronSecret}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
   try {
     if (request.nextUrl.searchParams.get('phase') === 'expire') {
-      return NextResponse.json(expirePhase());
+      return NextResponse.json(await expirePhase());
     }
-    return NextResponse.json(await warmPhase());
+    const result = await warmPhase();
+    console.log('Holder warm finished', result);
+    return NextResponse.json(result, { status: result.failed ? 502 : 200 });
   } catch (error) {
     console.error('Holder warm failed:', error);
     return NextResponse.json({ error: 'warm_failed' }, { status: 500 });
@@ -68,7 +69,10 @@ export async function GET(request: NextRequest) {
 }
 
 /** 07:28: mark everything stale. Applied when this request returns. */
-function expirePhase() {
+async function expirePhase() {
+  if (process.env.VERCEL_ENV !== 'production')
+    throw new Error('Holder refresh requires production');
+  await stageHolderSnapshot();
   revalidateTag(HOLDER_DATA_TAG, { expire: 0 });
   revalidatePath('/holders/[chain]/[address]', 'page');
   for (const path of DAILY_PATHS) revalidatePath(path);
@@ -77,6 +81,7 @@ function expirePhase() {
 
 /** 07:30: rebuild everything the expire phase marked stale. */
 async function warmPhase() {
+  await waitForHolderStage();
   const snapshot = await warmHolderSnapshot();
   const collections = await listHolderCollectionsCached();
   // A failed handoff only costs the next build one live listing query.

@@ -2,6 +2,19 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-25 (background work and cost controls)
+
+- Keep the X sweep stopped on unreadable balances. Distinguish failed
+  requests from empty balances in the existing audit event.
+- Save progress discovering historical attestations separately from the
+  daily frontier. Recheck current profiles and report unfinished work.
+- Count graph repairs together and recheck the ceiling inside each write.
+- Associate upstream batch metrics with the lookup job that requested them.
+- Prepare holder aggregates before expiring the previous cache. Derive the
+  listing from report counts and report any failed warm requests.
+- Launch guard mutations directly in fresh Node processes and cancel
+  superseded runs of the same PR.
+
 ### 2026-12-25 (holder overlap rankings)
 
 - Exclude blank and placeholder labels before ranking shared holders, so

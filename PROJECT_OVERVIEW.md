@@ -1308,7 +1308,21 @@ print them. This is the same split `/check` publishes in prose; the public
   aggregate through `unstable_cache` wrappers in `lib/holder-pages.ts` and
   `lib/starter-collections.ts` (a week, tag `holder-data`, keyed by
   `CACHE_ENV` from `lib/cache-env.ts`). `/api/cron/warm-holders?phase=expire`
-  (07:28 UTC) expires them; the plain call (07:30) regenerates.
+  (07:28 UTC) computes reports and overlaps while the previous generation
+  stays available. The same counts and dates supply the listing. One
+  aggregate-only row in `ingest_state` (`holder_refresh_v1`) holds the three
+  parts together. Only after a successful write does the handler expire
+  the cache. The plain call (07:30) waits for publication before fetching
+  pages. Cache fills can use the staged parts for 15 minutes.
+- **Full attestation history.** `lib/ethos-history.ts` persists only event
+  IDs and scan progress under `ethos_full_history_v1`. Discovery extends
+  through a fixed block. The sweep reconfirms current state for all IDs,
+  resolves competing claims across the entire pass and marks completion
+  after ingest. Weekday continuations use known handles only. The daily
+  frontier remains in `ethos_onchain_sweep`.
+- **Batch costs.** The worker passes its job ID to both upstream batch
+  metrics. This preserves one row per recorded batch and allows joins to
+  seed and non-seed jobs without adding a request or write per visit.
 - **Holder directory at build time.** The existing 07:30 UTC warm saves the
   public listing in one `ingest_state` row (`holder_build_listing_v1`).
   `npm run build` runs `scripts/build.ts`. On production with a database,
