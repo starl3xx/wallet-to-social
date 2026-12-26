@@ -38,9 +38,9 @@ const OUTCOMES: Record<string, { tone: Tone; title: string; detail: string }> =
   {
     completed: {
       tone: 'done',
-      title: 'Your address is claimed',
+      title: 'Your claim is recorded',
       detail:
-        'Your proof is recorded. Where we held nothing, the record now names your account; where we held a different one, your disagreement is on file and settles when the handle we serve stops reaching anyone. If your address qualified and your X account had not been paid for a claim before, the matches are on your balance.',
+        'If a different handle is listed, we record the disagreement and keep that handle while it still reaches someone. Check your balance for any matches granted. Grants depend on eligibility and the remaining budget. An X account that has already been paid cannot earn a second grant.',
     },
     cancelled: {
       tone: 'neutral',
