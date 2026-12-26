@@ -11,8 +11,9 @@ All notable changes to walletlink.social. Newest first.
   optional history work fails.
 - Count graph repairs together and recheck the ceiling inside each write.
 - Associate upstream batch metrics with the lookup job that requested them.
-- Prepare holder aggregates in one snapshot before cache expiry. Derive the
-  listing from report counts and report any failed warm requests.
+- Prepare holder aggregates in one snapshot before cache expiry. Preserve
+  overlap rankings, derive the listing from report counts and report any
+  failed warm requests.
 - Launch guard mutations directly in fresh Node processes and cancel
   superseded runs of the same PR.
 

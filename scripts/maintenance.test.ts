@@ -175,12 +175,14 @@ test('a concurrent seed cannot get into overlaps ahead of its report', async () 
   const edge = ({ collection }: HolderReport) => ({
     forChain: source.collection.chain,
     forAddress: source.collection.address,
+    place: 1,
     chain: collection.chain,
     address: collection.address,
     name: collection.name,
     sharedHolders: 20,
   });
   let reads = 0;
+  let snapshotQuery = '';
   const published: string[] = [];
   neonConfig.fetchFunction = async (_url: string, init: RequestInit) => {
     const { query, params } = JSON.parse(String(init.body));
@@ -199,6 +201,7 @@ test('a concurrent seed cannot get into overlaps ahead of its report', async () 
       : [edge(existing)];
     const hasStats = query.includes('holderCount');
     const hasOverlaps = query.includes('shared_holders');
+    if (hasStats && hasOverlaps) snapshotQuery = query;
     const rows =
       hasStats && hasOverlaps
         ? [{ reports, overlaps }]
@@ -218,12 +221,24 @@ test('a concurrent seed cannot get into overlaps ahead of its report', async () 
   };
   await stageHolderSnapshot();
   assert.equal(reads, 1);
+  // A sorted input alone does not guarantee the JSON array's order.
+  assert.match(
+    snapshotQuery,
+    /json_agg\(o ORDER BY "forChain", "forAddress", place\)/
+  );
   assert.equal(published.length, 1);
   const staged = JSON.parse(published[0]);
   assert.deepEqual(staged.reports, keyed(source, existing));
-  assert.equal(
-    staged.overlaps[holderKey('base', source.collection.address)][0].address,
-    existing.collection.address
+  assert.deepEqual(
+    staged.overlaps[holderKey('base', source.collection.address)],
+    [
+      {
+        address: existing.collection.address,
+        chain: 'base',
+        name: existing.collection.name,
+        sharedHolders: 20,
+      },
+    ]
   );
   assert.ok(!published[0].includes(incoming.collection.address));
 });

@@ -927,11 +927,20 @@ export async function readHolderOverlaps(): Promise<
 > {
   const db = getDb();
   if (!db) return {};
-  const result = await db.execute(sql`WITH ${currentHolders}, ${overlapRows}`);
+  const result = await db.execute(sql`
+    WITH ${currentHolders}, ${overlapRows}
+    ORDER BY ${overlapOrder}
+  `);
   return indexOverlaps(result.rows as unknown as OverlapRow[]);
 }
 
-type OverlapRow = HolderOverlap & { forAddress: string; forChain: string };
+type OverlapRow = HolderOverlap & {
+  forAddress: string;
+  forChain: string;
+  place: number | string;
+};
+// Order at the point of consumption. json_agg can reorder a sorted subquery.
+const overlapOrder = sql`"forChain", "forAddress", place`;
 const overlapRows = sql`
     shared AS (
       SELECT a.contract AS for_contract, a.chain AS for_chain,
@@ -956,15 +965,14 @@ const overlapRows = sql`
        AND sc.holders_imported > 0 AND ${namedContract}
     )
     SELECT for_contract AS "forAddress", for_chain AS "forChain",
-           address, chain, name, shared_holders AS "sharedHolders"
+           address, chain, name, shared_holders AS "sharedHolders", place
     FROM ranked
     WHERE place <= ${OVERLAP_REPORT_LIMIT}
-    ORDER BY for_chain, for_contract, place
   `;
 
 function indexOverlaps(rows: OverlapRow[]) {
   const overlaps: Record<string, HolderOverlap[]> = {};
-  for (const { forAddress, forChain, ...row } of rows) {
+  for (const { forAddress, forChain, place: _place, ...row } of rows) {
     if (!isNamed(row.name)) continue;
     (overlaps[holderKey(forChain, forAddress)] ??= []).push(row);
   }
@@ -1008,7 +1016,8 @@ export async function stageHolderSnapshot() {
   const { rows } = await db.execute(sql`
     WITH ${currentHolders}
     SELECT (SELECT json_agg(r) FROM (WITH ${reportRows}) r) AS reports,
-           (SELECT json_agg(o) FROM (WITH ${overlapRows}) o) AS overlaps
+           (SELECT json_agg(o ORDER BY ${overlapOrder})
+            FROM (WITH ${overlapRows}) o) AS overlaps
   `);
   const snapshot = rows[0];
   if (!Array.isArray(snapshot?.reports) || !Array.isArray(snapshot.overlaps))
