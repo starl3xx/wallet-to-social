@@ -23,7 +23,8 @@
  * ## The pipeline, entirely onchain over our own RPC
  *
  * 1. `eth_getLogs` for the 4-argument `TextChanged`, filtered to the two
- *    Basenames resolvers AND to the `com.twitter` key hash. Adaptive window.
+ *    Basenames resolvers. Only the `com.twitter` key can enter resolution.
+ *    During a bounded survey, additional key writes are counted separately.
  *    The log is used ONLY to enumerate candidate nodes: its inline value is
  *    read back from the name's CURRENT resolver instead, because a name moved
  *    between the two resolvers still carries the old resolver's log while the
@@ -118,9 +119,11 @@
  * `AttestedLink` carries a wallet, an X handle and an X account id, and has no
  * field for either. Adding them means a second writer with its own upsert, not
  * a wider scan here, so this module reads one key and says so rather than
- * collecting values it would have to drop at the end.
+ * collecting values it would have to drop at the end. The temporary key
+ * survey counts event topics without looking up those records.
  */
 import { ethers } from 'ethers';
+import type { NameLog, NameRecordCoverage } from './name-record-coverage';
 import { getDb } from '@/db';
 import { sql } from 'drizzle-orm';
 import {
@@ -726,7 +729,8 @@ interface ScanResult {
  */
 async function scanTextChangedLogs(
   fromBlock: number,
-  toBlock: number
+  toBlock: number,
+  coverage?: NameRecordCoverage
 ): Promise<ScanResult> {
   const latestWrite = new Map<string, number>();
   let logCount = 0;
@@ -738,14 +742,18 @@ async function scanTextChangedLogs(
     const upper = window.upper(block, toBlock);
     let logs: Array<{ topics: string[]; blockNumber: string }>;
     try {
-      logs = (await rpc('eth_getLogs', [
-        {
-          address: RESOLVERS,
-          topics: [TEXT_CHANGED_4, null, [KEY_TWITTER]],
-          fromBlock: '0x' + block.toString(16),
-          toBlock: '0x' + upper.toString(16),
-        },
-      ])) as Array<{ topics: string[]; blockNumber: string }>;
+      const readPage = async (keys: string[]) =>
+        (await rpc('eth_getLogs', [
+          {
+            address: RESOLVERS,
+            topics: [TEXT_CHANGED_4, null, keys],
+            fromBlock: '0x' + block.toString(16),
+            toBlock: '0x' + upper.toString(16),
+          },
+        ])) as NameLog[];
+      logs = coverage
+        ? await coverage.read([KEY_TWITTER], readPage)
+        : await readPage([KEY_TWITTER]);
     } catch (error) {
       if (!window.refused()) {
         throw new Error(
@@ -1163,6 +1171,7 @@ export interface HarvestOptions {
   fromBlock: number;
   /** Cap the blocks one run will scan. The cron uses it; a backfill does not. */
   maxBlocks?: number;
+  coverage?: NameRecordCoverage;
   /** Classify and report without writing anything, checkpoint included. */
   dryRun?: boolean;
   onProgress?: (message: string) => void;
@@ -1261,7 +1270,7 @@ export async function harvestBasenameRecords(
   while (block <= targetBlock) {
     const chunkEnd = Math.min(block + CHUNK_BLOCKS - 1, targetBlock);
 
-    const scan = await scanTextChangedLogs(block, chunkEnd);
+    const scan = await scanTextChangedLogs(block, chunkEnd, opts.coverage);
     stats.blocksScanned += chunkEnd - block + 1;
     stats.logsFound += scan.logCount;
     stats.nodesSeen += scan.latestWrite.size;

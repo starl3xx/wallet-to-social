@@ -11,7 +11,8 @@
  * indexer:
  *  1. eth_getLogs for both TextChanged signatures (3-arg pre-2023 resolvers,
  *     4-arg 2023+), topic2 filtered to the com.twitter / com.github key
- *     hashes, any resolver address. Adaptive block windowing.
+ *     hashes, any resolver address. An optional topic count is filtered out
+ *     before collecting the nodes to resolve. Adaptive block windowing.
  *  2. For each distinct node: registry.resolver(node), then
  *     resolver.text(node, key) + resolver.addr(node) via Multicall3 —
  *     text()/addr() work on node hashes directly, so we never need to know
@@ -24,6 +25,7 @@
  */
 
 import { ethers } from 'ethers';
+import type { NameLog, NameRecordCoverage } from './name-record-coverage';
 import { getDb, socialGraph } from '@/db';
 import { sql } from 'drizzle-orm';
 import { LogWindow } from './log-window';
@@ -123,7 +125,7 @@ async function scanTextChangedLogs(
   provider: ethers.JsonRpcProvider,
   fromBlock: number,
   toBlock: number,
-  onWindow?: (upTo: number) => void
+  coverage?: NameRecordCoverage
 ): Promise<ScanResult> {
   const nodes = new Set<string>();
   let logCount = 0;
@@ -133,26 +135,26 @@ async function scanTextChangedLogs(
   while (block <= toBlock) {
     const upper = window.upper(block, toBlock);
     try {
-      const logs = await provider.send('eth_getLogs', [
-        {
-          fromBlock: '0x' + block.toString(16),
-          toBlock: '0x' + upper.toString(16),
-          topics: [
-            [TEXT_CHANGED_3, TEXT_CHANGED_4],
-            null,
-            [KEY_TWITTER, KEY_GITHUB],
-          ],
-        },
-      ]);
-      for (const log of logs as Array<{ topics: string[] }>) {
+      const readPage = (keys: string[]): Promise<NameLog[]> =>
+        provider.send('eth_getLogs', [
+          {
+            fromBlock: '0x' + block.toString(16),
+            toBlock: '0x' + upper.toString(16),
+            topics: [[TEXT_CHANGED_3, TEXT_CHANGED_4], null, keys],
+          },
+        ]);
+      const primary = [KEY_TWITTER, KEY_GITHUB];
+      const logs = coverage
+        ? await coverage.read(primary, readPage)
+        : await readPage(primary);
+      for (const log of logs) {
         nodes.add(log.topics[1]);
       }
-      logCount += (logs as unknown[]).length;
+      logCount += logs.length;
       block = upper + 1;
-      onWindow?.(upper);
       // Quiet range → widen; busy range → narrow before the provider objects
-      if ((logs as unknown[]).length < 2000) window.widen();
-      else if ((logs as unknown[]).length > 5000) window.narrow();
+      if (logs.length < 2000) window.widen();
+      else if (logs.length > 5000) window.narrow();
     } catch {
       if (!window.refused()) {
         throw new Error(
@@ -532,7 +534,8 @@ async function upsertHarvestedRecords(
  */
 export async function harvestEnsTextRecords(
   fromBlock: number,
-  onProgress?: (msg: string) => void
+  onProgress?: (msg: string) => void,
+  coverage?: NameRecordCoverage
 ): Promise<HarvestStats> {
   const provider = getProvider();
   const headBlock = await provider.getBlockNumber();
@@ -553,7 +556,7 @@ export async function harvestEnsTextRecords(
   while (block <= targetBlock) {
     const chunkEnd = Math.min(block + CHUNK_BLOCKS - 1, targetBlock);
 
-    const scan = await scanTextChangedLogs(provider, block, chunkEnd);
+    const scan = await scanTextChangedLogs(provider, block, chunkEnd, coverage);
     stats.blocksScanned += chunkEnd - block + 1;
     stats.logsFound += scan.logCount;
     stats.nodesSeen += scan.nodes.size;

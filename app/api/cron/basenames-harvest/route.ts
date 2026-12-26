@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCheckpoint, harvestBasenameRecords } from '@/lib/basenames';
 import { BASE_DAILY_SCAN_LIMIT } from '@/lib/base-scan';
+import { dailyCoverage } from '@/lib/name-record-coverage';
 import { trackEvent } from '@/lib/analytics';
 
 export const runtime = 'nodejs';
@@ -42,9 +43,11 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    const coverage = dailyCoverage('base');
     const stats = await harvestBasenameRecords({
       fromBlock: checkpoint + 1,
       maxBlocks: BASE_DAILY_SCAN_LIMIT,
+      coverage,
     });
 
     /**
@@ -81,11 +84,12 @@ export async function GET(request: NextRequest) {
     const ok =
       stats.checkpointBlock !== null && stats.checkpointBlock > checkpoint;
 
-    trackEvent('lookup_completed', {
+    await trackEvent('lookup_completed', {
       metadata: {
         eventSubtype: 'basenames_harvest_incremental',
         ok,
         ...stats,
+        recordCoverage: coverage?.summary(),
       },
     }).catch(console.error);
 

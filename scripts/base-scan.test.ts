@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test, { type TestContext } from 'node:test';
 import { neonConfig } from '@neondatabase/serverless';
+import { id } from 'ethers';
 import { NextRequest } from 'next/server';
 import { GET as runNames } from '../app/api/cron/basenames-harvest/route';
 import { GET as runDeploys } from '../app/api/cron/clanker-sweep/route';
@@ -29,6 +30,7 @@ function fixture(
 ) {
   const pages: [number, number][] = [];
   const saved: number[] = [];
+  const events: string[] = [];
   const prior = neonConfig.fetchFunction;
   t.after(() => {
     neonConfig.fetchFunction = prior;
@@ -38,7 +40,10 @@ function fixture(
     const read = query.includes('last_block');
     if (query.includes('INSERT INTO ingest_state'))
       saved.push(Number(params[1]));
-    else if (!read) assert.match(query, /analytics_events/);
+    else if (!read) {
+      assert.match(query, /analytics_events/);
+      events.push(params.join(' '));
+    }
     return Response.json({
       command: read ? 'SELECT' : 'INSERT',
       rowCount: read && start === null ? 0 : 1,
@@ -60,7 +65,7 @@ function fixture(
       return Response.json({ result: logs(pages.length, from) });
     }
   );
-  return { pages, saved };
+  return { pages, saved, events };
 }
 
 function covered(pages: [number, number][], start: number, last: number) {
@@ -148,4 +153,27 @@ test('an unresolved account still takes priority over a later unreadable page', 
   assert.equal(stats.abandonedAccountIds, 0);
   assert.equal(stats.unresolvedAccountIds, 1);
   assert.deepEqual(saved, [start + 5]);
+});
+
+test('a page of measurement-only writes advances the names cursor without resolving a single name', async (t) => {
+  t.mock.method(Date, 'now', () => Date.UTC(2026, 11, 28));
+  const start = head - 3100;
+  const { pages, saved, events } = fixture(t, start, () =>
+    ['xyz.farcaster', 'com.x'].map((key) => ({
+      topics: [id('event'), id('private-node'), id(key)],
+      blockNumber: '0x' + (start + 1).toString(16),
+      data: 'private-text',
+    }))
+  );
+  const result = await (await runNames(request())).json();
+  assert.equal(result.logsFound, 0);
+  assert.equal(result.nodesSeen, 0);
+  assert.equal(result.links, 0);
+  assert.equal(pages.length, 1);
+  assert.deepEqual(saved, [head - 3000]);
+  assert.equal(events.length, 1);
+  assert.match(events[0], /"farcasterNodes":1/);
+  assert.match(events[0], /"xNodes":1/);
+  assert.ok(!events[0].includes(id('private-node')));
+  assert.ok(!events[0].includes('private-text'));
 });
