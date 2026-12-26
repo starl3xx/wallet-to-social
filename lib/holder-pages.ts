@@ -219,20 +219,17 @@ export function isNamed(name: string | null | undefined): boolean {
   return Boolean(name && !PLACEHOLDER_NAME.test(name));
 }
 
-/**
- * The same rule for the `sc` alias, so the listing and the overlap query
- * filter on the rule rather than on a literal each.
- *
- * The word boundary is spelled as a character class rather than as Postgres's
- * own `\y` because drizzle's `sql` tag reads the cooked template strings, not
- * `.raw`: JavaScript drops the backslash of an unrecognised escape before any
- * tag sees it, so `'^unknown\y'` would reach Postgres as `^unknowny` and match
- * nothing, silently. That is not hypothetical; the first version of this
- * predicate was written that way and returned zero rows against a corpus
- * holding two. Checked live on 2026-09-07 over all 260 seeded_contracts names:
- * this predicate and isNamed classify every one of them the same way.
- */
-const namedContract = sql`sc.name IS NOT NULL AND sc.name ~ '[^[:space:]]' AND sc.name !~* '^[[:space:]]*unknown([^a-z0-9_]|$)'`;
+// Match String.trim() before ranking. PostgreSQL's space class depends on
+// locale and can leave an invisible label occupying one of the five slots.
+// Pass the ECMAScript WhiteSpace and LineTerminator characters as data.
+const NAME_TRIM_CHARS =
+  '\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006' +
+  '\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff';
+
+// C collation keeps the word boundary in /^unknown\b/i ASCII even when
+// the database's locale treats accented letters as word characters.
+const namedContract = sql`sc.name IS NOT NULL
+  AND btrim(sc.name, ${NAME_TRIM_CHARS}) COLLATE "C" !~* '^($|unknown([^a-z0-9_]|$))'`;
 
 /**
  * Every named collection above the listing floor; the page list, the sitemap
@@ -288,8 +285,7 @@ export async function listHolderCollections(): Promise<
       AND r.reachable >= r.holder_count * ${LISTING_MIN_RATE}::float8
     ORDER BY r.reachable DESC, sc.name
   `)) as unknown as { rows: ListedHolderCollection[] };
-  // PostgreSQL whitespace classes depend on collation. Apply the display
-  // rule too, so an invisible name never invalidates the entire directory.
+  // Keep the same last check as the cache read and the build validator.
   return result.rows.filter((row) => isNamed(row.name));
 }
 

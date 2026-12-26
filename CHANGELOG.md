@@ -2,6 +2,11 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-25 (holder overlap rankings)
+
+- Exclude blank and placeholder labels before ranking shared holders, so
+  hidden labels cannot displace the next named collection.
+
 ### 2026-12-25 (holder labels across deployments)
 
 - Apply the display-name rule to cached listings and overlap links too.

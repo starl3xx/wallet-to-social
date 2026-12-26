@@ -271,3 +271,41 @@ test('both overlap queries omit names only JavaScript trims', async () => {
     neonConfig.fetchFunction = prior;
   }
 });
+
+test('both overlap rankings trim the same characters as the display before filling slots', async () => {
+  const prior = neonConfig.fetchFunction;
+  const whitespace = Array.from({ length: 0x10000 }, (_, i) =>
+    String.fromCharCode(i)
+  )
+    .filter((c) => c.trim() === '')
+    .join('');
+  const queries: { query: string; params: string[] }[] = [];
+  neonConfig.fetchFunction = async (_url: string, init: RequestInit) => {
+    queries.push(JSON.parse(String(init.body)));
+    return Response.json({
+      command: 'SELECT',
+      rowCount: 0,
+      fields: [],
+      rows: [],
+    });
+  };
+  try {
+    await getHolderOverlap('base', rows[0].address, 2);
+    await readHolderOverlaps();
+  } finally {
+    neonConfig.fetchFunction = prior;
+  }
+  assert.equal(queries.length, 2);
+  for (const [index, { query, params }] of queries.entries()) {
+    const slot = params.indexOf(whitespace) + 1;
+    assert.ok(slot > 0, 'missing ECMAScript whitespace set');
+    const predicate = query.indexOf(
+      `btrim(sc.name, $${slot}) COLLATE "C" !~* '^($|unknown([^a-z0-9_]|$))'`
+    );
+    const cutoff = query.indexOf(index === 0 ? 'LIMIT ' : 'WHERE place <=');
+    assert.ok(
+      predicate > query.indexOf('JOIN seeded_contracts sc') &&
+        predicate < cutoff
+    );
+  }
+});
