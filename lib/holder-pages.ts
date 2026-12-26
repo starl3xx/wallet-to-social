@@ -215,23 +215,21 @@ export interface HolderOverlap {
 const PLACEHOLDER_NAME = /^unknown\b/i;
 
 export function isNamed(name: string | null | undefined): boolean {
+  name = name?.trim();
   return Boolean(name && !PLACEHOLDER_NAME.test(name));
 }
 
-/**
- * The same rule for the `sc` alias, so the listing and the overlap query
- * filter on the rule rather than on a literal each.
- *
- * The word boundary is spelled as a character class rather than as Postgres's
- * own `\y` because drizzle's `sql` tag reads the cooked template strings, not
- * `.raw`: JavaScript drops the backslash of an unrecognised escape before any
- * tag sees it, so `'^unknown\y'` would reach Postgres as `^unknowny` and match
- * nothing, silently. That is not hypothetical; the first version of this
- * predicate was written that way and returned zero rows against a corpus
- * holding two. Checked live on 2026-09-07 over all 260 seeded_contracts names:
- * this predicate and isNamed classify every one of them the same way.
- */
-const namedContract = sql`sc.name IS NOT NULL AND sc.name !~* '^unknown([^a-z0-9_]|$)'`;
+// Match String.trim() before ranking. PostgreSQL's space class depends on
+// locale and can leave an invisible label occupying one of the five slots.
+// Pass the ECMAScript WhiteSpace and LineTerminator characters as data.
+const NAME_TRIM_CHARS =
+  '\t\n\v\f\r \u00a0\u1680\u2000\u2001\u2002\u2003\u2004\u2005\u2006' +
+  '\u2007\u2008\u2009\u200a\u2028\u2029\u202f\u205f\u3000\ufeff';
+
+// C collation keeps the word boundary in /^unknown\b/i ASCII even when
+// the database's locale treats accented letters as word characters.
+const namedContract = sql`sc.name IS NOT NULL
+  AND btrim(sc.name, ${NAME_TRIM_CHARS}) COLLATE "C" !~* '^($|unknown([^a-z0-9_]|$))'`;
 
 /**
  * Every named collection above the listing floor; the page list, the sitemap
@@ -287,7 +285,8 @@ export async function listHolderCollections(): Promise<
       AND r.reachable >= r.holder_count * ${LISTING_MIN_RATE}::float8
     ORDER BY r.reachable DESC, sc.name
   `)) as unknown as { rows: ListedHolderCollection[] };
-  return result.rows;
+  // Keep the same last check as the cache read and the build validator.
+  return result.rows.filter((row) => isNamed(row.name));
 }
 
 /**
@@ -549,7 +548,7 @@ export async function getHolderOverlap(
     ORDER BY count(*) DESC
     LIMIT ${limit}
   `)) as unknown as { rows: HolderOverlap[] };
-  return result.rows;
+  return result.rows.filter((row) => isNamed(row.name));
 }
 
 export function chainLabel(chain: string): string {
@@ -764,11 +763,18 @@ const HOLDER_CACHE = {
   tags: [HOLDER_DATA_TAG],
 };
 
-export const listHolderCollectionsCached = sharedCache(
+const readHolderListingCached = sharedCache(
   'holder-list-v1',
   listHolderCollections,
   HOLDER_CACHE
 );
+
+// The stored shape is unchanged. Apply the display policy after cache reads
+// too, so older entries are safe without forcing a cold aggregate on deploy.
+export async function listHolderCollectionsCached() {
+  const rows = await readHolderListingCached();
+  return rows.filter((row) => isNamed(row.name));
+}
 
 /**
  * # One snapshot for every report, not one query per report
@@ -950,6 +956,7 @@ export async function readHolderOverlaps(): Promise<
   };
   const overlaps: Record<string, HolderOverlap[]> = {};
   for (const { forAddress, forChain, ...row } of result.rows) {
+    if (!isNamed(row.name)) continue;
     (overlaps[holderKey(forChain, forAddress)] ??= []).push(row);
   }
   return overlaps;
@@ -1023,7 +1030,8 @@ export async function getHolderOverlapCached(
   address: string
 ): Promise<HolderOverlap[]> {
   const overlaps = await overlapsThisRender();
-  return ownEntry(overlaps, holderKey(chain, address)) ?? [];
+  const rows = ownEntry(overlaps, holderKey(chain, address)) ?? [];
+  return rows.filter((row) => isNamed(row.name));
 }
 
 /** The collection and its stats from one read, for a caller with no render. */

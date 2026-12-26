@@ -2,6 +2,22 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-25 (holder overlap rankings)
+
+- Exclude blank and placeholder labels before ranking shared holders, so
+  hidden labels cannot displace the next named collection.
+
+### 2026-12-25 (holder labels across deployments)
+
+- Apply the display-name rule to cached listings and overlap links too.
+  Reuse the existing aggregate cache without waiting for the next refresh.
+
+### 2026-12-25 (blank collection names)
+
+- Exclude blank collection names from the directory, sitemap and overlap
+  links. A blank label could block publication of all named reports.
+  Direct report URLs remain available.
+
 ### 2026-12-25 (holder directory build timeouts)
 
 - Give the directory and sitemap one listing before Next starts generating
