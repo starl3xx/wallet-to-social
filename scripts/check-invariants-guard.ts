@@ -5407,7 +5407,7 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'STA-77 a holder entry is a bare unstable_cache again, keyed per compiled layer',
     file: 'lib/holder-pages.ts',
-    from: "const readHolderListingCached = sharedCache(\n  'holder-list-v1',\n  listHolderCollections,\n  HOLDER_CACHE\n);",
+    from: "const readHolderListingCached = sharedCache(\n  'holder-list-v1',\n  async () => (await stagedHolderPart('listing')) ?? listHolderCollections(),\n  HOLDER_CACHE\n);",
     to: "const readHolderListingCached = Object.assign(\n  unstable_cache(listHolderCollections, ['holder-list-v1', CACHE_ENV], HOLDER_CACHE),\n  { direct: listHolderCollections }\n);",
   },
   {
@@ -7277,9 +7277,13 @@ const MUTATIONS: Mutation[] = [
 
 function invariantsPass(): boolean {
   try {
-    execFileSync('npx', ['tsx', 'scripts/check-invariants.ts'], {
-      stdio: 'pipe',
-    });
+    execFileSync(
+      process.execPath,
+      ['--import', 'tsx', 'scripts/check-invariants.ts'],
+      {
+        stdio: 'pipe',
+      }
+    );
     return true;
   } catch {
     return false;

@@ -1044,15 +1044,9 @@ async function processJobSlice(
               >()
             ),
         canUseNeynar
-          ? batchFetchNeynar(
-              uncachedWallets,
-              neynarApiKey,
-              undefined,
-              undefined,
-              {
-                failedWallets: apiFailedWallets,
-              }
-            ).catch((error) => {
+          ? batchFetchNeynar(uncachedWallets, neynarApiKey, undefined, job.id, {
+              failedWallets: apiFailedWallets,
+            }).catch((error) => {
               console.error('Neynar fetch error:', error);
               for (const w of uncachedWallets)
                 apiFailedWallets.add(w.toLowerCase());
@@ -1159,7 +1153,7 @@ async function processJobSlice(
         const web3BioResults = await batchFetchWeb3Bio(
           walletsNeedingWeb3Bio,
           undefined,
-          undefined,
+          job.id,
           {
             failedWallets: apiFailedWallets,
             deadline: invocationDeadline,

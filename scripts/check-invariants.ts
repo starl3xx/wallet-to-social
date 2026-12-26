@@ -15004,7 +15004,7 @@ async function main() {
       /const deadline = waveDeadline\(startTime, wallets\.length, opts\?\.deadline\);/.test(
         web3bioSrc
       ) &&
-        /batchFetchWeb3Bio\(\s*walletsNeedingWeb3Bio,\s*undefined,\s*undefined,\s*\{\s*failedWallets: apiFailedWallets,\s*deadline: invocationDeadline,\s*cutShort,\s*\}\s*\)/.test(
+        /batchFetchWeb3Bio\(\s*walletsNeedingWeb3Bio,\s*undefined,\s*job\.id,\s*\{\s*failedWallets: apiFailedWallets,\s*deadline: invocationDeadline,\s*cutShort,\s*\}\s*\)/.test(
           chunkFn
         )
     );

@@ -40,6 +40,20 @@ import { getDb } from '@/db';
 import { sql } from 'drizzle-orm';
 import { ethers } from 'ethers';
 import {
+  parseAbi,
+  encodeFunctionData,
+  decodeFunctionResult,
+  type Hex,
+} from 'viem';
+import {
+  DEPLOY_BLOCK,
+  advanceHistory,
+  readHistory,
+  saveHistory,
+  type History,
+  type HistoryProgress,
+} from './ethos-history';
+import {
   ingestLinks,
   type AttestedLink,
   type LinkSource,
@@ -63,8 +77,6 @@ const SOURCE: LinkSource = {
  */
 const ATTESTATION_CONTRACT = '0x27499D9A439D1c7B4538f247625cc7aA159D3c14';
 const PROFILE_CONTRACT = '0x209820B843900Ef77BD639455cDE15F38A252a36';
-/** The attestation proxy's creation block. */
-const DEPLOY_BLOCK = 25_131_727;
 
 const STATE_KEY = 'ethos_onchain_sweep';
 
@@ -87,13 +99,13 @@ const TOPICS = [
   ethers.id('AttestationRestored(uint256,string,string,uint256)'),
 ];
 
-const profileIface = new ethers.Interface([
+const profileAbi = parseAbi([
   'function profileExistsAndArchivedForId(uint256 profileId) view returns (bool exists, bool archived)',
   'function addressesForProfile(uint256 profileId) view returns (address[])',
   'function isAddressCompromised(address addr) view returns (bool)',
 ]);
-const multicallIface = new ethers.Interface([
-  'function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] returnData)',
+const multicallAbi = parseAbi([
+  'function aggregate3((address target, bool allowFailure, bytes callData)[] calls) payable returns ((bool success, bytes returnData)[] results)',
 ]);
 
 /** The service strings that mean X. The probe saw 'x.com'. */
@@ -124,10 +136,14 @@ function getProvider(): ethers.JsonRpcProvider {
   const endpoint = process.env.ALCHEMY_KEY
     ? `https://base-mainnet.g.alchemy.com/v2/${process.env.ALCHEMY_KEY}`
     : 'https://base-rpc.publicnode.com';
-  return new ethers.JsonRpcProvider(endpoint, 8453, { staticNetwork: true });
+  const request = new ethers.FetchRequest(endpoint);
+  request.timeout = 15_000;
+  return new ethers.JsonRpcProvider(request, 8453, { staticNetwork: true });
 }
 
 export interface EthosSweepStats {
+  history?: HistoryProgress;
+  timings: Record<string, number>;
   blocksScanned: number;
   events: number;
   /** Distinct X account ids whose final state in this range is active. */
@@ -189,8 +205,13 @@ async function saveCheckpoint(block: number): Promise<void> {
 async function scanEvents(
   provider: ethers.JsonRpcProvider,
   fromBlock: number,
-  toBlock: number
-): Promise<{ discovered: Map<string, number>; events: number }> {
+  toBlock: number,
+  stopAt = Infinity
+): Promise<{
+  through: number;
+  discovered: Map<string, number>;
+  events: number;
+}> {
   // attestationId -> earliest block seen; the frontier holds there if the
   // id ends the run unconfirmed or its handle unresolved.
   const discovered = new Map<string, number>();
@@ -237,11 +258,12 @@ async function scanEvents(
     }
 
     block = upper + 1;
+    if (Date.now() >= stopAt) break;
     if (logs.length < 2_000) window.widen();
     else if (logs.length > 6_000) window.narrow();
   }
 
-  return { discovered, events };
+  return { through: block - 1, discovered, events };
 }
 
 interface ConfirmedAttestation {
@@ -259,26 +281,31 @@ interface ConfirmedAttestation {
  * that fails or does not decode lands in `failed` and holds the frontier:
  * an unreadable attestation is not-yet-readable, never skippable.
  */
-const attestationIface = new ethers.Interface([
+const attestationAbi = parseAbi([
   'function attestationById(uint256) view returns (bool archived, uint256 attestationId, uint256 profileId, uint256 createdAt, string account, string service)',
 ]);
 
 async function confirmAttestations(
   provider: ethers.JsonRpcProvider,
   attIds: string[],
-  failed: Set<string>
+  failed: Set<string>,
+  stopAt: number
 ): Promise<Map<string, ConfirmedAttestation>> {
   const out = new Map<string, ConfirmedAttestation>();
   const BATCH = 300;
   for (let i = 0; i < attIds.length; i += BATCH) {
+    if (Date.now() >= stopAt)
+      throw new Error('Full pass reached its read deadline');
     const batch = attIds.slice(i, i + BATCH);
     const results = await multicallAdaptive(
       provider,
       batch.map((id) => ({
         target: ATTESTATION_CONTRACT,
-        callData: attestationIface.encodeFunctionData('attestationById', [
-          BigInt(id),
-        ]),
+        callData: encodeFunctionData({
+          abi: attestationAbi,
+          functionName: 'attestationById',
+          args: [BigInt(id)],
+        }),
       }))
     );
     for (let j = 0; j < batch.length; j++) {
@@ -288,10 +315,11 @@ async function confirmAttestations(
         continue;
       }
       try {
-        const dec = attestationIface.decodeFunctionResult(
-          'attestationById',
-          r.returnData
-        );
+        const dec = decodeFunctionResult({
+          abi: attestationAbi,
+          functionName: 'attestationById',
+          data: r.returnData,
+        });
         out.set(batch[j], {
           archived: Boolean(dec[0]),
           profileId: BigInt(dec[2]),
@@ -308,27 +336,26 @@ async function confirmAttestations(
 
 async function multicallAdaptive(
   provider: ethers.JsonRpcProvider,
-  calls: Array<{ target: string; callData: string }>,
+  calls: Array<{ target: Hex; callData: Hex }>,
   attempt = 0
-): Promise<Array<{ success: boolean; returnData: string }>> {
+): Promise<ReadonlyArray<{ success: boolean; returnData: Hex }>> {
   try {
-    const data = multicallIface.encodeFunctionData('aggregate3', [
-      calls.map((c) => ({
-        target: c.target,
-        allowFailure: true,
-        callData: c.callData,
-      })),
-    ]);
+    const data = encodeFunctionData({
+      abi: multicallAbi,
+      functionName: 'aggregate3',
+      args: [calls.map((c) => ({ ...c, allowFailure: true }))],
+    });
     const raw = await provider.call({ to: MULTICALL3, data });
-    const [results] = multicallIface.decodeFunctionResult('aggregate3', raw);
-    return (results as Array<[boolean, string]>).map(
-      ([success, returnData]) => ({
-        success,
-        returnData,
-      })
-    );
+    const results = decodeFunctionResult({
+      abi: multicallAbi,
+      functionName: 'aggregate3',
+      data: raw as Hex,
+    });
+    if (results.length !== calls.length) throw new Error('Short multicall');
+    return results;
   } catch (error) {
-    if (calls.length === 1) {
+    // A provider outage must not fan out into hundreds of single calls.
+    if (calls.length === 1 || attempt >= 4) {
       if (attempt < 3) {
         await new Promise((r) => setTimeout(r, 1500 * (attempt + 1)));
         return multicallAdaptive(provider, calls, attempt + 1);
@@ -337,8 +364,8 @@ async function multicallAdaptive(
     }
     const mid = Math.floor(calls.length / 2);
     const [left, right] = await Promise.all([
-      multicallAdaptive(provider, calls.slice(0, mid), attempt),
-      multicallAdaptive(provider, calls.slice(mid), attempt),
+      multicallAdaptive(provider, calls.slice(0, mid), attempt + 1),
+      multicallAdaptive(provider, calls.slice(mid), attempt + 1),
     ]);
     return [...left, ...right];
   }
@@ -352,23 +379,31 @@ async function walletsForProfiles(
   /** Profiles whose reads FAILED (not archived, not empty): the caller must
    *  hold the frontier for their ids, or a flaky call silently drops links
    *  forever (caught in review). */
-  failed: Set<string>
+  failed: Set<string>,
+  stopAt: number
 ): Promise<Map<string, string[]>> {
   const out = new Map<string, string[]>();
   const BATCH = 200;
   for (let i = 0; i < profileIds.length; i += BATCH) {
+    if (Date.now() >= stopAt)
+      throw new Error('Full pass reached its read deadline');
     const batch = profileIds.slice(i, i + BATCH);
     const calls = batch.flatMap((id) => [
       {
-        target: PROFILE_CONTRACT,
-        callData: profileIface.encodeFunctionData(
-          'profileExistsAndArchivedForId',
-          [id]
-        ),
+        target: PROFILE_CONTRACT as Hex,
+        callData: encodeFunctionData({
+          abi: profileAbi,
+          functionName: 'profileExistsAndArchivedForId',
+          args: [id],
+        }),
       },
       {
-        target: PROFILE_CONTRACT,
-        callData: profileIface.encodeFunctionData('addressesForProfile', [id]),
+        target: PROFILE_CONTRACT as Hex,
+        callData: encodeFunctionData({
+          abi: profileAbi,
+          functionName: 'addressesForProfile',
+          args: [id],
+        }),
       },
     ]);
     const results = await multicallAdaptive(provider, calls);
@@ -380,19 +415,21 @@ async function walletsForProfiles(
         continue;
       }
       try {
-        const [exists, archived] = profileIface.decodeFunctionResult(
-          'profileExistsAndArchivedForId',
-          existsRes.returnData
-        );
+        const [exists, archived] = decodeFunctionResult({
+          abi: profileAbi,
+          functionName: 'profileExistsAndArchivedForId',
+          data: existsRes.returnData,
+        });
         if (!exists || archived) {
           if (archived) stats.profilesArchived++;
           continue;
         }
-        const [addrs] = profileIface.decodeFunctionResult(
-          'addressesForProfile',
-          addrRes.returnData
-        );
-        const wallets = (addrs as string[])
+        const addrs = decodeFunctionResult({
+          abi: profileAbi,
+          functionName: 'addressesForProfile',
+          data: addrRes.returnData,
+        });
+        const wallets = addrs
           .map((a) => a.toLowerCase())
           .filter(
             (a) => /^0x[0-9a-f]{40}$/.test(a) && a !== '0x' + '0'.repeat(40)
@@ -411,26 +448,30 @@ async function walletsForProfiles(
   const compromised = new Set<string>();
   const CBATCH = 500;
   for (let i = 0; i < allWallets.length; i += CBATCH) {
+    if (Date.now() >= stopAt)
+      throw new Error('Full pass reached its read deadline');
     const batch = allWallets.slice(i, i + CBATCH);
     const results = await multicallAdaptive(
       provider,
       batch.map((a) => ({
-        target: PROFILE_CONTRACT,
-        callData: profileIface.encodeFunctionData('isAddressCompromised', [a]),
+        target: PROFILE_CONTRACT as Hex,
+        callData: encodeFunctionData({
+          abi: profileAbi,
+          functionName: 'isAddressCompromised',
+          args: [a as Hex],
+        }),
       }))
     );
     for (let j = 0; j < batch.length; j++) {
       const r = results[j];
-      if (!r.success) continue;
-      try {
-        const [bad] = profileIface.decodeFunctionResult(
-          'isAddressCompromised',
-          r.returnData
-        );
-        if (bad) compromised.add(batch[j]);
-      } catch {
-        // Undecodable answer: treat as not proven compromised.
-      }
+      if (!r.success)
+        throw new Error('Could not verify profile address safety');
+      const bad = decodeFunctionResult({
+        abi: profileAbi,
+        functionName: 'isAddressCompromised',
+        data: r.returnData,
+      });
+      if (bad) compromised.add(batch[j]);
     }
   }
   if (compromised.size > 0) {
@@ -514,43 +555,62 @@ async function abandonedIds(ids: string[]): Promise<Set<string>> {
   return out;
 }
 
-/**
- * The sweep: scan attestation events from the checkpoint, bind account ids
- * to profile wallets, turn ids into handles (the graph first, the resolver
- * for the remainder within budget), ingest, and advance the checkpoint no
- * further than the earliest event of any id still unresolved and
- * unabandoned, so tomorrow's run re-offers it.
- */
-export async function sweepEthos(
-  onProgress?: (msg: string) => void,
-  options?: {
-    /**
-     * Re-scan the whole event history and re-read every active profile's
-     * addresses. The incremental run only reads profiles that emitted an
-     * attestation event in its window, so a wallet CONNECTED to an existing
-     * profile later never appears in any window; the REST sweep re-read
-     * everyone daily and caught those. The weekly full pass is that
-     * re-read, onchain (caught in review).
-     */
-    full?: boolean;
+/** Incremental work has priority. Weekdays can finish a pending full pass
+ * with the time left, using known handles only. No second resolver budget. */
+export async function sweepEthos(full: boolean): Promise<
+  EthosSweepStats & {
+    continuation?: EthosSweepStats;
+    continuationFailed?: true;
   }
-): Promise<EthosSweepStats> {
-  const full = options?.full === true;
+> {
+  const start = Date.now();
   const provider = getProvider();
-  const head = await provider.getBlockNumber();
-  const checkpoint = await getCheckpoint();
-  const fromBlock = full
-    ? DEPLOY_BLOCK
-    : checkpoint !== null
-      ? checkpoint + 1
-      : DEPLOY_BLOCK;
-  // A full pass ignores the cap: it exists to re-read every profile, and it
-  // is dispatched on the weekly schedule where the budget is minutes.
-  const target = full
-    ? head - 20
-    : Math.min(head - 20, fromBlock + MAX_BLOCKS_PER_RUN - 1);
+  try {
+    const head = (await provider.getBlockNumber()) - 20;
+    const checkpoint = await getCheckpoint();
+    const stopScanAt = start + 95_000;
+    if (full)
+      return await sweepRange(provider, head, checkpoint, {
+        previous: await readHistory(true),
+        stopScanAt,
+        allowResolver: true,
+      });
 
+    const daily = await sweepRange(provider, head, checkpoint);
+    if (Date.now() - start > 60_000) return daily;
+    // Only the optional work is recoverable. The daily frontier is already
+    // durable, even if reading the independent history checkpoint fails.
+    try {
+      const previous = await readHistory(false);
+      if (!previous) return daily;
+      const continuation = await sweepRange(provider, head, daily.checkpoint, {
+        previous,
+        stopScanAt,
+        allowResolver: false,
+      });
+      return { ...daily, continuation, history: continuation.history };
+    } catch {
+      console.error('Attestation history continuation failed');
+      return { ...daily, continuationFailed: true };
+    }
+  } finally {
+    provider.destroy();
+  }
+}
+
+async function sweepRange(
+  provider: ethers.JsonRpcProvider,
+  head: number,
+  checkpoint: number | null,
+  overlay?: { previous?: History; stopScanAt: number; allowResolver: boolean }
+): Promise<EthosSweepStats> {
+  const full = !!overlay;
+  const fromBlock = full ? DEPLOY_BLOCK : (checkpoint ?? DEPLOY_BLOCK - 1) + 1;
+  const target = full
+    ? head
+    : Math.min(head, fromBlock + MAX_BLOCKS_PER_RUN - 1);
   const stats: EthosSweepStats = {
+    timings: {},
     blocksScanned: Math.max(0, target - fromBlock + 1),
     events: 0,
     candidates: 0,
@@ -571,10 +631,58 @@ export async function sweepEthos(
     checkpoint: checkpoint ?? DEPLOY_BLOCK - 1,
     frontierHeld: false,
   };
+  if (full && target < DEPLOY_BLOCK) throw new Error('Invalid chain head');
   if (fromBlock > target) return stats;
 
-  const { discovered, events } = await scanEvents(provider, fromBlock, target);
-  stats.events = events;
+  let phaseStart = Date.now();
+  const stopReadsAt = overlay ? overlay.stopScanAt + 145_000 : Infinity;
+  function mark(phase: string) {
+    const ms = Date.now() - phaseStart;
+    stats.timings[phase] = ms;
+    console.log('Attestation sweep', { phase, full, ms });
+    phaseStart = Date.now();
+  }
+  let history: History | undefined;
+  let discovered: Map<string, number>;
+  if (overlay) {
+    history = await advanceHistory(
+      overlay.previous,
+      head,
+      async (from, to) => {
+        const page = await scanEvents(provider, from, to, overlay.stopScanAt);
+        stats.events += page.events;
+        return page;
+      },
+      saveHistory,
+      () => Date.now() < overlay.stopScanAt
+    );
+    stats.blocksScanned =
+      history.through - (overlay.previous?.through ?? DEPLOY_BLOCK - 1);
+    stats.history = {
+      through: history.through,
+      target: history.target,
+      status: history.status,
+    };
+    mark('discovery');
+    if (history.status === 'scanning' || Date.now() >= overlay.stopScanAt)
+      return stats;
+    if (!history.ids.length) throw new Error('Full history is empty');
+    // Claim this attempt before any costly work. A crash leaves a ready
+    // checkpoint, with at most one automatic retry in the weekday slots.
+    history = {
+      ...history,
+      revision: history.revision + 1,
+      attempts: overlay.allowResolver ? 1 : history.attempts + 1,
+    };
+    await saveHistory(history);
+    // Only incremental scans use earliest blocks to move their frontier.
+    discovered = new Map(history.ids.map((id) => [id, DEPLOY_BLOCK]));
+  } else {
+    const page = await scanEvents(provider, fromBlock, target);
+    discovered = page.discovered;
+    stats.events = page.events;
+    mark('discovery');
+  }
 
   // Current state per discovered attestation, straight from the contract:
   // the events only said which ids exist, and this is what they are NOW.
@@ -582,9 +690,14 @@ export async function sweepEthos(
   const confirmed = await confirmAttestations(
     provider,
     [...discovered.keys()],
-    failedConfirms
+    failedConfirms,
+    stopReadsAt
   );
 
+  mark('confirm');
+  // A missing confirmation could hide a later claim for the same account.
+  if (full && failedConfirms.size)
+    throw new Error('Full pass has unconfirmed attestations');
   /**
    * One active attestation per account id. Re-created attestations leave an
    * archived old id beside an active new one, which the archived filter
@@ -609,11 +722,6 @@ export async function sweepEthos(
     ([account, v]) => [account, v] as const
   );
   stats.candidates = activeIds.length;
-  onProgress?.(
-    `ethos onchain: ${events} events, ${discovered.size} attestations, ` +
-      `${activeIds.length} active X ids in blocks ${fromBlock}-${target}`
-  );
-
   // Handles: the graph first, then the resolver within budget.
   const ids = activeIds.map(([id]) => id);
   const handles = await knownHandles(ids);
@@ -624,7 +732,12 @@ export async function sweepEthos(
     0,
     Number(process.env.ETHOS_RESOLVE_CREDITS ?? DEFAULT_RESOLVE_CREDITS)
   );
-  if (unknown.length > 0 && creditCap > 0) {
+  if (
+    unknown.length > 0 &&
+    (!overlay || overlay.allowResolver) &&
+    Number.isFinite(creditCap) &&
+    creditCap > 0
+  ) {
     // 18 credits per lookup, batched inside resolveByIds.
     const affordable = unknown.slice(0, Math.floor(creditCap / 18));
     const result = await resolveByIds(affordable);
@@ -658,6 +771,7 @@ export async function sweepEthos(
   }
   stats.frontierHeld = checkpointTo < target;
 
+  mark('handles');
   // Wallets for the profiles whose ids we can actually name.
   const resolvable = activeIds.filter(([id]) => handles.has(id));
   const profileIds = [...new Set(resolvable.map(([, v]) => v.profileId))];
@@ -666,8 +780,12 @@ export async function sweepEthos(
     provider,
     profileIds,
     stats,
-    failedProfiles
+    failedProfiles,
+    stopReadsAt
   );
+  mark('profiles');
+  if (full && failedProfiles.size)
+    throw new Error('Full pass has unreadable profiles');
   // A failed profile read holds the frontier exactly as an unresolved id
   // does: the link is not skippable, only not-yet-readable.
   if (failedProfiles.size > 0) {
@@ -690,6 +808,8 @@ export async function sweepEthos(
   }
 
   if (links.length > 0) {
+    if (Date.now() >= stopReadsAt)
+      throw new Error('Full pass has insufficient time for ingest');
     const ingest = await ingestLinks(links, SOURCE);
     stats.links = ingest.links;
     stats.contested = ingest.contested;
@@ -700,22 +820,20 @@ export async function sweepEthos(
     stats.conflicts = ingest.conflicts;
   }
 
-  /**
-   * A full pass never writes the checkpoint, in either direction (caught in
-   * review: its firstBlocks are historical, and writing them back would
-   * send Monday's capped incremental re-walking old slices). The checkpoint
-   * belongs to the incremental frontier alone; a full pass is an overlay
-   * whose retry mechanism is next week's full pass.
-   */
-  if (!full) {
+  mark('ingest');
+  if (history) {
+    // Failed reads or writes never get here. Missing handles remain partial
+    // and will be re-offered in the next scheduled full pass.
+    const status = stats.frontierHeld ? 'partial' : 'complete';
+    await saveHistory({ ...history, revision: history.revision + 1, status });
+    stats.history = {
+      through: history.through,
+      target: history.target,
+      status,
+    };
+  } else {
     await saveCheckpoint(checkpointTo);
     stats.checkpoint = checkpointTo;
   }
-  onProgress?.(
-    `ethos onchain: ${stats.links} links (${stats.newWallets} new wallets)` +
-      (full
-        ? ' (full pass; checkpoint untouched)'
-        : `, checkpoint ${checkpointTo}${stats.frontierHeld ? ' (frontier held)' : ''}`)
-  );
   return stats;
 }

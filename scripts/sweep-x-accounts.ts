@@ -19,6 +19,7 @@ import {
   remainingCredits,
   CREDITS_PER_LOOKUP,
 } from '../lib/x-accounts';
+import { RESERVE_CREDITS, MIN_VIABLE_CREDITS } from '../lib/x-sweep-budget';
 import { isConfigured, resolverKey } from '../lib/x-resolver';
 
 const arg = (name: string, fallback: number): number => {
@@ -58,8 +59,21 @@ async function main() {
    * not a guard", so this one prints what it will allow before it starts.
    */
   const defaultCap =
-    balance === null ? limit * CREDITS_PER_LOOKUP : Math.floor(balance * 0.9);
-  const creditCap = arg('credit-cap', defaultCap);
+    balance === null
+      ? 0
+      : Math.min(
+          Math.floor(balance * 0.9),
+          Math.floor(balance - RESERVE_CREDITS)
+        );
+  const creditCap = Math.min(defaultCap, arg('credit-cap', defaultCap));
+  if (
+    !dry &&
+    (!Number.isSafeInteger(RESERVE_CREDITS) ||
+      RESERVE_CREDITS < 0 ||
+      !Number.isFinite(creditCap) ||
+      creditCap < MIN_VIABLE_CREDITS)
+  )
+    throw new Error('Cannot verify sufficient credits above the reserve.');
 
   const handles = await pendingHandles(limit);
   console.log(

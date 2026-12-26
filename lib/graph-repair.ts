@@ -53,8 +53,8 @@ export interface RepairSpec {
    * broken predicate is caught before it writes.
    */
   maxRows: number;
-  count: ReturnType<typeof sql>;
-  update: ReturnType<typeof sql>;
+  predicate: ReturnType<typeof sql>;
+  assignments: ReturnType<typeof sql>;
 }
 
 export const REPAIRS: RepairSpec[] = [
@@ -64,16 +64,16 @@ export const REPAIRS: RepairSpec[] = [
     because:
       'The flag describes a handle that is not there. Attestation is the one thing this product sells, so a flag with nothing under it is worse than no flag.',
     maxRows: 50_000,
-    count: sql`SELECT count(*)::int AS n FROM social_graph WHERE twitter_verified IS TRUE AND twitter_handle IS NULL`,
-    update: sql`UPDATE social_graph SET twitter_verified = false WHERE twitter_verified IS TRUE AND twitter_handle IS NULL`,
+    predicate: sql`twitter_verified IS TRUE AND twitter_handle IS NULL`,
+    assignments: sql`twitter_verified = false`,
   },
   {
     id: 'farcaster_verified_without_name',
     describes: 'farcaster_verified is true on a row with no farcaster username',
     because: 'Same as above, on the other platform.',
     maxRows: 50_000,
-    count: sql`SELECT count(*)::int AS n FROM social_graph WHERE farcaster_verified IS TRUE AND farcaster IS NULL`,
-    update: sql`UPDATE social_graph SET farcaster_verified = false WHERE farcaster_verified IS TRUE AND farcaster IS NULL`,
+    predicate: sql`farcaster_verified IS TRUE AND farcaster IS NULL`,
+    assignments: sql`farcaster_verified = false`,
   },
   {
     id: 'lowercase_twitter_handle',
@@ -81,16 +81,16 @@ export const REPAIRS: RepairSpec[] = [
     because:
       'X handles are case-insensitive, and reverse lookup matches on the stored string. A capitalised copy is the same account hiding from its own query.',
     maxRows: 100_000,
-    count: sql`SELECT count(*)::int AS n FROM social_graph WHERE twitter_handle <> lower(twitter_handle)`,
-    update: sql`UPDATE social_graph SET twitter_handle = lower(twitter_handle) WHERE twitter_handle <> lower(twitter_handle)`,
+    predicate: sql`twitter_handle <> lower(twitter_handle)`,
+    assignments: sql`twitter_handle = lower(twitter_handle)`,
   },
   {
     id: 'lowercase_farcaster',
     describes: 'farcaster username stored with capitals',
     because: 'Farcaster usernames are lowercase by protocol.',
     maxRows: 100_000,
-    count: sql`SELECT count(*)::int AS n FROM social_graph WHERE farcaster <> lower(farcaster)`,
-    update: sql`UPDATE social_graph SET farcaster = lower(farcaster) WHERE farcaster <> lower(farcaster)`,
+    predicate: sql`farcaster <> lower(farcaster)`,
+    assignments: sql`farcaster = lower(farcaster)`,
   },
   {
     id: 'lowercase_ens_name',
@@ -98,8 +98,8 @@ export const REPAIRS: RepairSpec[] = [
     because:
       'ENS normalizes to lowercase, so a capitalized name never matches.',
     maxRows: 100_000,
-    count: sql`SELECT count(*)::int AS n FROM social_graph WHERE ens_name <> lower(ens_name)`,
-    update: sql`UPDATE social_graph SET ens_name = lower(ens_name) WHERE ens_name <> lower(ens_name)`,
+    predicate: sql`ens_name <> lower(ens_name)`,
+    assignments: sql`ens_name = lower(ens_name)`,
   },
   {
     id: 'empty_string_to_null',
@@ -107,21 +107,15 @@ export const REPAIRS: RepairSpec[] = [
     because:
       'Every count we publish tests IS NOT NULL, so an empty string is counted as an identity and inflates the match rate on our own marketing.',
     maxRows: 100_000,
-    count: sql`
-      SELECT count(*)::int AS n FROM social_graph
-      WHERE twitter_handle = '' OR farcaster = '' OR ens_name = ''
+    predicate: sql`twitter_handle = '' OR farcaster = '' OR ens_name = ''
          OR lens = '' OR github = '' OR twitter_url = '' OR farcaster_url = ''`,
-    update: sql`
-      UPDATE social_graph SET
-        twitter_handle = nullif(twitter_handle, ''),
+    assignments: sql`twitter_handle = nullif(twitter_handle, ''),
         farcaster      = nullif(farcaster, ''),
         ens_name       = nullif(ens_name, ''),
         lens           = nullif(lens, ''),
         github         = nullif(github, ''),
         twitter_url    = nullif(twitter_url, ''),
-        farcaster_url  = nullif(farcaster_url, '')
-      WHERE twitter_handle = '' OR farcaster = '' OR ens_name = ''
-         OR lens = '' OR github = '' OR twitter_url = '' OR farcaster_url = ''`,
+        farcaster_url  = nullif(farcaster_url, '')`,
   },
   {
     id: 'twitter_url_wrong_handle',
@@ -144,18 +138,11 @@ export const REPAIRS: RepairSpec[] = [
      * anything other than itself. It also leaves `twitter.com/<handle>` alone,
      * which is correct: that is the next repair's job, not this one's.
      */
-    count: sql`
-      SELECT count(*)::int AS n FROM social_graph
-      WHERE twitter_handle IS NOT NULL
+    predicate: sql`twitter_handle IS NOT NULL
         AND (twitter_url IS NULL
              OR lower(right(twitter_url, length(twitter_handle) + 1))
                 <> lower('/' || twitter_handle))`,
-    update: sql`
-      UPDATE social_graph SET twitter_url = 'https://x.com/' || twitter_handle
-      WHERE twitter_handle IS NOT NULL
-        AND (twitter_url IS NULL
-             OR lower(right(twitter_url, length(twitter_handle) + 1))
-                <> lower('/' || twitter_handle))`,
+    assignments: sql`twitter_url = 'https://x.com/' || twitter_handle`,
   },
   {
     id: 'twitter_url_legacy_domain',
@@ -164,14 +151,9 @@ export const REPAIRS: RepairSpec[] = [
     because:
       'Normalization, not a fault: twitter.com still redirects, so neither link is broken. They are here because the ENS harvest wrote one domain and the Farcaster sweep wrote the other, and one column holding two spellings of the same link is a difference that will eventually be read as meaningful. The handle is untouched.',
     maxRows: 200_000,
-    count: sql`
-      SELECT count(*)::int AS n FROM social_graph
-      WHERE twitter_handle IS NOT NULL
+    predicate: sql`twitter_handle IS NOT NULL
         AND twitter_url = 'https://twitter.com/' || twitter_handle`,
-    update: sql`
-      UPDATE social_graph SET twitter_url = 'https://x.com/' || twitter_handle
-      WHERE twitter_handle IS NOT NULL
-        AND twitter_url = 'https://twitter.com/' || twitter_handle`,
+    assignments: sql`twitter_url = 'https://x.com/' || twitter_handle`,
   },
   {
     id: 'first_seen_after_last_updated',
@@ -179,10 +161,17 @@ export const REPAIRS: RepairSpec[] = [
     because:
       'A row cannot be updated before it exists. `first_seen_at` is the one column no source can rebuild, so the repair moves it back to the earlier of the two rather than moving `last_updated_at` forward.',
     maxRows: 500_000,
-    count: sql`SELECT count(*)::int AS n FROM social_graph WHERE last_updated_at < first_seen_at`,
-    update: sql`UPDATE social_graph SET first_seen_at = last_updated_at WHERE last_updated_at < first_seen_at`,
+    predicate: sql`last_updated_at < first_seen_at`,
+    assignments: sql`first_seen_at = last_updated_at`,
   },
 ];
+
+function checkedCount(v: unknown, label: string) {
+  if (typeof v === 'string' && /^\d+$/.test(v)) v = Number(v);
+  if (typeof v !== 'number' || !Number.isSafeInteger(v) || v < 0)
+    throw new Error(`Missing or invalid count for ${label}`);
+  return v;
+}
 
 export interface RepairResult {
   id: string;
@@ -212,70 +201,87 @@ export async function runGraphRepairs(apply = false): Promise<RepairRun> {
   const db = getDb();
   if (!db) throw new Error('Database not configured');
 
-  /**
-   * Read a scalar count.
-   *
-   * `db.execute` resolves to `{ rows }`, not to the rows. Treating the result
-   * as an array yields `undefined` at index 0, and `Number(undefined ?? 0)` is
-   * 0, so the first version of this file reported every repair clean against a
-   * table that had 22,000 rows to fix. A silent zero is the worst answer a
-   * check can give, so a missing row throws instead of defaulting.
-   */
-  const scalar = async (
-    q: ReturnType<typeof sql>,
-    label: string
-  ): Promise<number> => {
-    const res = (await db.execute(q)) as unknown as {
-      rows?: Array<{ n: number }>;
-    };
-    const value = res?.rows?.[0]?.n;
-    if (value == null) {
-      throw new Error(
-        `Count for ${label} returned no row. Refusing to treat that as zero.`
-      );
-    }
-    return Number(value);
+  // Count the remaining rules in one scan. After a write the verification
+  // scan also refreshes every downstream decision, including prior zeroes.
+  const countsFrom = async (start: number) => {
+    const rules = REPAIRS.slice(start);
+    const exprs = rules.map(
+      (r) =>
+        sql`count(*) FILTER (WHERE ${r.predicate})::int AS ${sql.identifier(r.id)}`
+    );
+    const begin = Date.now();
+    const { rows } = await db.execute(
+      sql`SELECT ${sql.join(exprs, sql`, `)} FROM social_graph`
+    );
+    const counts = new Map(
+      rules.map((r) => [r.id, checkedCount(rows[0]?.[r.id], r.id)])
+    );
+    console.log('Graph counts', {
+      from: rules[0].id,
+      rules: rules.length,
+      ms: Date.now() - begin,
+    });
+    return counts;
   };
-
   const results: RepairResult[] = [];
-
-  for (const repair of REPAIRS) {
-    const found = await scalar(repair.count, repair.id);
-
-    if (found === 0) {
-      results.push({ id: repair.id, found: 0, changed: 0 });
-      continue;
-    }
-
+  let counts = await countsFrom(0);
+  for (const [index, repair] of REPAIRS.entries()) {
+    const found = counts.get(repair.id)!;
     if (found > repair.maxRows) {
-      // The ceiling is the point of this whole file. A repair matching far more
-      // than it ever has is a broken predicate, and the right move is to leave
-      // the data alone and make someone look.
       results.push({
         id: repair.id,
         found,
         changed: 0,
-        refused: `${found} rows exceeds the ceiling of ${repair.maxRows}. Nothing written. The detection is more likely wrong than the data.`,
+        refused: `${found} rows exceeds the ceiling of ${repair.maxRows}. Nothing written.`,
       });
       continue;
     }
-
-    if (!apply) {
+    if (!apply || !found) {
       results.push({ id: repair.id, found, changed: 0 });
       continue;
     }
 
-    await db.execute(repair.update);
-
-    // Count again rather than trusting a driver's rowCount. This is exact, and
-    // it verifies the repair as well as measuring it: if rows still match the
-    // predicate afterwards, the UPDATE does not fix what the count selects, and
-    // that mismatch is worth surfacing rather than reporting a clean run.
-    const remaining = await scalar(repair.count, `${repair.id} (after)`);
+    // Recheck the limit IN the write statement. An insert between count
+    // and update cannot expand this repair past its ceiling. Recheck the
+    // predicate on the target as well in case a concurrent update won.
+    const begin = Date.now();
+    const { rows } = await db.execute(sql`
+      WITH candidates AS MATERIALIZED (
+        SELECT wallet FROM social_graph WHERE ${repair.predicate}
+        LIMIT ${repair.maxRows + 1}
+      ), changed AS (
+        UPDATE social_graph SET ${repair.assignments}
+        WHERE (${repair.predicate})
+          AND (SELECT count(*) FROM candidates) <= ${repair.maxRows}
+          AND wallet IN (SELECT wallet FROM candidates)
+        RETURNING 1
+      )
+      SELECT (SELECT count(*) FROM candidates)::int AS matched,
+             (SELECT count(*) FROM changed)::int AS changed
+    `);
+    const matched = checkedCount(rows[0]?.matched, repair.id);
+    const changed = checkedCount(rows[0]?.changed, repair.id);
+    console.log('Graph repair rule', {
+      id: repair.id,
+      matched,
+      changed,
+      ms: Date.now() - begin,
+    });
+    if (matched > repair.maxRows) {
+      results.push({
+        id: repair.id,
+        found: matched,
+        changed: 0,
+        refused: `More than ${repair.maxRows} rows now match. Nothing written.`,
+      });
+      continue;
+    }
+    counts = await countsFrom(index);
+    const remaining = counts.get(repair.id)!;
     results.push({
       id: repair.id,
       found,
-      changed: found - remaining,
+      changed,
       ...(remaining > 0
         ? {
             incomplete: `${remaining} rows still match after the update. The repair does not fix everything its count selects.`,
@@ -307,42 +313,42 @@ export async function findUnrepairable(): Promise<
   const db = getDb();
   if (!db) throw new Error('Database not configured');
 
-  // Same unwrap as above: `{ rows }`, and a missing row is an error, not a zero.
-  const one = async (q: ReturnType<typeof sql>) => {
-    const res = (await db.execute(q)) as unknown as {
-      rows?: Array<{ n: number }>;
-    };
-    const value = res?.rows?.[0]?.n;
-    if (value == null) throw new Error('Count returned no row.');
-    return Number(value);
-  };
-
+  const start = Date.now();
+  const ens = await db.execute(sql`
+    SELECT count(*)::int AS n FROM (
+      SELECT lower(ens_name) FROM social_graph
+      WHERE ens_name IS NOT NULL GROUP BY 1 HAVING count(*) > 1
+    ) d`);
+  const ensCount = checkedCount(ens.rows[0]?.n, 'ens');
+  const middle = Date.now();
+  // Null FIDs form one group. Count its rows, never its distinct names.
+  const fc = await db.execute(sql`
+    SELECT count(*) FILTER (WHERE fc_fid IS NOT NULL AND names>1)::int AS conflicts,
+           coalesce(sum(n) FILTER (WHERE fc_fid IS NULL),0)::int AS missing
+    FROM (
+      SELECT fc_fid, count(*) AS n,
+             count(DISTINCT lower(farcaster)) FILTER (WHERE fc_fid IS NOT NULL) AS names
+      FROM social_graph WHERE farcaster IS NOT NULL GROUP BY fc_fid
+    ) f`);
+  console.log('Graph diagnostics', {
+    ensMs: middle - start,
+    farcasterMs: Date.now() - middle,
+  });
   return [
     {
       id: 'ens_name_on_several_wallets',
-      count: await one(sql`
-        SELECT count(*)::int AS n FROM (
-          SELECT lower(ens_name) FROM social_graph
-          WHERE ens_name IS NOT NULL GROUP BY 1 HAVING count(*) > 1
-        ) d`),
+      count: ensCount,
       needs:
         'an onchain resolution, to learn which wallet the name points at now',
     },
     {
       id: 'fc_fid_with_several_usernames',
-      count: await one(sql`
-        SELECT count(*)::int AS n FROM (
-          SELECT fc_fid FROM social_graph
-          WHERE fc_fid IS NOT NULL AND farcaster IS NOT NULL
-          GROUP BY 1 HAVING count(DISTINCT lower(farcaster)) > 1
-        ) d`),
+      count: checkedCount(fc.rows[0]?.conflicts, 'conflicts'),
       needs: 'a live lookup, to learn the account’s current username',
     },
     {
       id: 'farcaster_name_without_fid',
-      count: await one(sql`
-        SELECT count(*)::int AS n FROM social_graph
-        WHERE farcaster IS NOT NULL AND fc_fid IS NULL`),
+      count: checkedCount(fc.rows[0]?.missing, 'missing'),
       needs:
         'a live lookup, to learn the id. Without it the wallet cannot be DMed.',
     },

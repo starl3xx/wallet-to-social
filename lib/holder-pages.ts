@@ -1,4 +1,5 @@
 import { cache } from 'react';
+import { stagedHolderPart, publishHolderStage } from './holder-stage';
 import { sharedCache } from '@/lib/shared-cache';
 import { getDb } from '@/db';
 import { sql } from 'drizzle-orm';
@@ -765,7 +766,7 @@ const HOLDER_CACHE = {
 
 const readHolderListingCached = sharedCache(
   'holder-list-v1',
-  listHolderCollections,
+  async () => (await stagedHolderPart('listing')) ?? listHolderCollections(),
   HOLDER_CACHE
 );
 
@@ -862,8 +863,12 @@ export async function readHolderReports(): Promise<
 > {
   const db = getDb();
   if (!db) return {};
-  const result = (await db.execute(sql`
-    WITH ${currentHolders},
+  const result = await db.execute(sql`WITH ${currentHolders}, ${reportRows}`);
+  return indexReports(result.rows as unknown as ReportRow[]);
+}
+
+type ReportRow = HolderCollection & { stats: HolderStats | null };
+const reportRows = sql`
     stats AS (
       SELECT h.contract, h.chain, json_build_object(
         'holderCount',     count(*)::int,
@@ -897,11 +902,11 @@ export async function readHolderReports(): Promise<
     LEFT JOIN latest l ON l.contract = sc.address AND l.chain = sc.chain
     LEFT JOIN stats s ON s.contract = sc.address AND s.chain = sc.chain
     WHERE sc.holders_imported > 0
-  `)) as unknown as {
-    rows: (HolderCollection & { stats: HolderStats | null })[];
-  };
+  `;
+
+function indexReports(rows: ReportRow[]) {
   const reports: Record<string, HolderReport> = {};
-  for (const { stats, ...collection } of result.rows) {
+  for (const { stats, ...collection } of rows) {
     reports[holderKey(collection.chain, collection.address)] = {
       collection,
       stats: stats && stats.holderCount > 0 ? stats : null,
@@ -922,8 +927,21 @@ export async function readHolderOverlaps(): Promise<
 > {
   const db = getDb();
   if (!db) return {};
-  const result = (await db.execute(sql`
-    WITH ${currentHolders},
+  const result = await db.execute(sql`
+    WITH ${currentHolders}, ${overlapRows}
+    ORDER BY ${overlapOrder}
+  `);
+  return indexOverlaps(result.rows as unknown as OverlapRow[]);
+}
+
+type OverlapRow = HolderOverlap & {
+  forAddress: string;
+  forChain: string;
+  place: number | string;
+};
+// Order at the point of consumption. json_agg can reorder a sorted subquery.
+const overlapOrder = sql`"forChain", "forAddress", place`;
+const overlapRows = sql`
     shared AS (
       SELECT a.contract AS for_contract, a.chain AS for_chain,
              b.contract, b.chain, count(*)::int AS shared_holders
@@ -947,29 +965,103 @@ export async function readHolderOverlaps(): Promise<
        AND sc.holders_imported > 0 AND ${namedContract}
     )
     SELECT for_contract AS "forAddress", for_chain AS "forChain",
-           address, chain, name, shared_holders AS "sharedHolders"
+           address, chain, name, shared_holders AS "sharedHolders", place
     FROM ranked
     WHERE place <= ${OVERLAP_REPORT_LIMIT}
-    ORDER BY for_chain, for_contract, place
-  `)) as unknown as {
-    rows: (HolderOverlap & { forAddress: string; forChain: string })[];
-  };
+  `;
+
+function indexOverlaps(rows: OverlapRow[]) {
   const overlaps: Record<string, HolderOverlap[]> = {};
-  for (const { forAddress, forChain, ...row } of result.rows) {
+  for (const { forAddress, forChain, place: _place, ...row } of rows) {
     if (!isNamed(row.name)) continue;
     (overlaps[holderKey(forChain, forAddress)] ??= []).push(row);
   }
   return overlaps;
 }
 
+// Build the directory from the same counts and dates the reports publish.
+// This removes a third holdings scan and avoids races with a concurrent seed.
+export function listingFromReports(reports: Record<string, HolderReport>) {
+  const rows: ListedHolderCollection[] = [];
+  for (const [key, { collection, stats }] of Object.entries(reports)) {
+    if (!stats) continue;
+    const { name, chain, address, lastSeenAt } = collection;
+    const { holderCount, reachableAny } = stats;
+    if (
+      key !== holderKey(chain, address) ||
+      !/^0x[a-f0-9]{40}$/i.test(address) ||
+      !lastSeenAt ||
+      !Number.isFinite(Date.parse(lastSeenAt)) ||
+      !Number.isSafeInteger(holderCount) ||
+      holderCount < 1 ||
+      !Number.isSafeInteger(reachableAny) ||
+      reachableAny < 0 ||
+      reachableAny > holderCount
+    )
+      throw new Error('Invalid holder report');
+    if (isNamed(name) && meetsListingFloor(reachableAny, holderCount))
+      rows.push({ ...collection, lastSeenAt, reachableAny });
+  }
+  return rows.sort(
+    (a, b) => b.reachableAny - a.reachableAny || a.name.localeCompare(b.name)
+  );
+}
+
+export async function stageHolderSnapshot() {
+  const startedAt = Date.now();
+  const db = getDb();
+  if (!db) throw new Error('Database not configured');
+  // One statement gives both aggregates the same Postgres snapshot even
+  // during a seed. The two subqueries share one materialized holdings scan.
+  const { rows } = await db.execute(sql`
+    WITH ${currentHolders}
+    SELECT (SELECT json_agg(r) FROM (WITH ${reportRows}) r) AS reports,
+           (SELECT json_agg(o ORDER BY ${overlapOrder})
+            FROM (WITH ${overlapRows}) o) AS overlaps
+  `);
+  const snapshot = rows[0];
+  if (!Array.isArray(snapshot?.reports) || !Array.isArray(snapshot.overlaps))
+    throw new Error('Empty or invalid holder snapshot');
+  const reports = indexReports(snapshot.reports);
+  const listing = listingFromReports(reports);
+  const overlaps = indexOverlaps(snapshot.overlaps);
+  for (const [key, rows] of Object.entries(overlaps)) {
+    // wallet_holdings can outlive its source contract. The overlap query
+    // limits destinations, but has no seeded-contract join on the source.
+    if (!reports[key]) {
+      delete overlaps[key];
+      continue;
+    }
+    if (
+      !reports[key].stats ||
+      !rows.length ||
+      rows.length > OVERLAP_REPORT_LIMIT ||
+      rows.some(
+        (row) =>
+          !reports[holderKey(row.chain, row.address)]?.stats ||
+          !isNamed(row.name) ||
+          !Number.isInteger(row.sharedHolders) ||
+          row.sharedHolders < OVERLAP_MIN_SHARED
+      )
+    )
+      throw new Error('Invalid holder overlaps');
+  }
+  await publishHolderStage({ reports, listing, overlaps });
+  console.log('Holder stage ready', {
+    reports: Object.keys(reports).length,
+    listed: listing.length,
+    ms: Date.now() - startedAt,
+  });
+}
+
 const readHolderReportsCached = sharedCache(
   'holder-reports-v1',
-  readHolderReports,
+  async () => (await stagedHolderPart('reports')) ?? readHolderReports(),
   HOLDER_CACHE
 );
 const readHolderOverlapsCached = sharedCache(
   'holder-overlaps-v1',
-  readHolderOverlaps,
+  async () => (await stagedHolderPart('overlaps')) ?? readHolderOverlaps(),
   HOLDER_CACHE
 );
 
