@@ -6,7 +6,7 @@ import { GET, generateStaticParams } from '../app/share/[card]/route';
 
 test('each card has a static route and alternative text for its own facts', async () => {
   const params = generateStaticParams();
-  assert.equal(params.length, 6);
+  assert.equal(params.length, 7);
   assert.equal(new Set(params.map((p) => p.card)).size, params.length);
   for (const key of Object.keys(cards) as ShareCard[]) {
     const { url, alt } = shareImage(key);

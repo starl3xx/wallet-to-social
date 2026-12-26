@@ -361,7 +361,7 @@ export function ClaimFlow({ consentVersion }: { consentVersion: string }) {
            * typed would be giving away the reverse lookup, which is sold.
            */
           const invitation = challenge.adds_account_id
-            ? 'We hold an X account for this address with no account number behind it, which is what tells a rename from a suspension. Confirming supplies it. '
+            ? 'We have a handle for this address. Confirming the same account adds its numeric X ID. '
             : '';
           /**
            * The no-credit sentence names a reason only where one is known.
@@ -387,9 +387,9 @@ export function ClaimFlow({ consentVersion }: { consentVersion: string }) {
            */
           setWorth(
             challenge.earns_credits
-              ? `${invitation}We already knew this address, so it qualifies for ${challenge.grant_matches} matches. One claim is paid per X account, so this credits nothing if you have already been paid for one.`
+              ? `${invitation}This address qualifies for ${challenge.grant_matches} matches, subject to the remaining grant budget. Only one claim is paid per X account. You won’t receive more if you’ve already been paid for one.`
               : challenge.adds_account_id
-                ? `${invitation}We first saw this address too recently for it to earn credits. It still corrects the record.`
+                ? `${invitation}We first saw this address too recently for it to earn credits. We’ll still record your claim.`
                 : 'This claim earns no credits. It still records that you control this address.'
           );
         }
@@ -572,15 +572,12 @@ export function ClaimFlow({ consentVersion }: { consentVersion: string }) {
       </h2>
       {mode === 'withdraw' ? (
         <p className="mt-2 text-sm text-muted-foreground">
-          You will sign a message with the wallet you claimed with, and that is
-          the whole step. There is no trip to X: the account half is what is
-          being removed, so nothing needs to prove it again.
+          Sign a message with the wallet you used to claim. You won’t need X.
         </p>
       ) : (
         <p className="mt-2 text-sm text-muted-foreground">
-          You will sign a message with your wallet, then sign in to X. Both
-          happen in this order because a signature proves the address and the
-          sign-in proves the account, and the record needs the pair.
+          Sign a message in your browser wallet, then sign in to X to confirm
+          your handle. The signature costs no gas and moves no funds.
         </p>
       )}
 
@@ -591,10 +588,7 @@ export function ClaimFlow({ consentVersion }: { consentVersion: string }) {
       ) : !user ? (
         <div className="mt-4">
           <p className="text-sm text-muted-foreground">
-            A claim belongs to an account, so this needs you signed in. We say
-            so here rather than after your wallet asks: approving a connection
-            only to be told an account is required spends a prompt on something
-            this page already knew.
+            First, sign in to Walletlink to start or withdraw a claim.
           </p>
           {/* Soft, not the filled primary, on the LookupHistory precedent: the
               header already carries a Sign in of its own, and two filled
@@ -606,7 +600,7 @@ export function ClaimFlow({ consentVersion }: { consentVersion: string }) {
             onClick={() => setAuthOpen(true)}
           >
             <SignIn className="h-4 w-4" aria-hidden />
-            Sign in
+            Sign in to Walletlink
           </Button>
         </div>
       ) : providers === null ? (

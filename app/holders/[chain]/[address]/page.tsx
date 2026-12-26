@@ -595,6 +595,21 @@ export default async function HolderPage({ params }: Props) {
                 label="median Farcaster followers"
               />
             </dl>
+            <p className="mt-6 text-sm leading-relaxed text-muted-foreground">
+              Holders can{' '}
+              <Button asChild variant="link" size="inline">
+                <Link href="/claim" prefetch={false}>
+                  link their own wallet to X
+                </Link>
+              </Button>
+              . If you run this community,{' '}
+              <Button asChild variant="link" size="inline">
+                <Link href="/claim#community" prefetch={false}>
+                  get an invitation to share
+                </Link>
+              </Button>
+              .
+            </p>
           </section>
 
           {overlap.length > 0 && (

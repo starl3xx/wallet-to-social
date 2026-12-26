@@ -2,6 +2,13 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-26 (voluntary wallet claims)
+
+- Link holder reports to an optional invitation communities can copy. Every
+  invitation uses the same public claim URL and contains no holder data.
+- Explain who can download a wallet and X handle, what happens when the
+  existing handle differs and how to withdraw a claim.
+
 ### 2026-12-26 (Base scan coverage)
 
 - Account for faster Base blocks in both daily scans. Catch up from the

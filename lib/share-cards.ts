@@ -36,6 +36,18 @@ export const cards = {
       ['Free', 'no sign-in required', 'confirmed'],
     ],
   },
+  claim: {
+    topic: 'Owner claims',
+    lead: 'Link your wallet to',
+    emphasis: 'X',
+    description:
+      'Choose whether to publish your wallet and X handle in Walletlink’s commercial index.',
+    facts: [
+      ['EVM', 'sign a wallet message'],
+      ['X', 'confirm your handle'],
+      ['Optional', 'withdraw at any time'],
+    ],
+  },
   check: {
     topic: 'Handle checker',
     lead: 'Check an',
