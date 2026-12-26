@@ -4151,6 +4151,12 @@ const MUTATIONS: Mutation[] = [
     to: '    capabilities: { tools: { listChanged: true } },',
   },
   {
+    name: 'an observational name key can trigger an identity lookup',
+    file: 'lib/name-record-coverage.ts',
+    from: 'return logs.filter(',
+    to: 'return logs.slice(); logs.filter(',
+  },
+  {
     name: 'the registration check starts at the head, so it never sees a re-registration',
     file: 'lib/basenames.ts',
     from: '    let block = Math.min(...chunk.map((c) => c.writtenAt));',

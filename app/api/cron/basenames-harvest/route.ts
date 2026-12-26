@@ -1,26 +1,17 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCheckpoint, harvestBasenameRecords } from '@/lib/basenames';
+import { BASE_DAILY_SCAN_LIMIT } from '@/lib/base-scan';
+import { dailyCoverage } from '@/lib/name-record-coverage';
 import { trackEvent } from '@/lib/analytics';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
 
 /**
- * The most blocks one run will scan, however far behind the checkpoint is.
- *
- * About a week of Base at 43,200 blocks a day. It bounds the work rather than
- * the stall: a run that stops on the budget leaves the checkpoint where it got
- * to, so the next run continues, and a long outage costs several days of
- * catching up instead of one request that exceeds `maxDuration` and never
- * finishes. A normal day is a thirtieth of this.
- */
-const MAX_RUN_BLOCKS = 43_200 * 7;
-
-/**
  * Daily incremental basename text-record harvest.
  *
  * Scans `com.twitter` writes on the two Basenames resolvers from the saved
- * checkpoint (about 43,200 Base blocks a day, a handful of log queries),
+ * checkpoint, with room to catch up one day per successful run,
  * re-reads each name's record from the resolver the registry names today,
  * refuses expired names and junk values, and fills the handles nobody has yet.
  *
@@ -52,9 +43,11 @@ export async function GET(request: NextRequest) {
       });
     }
 
+    const coverage = dailyCoverage('base');
     const stats = await harvestBasenameRecords({
       fromBlock: checkpoint + 1,
-      maxBlocks: MAX_RUN_BLOCKS,
+      maxBlocks: BASE_DAILY_SCAN_LIMIT,
+      coverage,
     });
 
     /**
@@ -91,11 +84,12 @@ export async function GET(request: NextRequest) {
     const ok =
       stats.checkpointBlock !== null && stats.checkpointBlock > checkpoint;
 
-    trackEvent('lookup_completed', {
+    await trackEvent('lookup_completed', {
       metadata: {
         eventSubtype: 'basenames_harvest_incremental',
         ok,
         ...stats,
+        recordCoverage: coverage?.summary(),
       },
     }).catch(console.error);
 

@@ -61,6 +61,26 @@ here.
 
 ## Checking background work
 
+- **05:20 and 06:40 UTC Base scans.** [Base switched to 200 ms blocks](https://docs.base.org/upgrades/denim/migrate-from-flashblocks)
+  on November 5. Each daily scan now covers up to 864,000 blocks from
+  its saved position. On a full day of catch-up, expect a drop of about
+  432,000 in the names scan’s `blocksBehindTarget` and the deploy scan’s
+  `blocksBehindHead`. Names leave 3,000 blocks at the tip. Check
+  `budgetReached` until caught up. A deploy scan can stop earlier on a
+  log read failure (`logReadFailed`) or an unresolved account
+  (`checkpointHeld`). Both return 502. Check both flags and the first
+  incomplete block before considering any retry. Never advance past a
+  gap by hand. Run `npx tsx --test scripts/base-scan.test.ts` offline.
+- **05:00 and 05:20 UTC name records.** Until 2027-01-24 00:00 UTC, the
+  existing incremental events include `recordCoverage`. Compare `xNodes`
+  with `xWithoutTwitter` and, on Base, `farcasterNodes` with
+  `farcasterWithoutX`. Each counts distinct nodes writing a key during
+  one scan. A deletion is a write. A node can recur in another scan.
+  Ignore empty block ranges, overlapping retries and `skipped` results.
+  Check `fromBlock` and `blocksScanned` before comparing catch-up ranges.
+  These are activity counts. No handles or new wallet associations are
+  inferred. If the broader filter fails, the same page falls back to the
+  original keys. Replay with `npx tsx --test scripts/name-record-coverage.test.ts`.
 - **06:00 UTC attestation sweep.** Sunday starts or resumes discovery in
   `ethos_full_history_v1`. Weekdays do incremental work first. A 202 is
   incomplete. Check `history.status`, `through`, `target`, `frontierHeld`

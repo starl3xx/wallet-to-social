@@ -17458,19 +17458,39 @@ async function main() {
         !/discord/i.test(withoutComments(readFileSync(file, 'utf8')))
       );
     }
-    /**
-     * And on the Basenames side the scan is narrowed at the source: one key
-     * hash in the topic filter, one key string read back from the resolver. A
-     * wider scan is how a key nobody asked for arrives.
-     */
+    // A bounded count can observe two more indexed keys. Only the original
+    // key may reach resolution, including on pages after the survey stops.
     const basenames = withoutComments(readFileSync('lib/basenames.ts', 'utf8'));
+    const flat = basenames.replace(/\s+/g, ' ');
     ok(
-      'the name-record scan asks for exactly one text key, at the log filter and at the read',
-      basenames
-        .replace(/\s+/g, ' ')
-        .includes('topics: [TEXT_CHANGED_4, null, [KEY_TWITTER]],') &&
+      'the only Basenames key admitted to resolution is com.twitter',
+      flat.includes('topics: [TEXT_CHANGED_4, null, keys],') &&
+        flat.includes('coverage.read([KEY_TWITTER], readPage)') &&
+        flat.includes(': await readPage([KEY_TWITTER])') &&
         basenames.includes("const KEY_TWITTER = ethers.id('com.twitter');") &&
         (basenames.match(/com\.twitter/g) ?? []).length === 2
+    );
+    const { dailyCoverage } = await import('@/lib/name-record-coverage');
+    const { id } = await import('ethers');
+    const survey = dailyCoverage('base', Date.UTC(2026, 11, 27))!;
+    const allowed = ['com.twitter', 'com.x', 'xyz.farcaster'].map(id);
+    let requested: string[] = [];
+    const logs = await survey.read([allowed[0]], async (keys) => {
+      requested = keys;
+      return keys.map((key) => ({
+        topics: [id('event'), id('example'), key],
+        blockNumber: '0x1',
+      }));
+    });
+    const measured = survey.summary();
+    ok(
+      'the temporary Base survey only counts the two additional keys and emits neither',
+      JSON.stringify(requested) === JSON.stringify(allowed) &&
+        logs.length === 1 &&
+        logs[0].topics[2] === allowed[0] &&
+        !measured.skipped &&
+        measured.xNodes === 1 &&
+        measured.farcasterNodes === 1
     );
   }
 

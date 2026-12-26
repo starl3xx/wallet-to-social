@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCheckpoint, harvestEnsTextRecords } from '@/lib/ens-harvest';
+import { dailyCoverage } from '@/lib/name-record-coverage';
 import { trackEvent } from '@/lib/analytics';
 
 export const runtime = 'nodejs';
@@ -39,13 +40,19 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const stats = await harvestEnsTextRecords(checkpoint + 1);
+    const coverage = dailyCoverage('ens');
+    const stats = await harvestEnsTextRecords(
+      checkpoint + 1,
+      undefined,
+      coverage
+    );
 
-    trackEvent('lookup_completed', {
+    await trackEvent('lookup_completed', {
       metadata: {
         eventSubtype: 'ens_harvest_incremental',
         fromBlock: checkpoint + 1,
         ...stats,
+        recordCoverage: coverage?.summary(),
       },
     }).catch(console.error);
 

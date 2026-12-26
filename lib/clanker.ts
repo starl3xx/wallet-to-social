@@ -35,7 +35,7 @@ import {
   type AttestedLink,
   type LinkSource,
 } from './attested-links';
-import { resolverUrl } from './x-resolver';
+import { BASE_DAILY_SCAN_LIMIT, BASE_BLOCKS_PER_DAY } from './base-scan';
 import { isHandle, resolveByIds, type ResolveByIdsResult } from './x-accounts';
 import { getDb } from '@/db';
 import { sql } from 'drizzle-orm';
@@ -70,23 +70,11 @@ const TOPIC =
  * that never advances keeps scanning one fixed window and goes blind to new
  * blocks once the tip passes it. `DEAD_AFTER_ATTEMPTS` is what ends a stall.
  *
- * About a week of Base blocks, at roughly 43,200 a day. The size is a
- * compromise between two costs, both measured against STEP (3,000 blocks per
- * eth_getLogs call) and the route's 300s ceiling:
- *
- * - Too small and a cold start crawls. The default lookback is 1,300,000
- *   blocks, so at two days a run it would take 15 runs, which is 15 days, to
- *   reach the tip.
- * - Too large and a stuck frontier rescans more every day for nothing.
- *
- * A week is 101 log requests, comfortably inside the ceiling (the uncapped
- * version scanned the full month, 433 requests, and completed), and it brings a
- * cold start to about five runs.
+ * A double day in 9,000-block pages needs 96 log requests at most, below
+ * the old 101-request budget. The provider accepts up to 10,000 blocks.
  */
-const MAX_RUN_BLOCKS = 43_200 * 7;
-
-/** Alchemy caps a log range; 3,000 blocks is comfortably inside it. */
-const STEP = 3000;
+const MAX_RUN_BLOCKS = BASE_DAILY_SCAN_LIMIT;
+const STEP = 9_000;
 const STATE_KEY = 'clanker_scan';
 
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -126,6 +114,8 @@ export interface ClankerSweepStats {
    * stuck behind a deploy that will never resolve.
    */
   blocksBehindHead: number;
+  /** A log page failed. The next run must retry from the first unread block. */
+  logReadFailed: boolean;
 }
 
 interface RawDeploy {
@@ -361,11 +351,13 @@ export async function sweepClanker(
   const headHex = (await rpc('eth_blockNumber', [])) as string | null;
   if (!headHex)
     throw new Error('Clanker sweep: could not read the Base head block');
-  const head = parseInt(headHex, 16);
+  const head = Number(headHex);
+  if (!Number.isSafeInteger(head) || head <= 0)
+    throw new Error('Clanker sweep: invalid Base head block');
 
   const checkpoint = await getScanCheckpoint();
-  // Base produces about 43,200 blocks a day, so the default is roughly a month.
-  const lookback = opts.lookbackBlocks ?? 1_300_000;
+  // Preserve a month on a cold start. The daily cap still applies.
+  const lookback = opts.lookbackBlocks ?? 30 * BASE_BLOCKS_PER_DAY;
   const from =
     checkpoint !== null ? checkpoint + 1 : Math.max(0, head - lookback);
   /**
@@ -396,6 +388,7 @@ export async function sweepClanker(
     unresolvedAccountIds: 0,
     abandonedAccountIds: 0,
     blocksBehindHead: 0,
+    logReadFailed: false,
   };
   if (from > scanTo) return stats;
 
@@ -415,13 +408,14 @@ export async function sweepClanker(
       blockNumber?: string;
     }> | null;
 
-    if (logs === null) {
+    if (!Array.isArray(logs)) {
       // A window we could not read is a gap. Stop and checkpoint before it, so
       // the next run picks it up rather than stepping over it.
       opts.onProgress?.(
         `Clanker: could not read ${start}-${end}, stopping short`
       );
       stats.toBlock = start - 1;
+      stats.logReadFailed = true;
       break;
     }
 

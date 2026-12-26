@@ -2,6 +2,14 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-26 (Base scan coverage)
+
+- Account for faster Base blocks in both daily scans. Catch up from the
+  existing checkpoints with room for two days per run. Restore the ten-minute
+  buffer for names and report incomplete log reads in the deploy scan.
+- Temporarily count additional name-record keys in the existing daily
+  scans. Only previously supported records can trigger identity lookups.
+
 ### 2026-12-25 (background work and cost controls)
 
 - Keep the X sweep stopped on unreadable balances. Distinguish failed

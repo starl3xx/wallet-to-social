@@ -23,7 +23,8 @@
  * ## The pipeline, entirely onchain over our own RPC
  *
  * 1. `eth_getLogs` for the 4-argument `TextChanged`, filtered to the two
- *    Basenames resolvers AND to the `com.twitter` key hash. Adaptive window.
+ *    Basenames resolvers. Only the `com.twitter` key can enter resolution.
+ *    During a bounded survey, additional key writes are counted separately.
  *    The log is used ONLY to enumerate candidate nodes: its inline value is
  *    read back from the name's CURRENT resolver instead, because a name moved
  *    between the two resolvers still carries the old resolver's log while the
@@ -118,9 +119,11 @@
  * `AttestedLink` carries a wallet, an X handle and an X account id, and has no
  * field for either. Adding them means a second writer with its own upsert, not
  * a wider scan here, so this module reads one key and says so rather than
- * collecting values it would have to drop at the end.
+ * collecting values it would have to drop at the end. The temporary key
+ * survey counts event topics without looking up those records.
  */
 import { ethers } from 'ethers';
+import type { NameLog, NameRecordCoverage } from './name-record-coverage';
 import { getDb } from '@/db';
 import { sql } from 'drizzle-orm';
 import {
@@ -130,6 +133,7 @@ import {
   type AttestedLink,
   type LinkSource,
 } from './attested-links';
+import { BASE_TEN_MINUTE_BUFFER } from './base-scan';
 import { CAPPED_RANGE, LogWindow } from './log-window';
 import { loadSuppressionList, isKindSuppressed } from './suppression';
 
@@ -290,15 +294,8 @@ const multicallIface = new ethers.Interface(MULTICALL_ABI);
 const NODE_BATCH = 250;
 /** Labelhashes per registrar log query. 100 returns ~120 logs, far under any cap. */
 const REGISTRATION_LABELS_PER_CALL = 100;
-/** Blocks per checkpoint. About 23 days of Base, so an interrupt is cheap. */
+/** Backfill chunk size. A daily scan fits in a single chunk. */
 const CHUNK_BLOCKS = 1_000_000;
-/**
- * Blocks left unscanned at the head. Base produces a block every 2 seconds, so
- * the ENS harvest's 10-block L1 buffer would be 20 seconds here. 300 blocks is
- * about 10 minutes, and over-buffering costs nothing: the next run picks the
- * range up.
- */
-const REORG_BUFFER_BLOCKS = 300;
 
 const STATE_KEY = 'basename_record_harvest';
 
@@ -714,7 +711,7 @@ interface ScanResult {
  *   backfill cheap.
  *
  * From 2027-02-01 Alchemy caps every range at 10,000 blocks, so the second
- * mode ends. A normal day is about 43,200 blocks, which is five queries.
+ * mode ends. At 432,000 blocks per day a capped day takes 44 queries.
  *
  * A range Alchemy refuses is halved and retried, which is why the ceiling can
  * be set optimistically: the busiest month wrote 16,971 records and simply
@@ -732,7 +729,8 @@ interface ScanResult {
  */
 async function scanTextChangedLogs(
   fromBlock: number,
-  toBlock: number
+  toBlock: number,
+  coverage?: NameRecordCoverage
 ): Promise<ScanResult> {
   const latestWrite = new Map<string, number>();
   let logCount = 0;
@@ -744,14 +742,18 @@ async function scanTextChangedLogs(
     const upper = window.upper(block, toBlock);
     let logs: Array<{ topics: string[]; blockNumber: string }>;
     try {
-      logs = (await rpc('eth_getLogs', [
-        {
-          address: RESOLVERS,
-          topics: [TEXT_CHANGED_4, null, [KEY_TWITTER]],
-          fromBlock: '0x' + block.toString(16),
-          toBlock: '0x' + upper.toString(16),
-        },
-      ])) as Array<{ topics: string[]; blockNumber: string }>;
+      const readPage = async (keys: string[]) =>
+        (await rpc('eth_getLogs', [
+          {
+            address: RESOLVERS,
+            topics: [TEXT_CHANGED_4, null, keys],
+            fromBlock: '0x' + block.toString(16),
+            toBlock: '0x' + upper.toString(16),
+          },
+        ])) as NameLog[];
+      logs = coverage
+        ? await coverage.read([KEY_TWITTER], readPage)
+        : await readPage([KEY_TWITTER]);
     } catch (error) {
       if (!window.refused()) {
         throw new Error(
@@ -1055,8 +1057,8 @@ async function resolveCandidates(
  *
  * Only a registration AFTER the write can make a record stale, so the search
  * runs from the oldest write among the candidates to the head, never the whole
- * chain. The daily run reads writes a day old, so that is about 43,200 blocks:
- * five queries of 10,000 blocks for each 100 names.
+ * chain. During catch-up these reads must extend beyond the chunk end to
+ * the actual head, since the current record could belong to a later owner.
  *
  * It asked for the whole chain in one query until 2026-12-21, and skipped
  * itself with a console warning when that failed. Alchemy caps a range at
@@ -1152,6 +1154,8 @@ export interface BasenameHarvestStats {
   dropped: BasenameDrops;
   /** True when the run stopped on its block budget rather than at the head. */
   budgetReached: boolean;
+  /** Distance from the end of the scan to the buffered target. */
+  blocksBehindTarget: number;
   links: number;
   contested: number;
   rejected: number;
@@ -1167,6 +1171,7 @@ export interface HarvestOptions {
   fromBlock: number;
   /** Cap the blocks one run will scan. The cron uses it; a backfill does not. */
   maxBlocks?: number;
+  coverage?: NameRecordCoverage;
   /** Classify and report without writing anything, checkpoint included. */
   dryRun?: boolean;
   onProgress?: (message: string) => void;
@@ -1232,8 +1237,10 @@ export async function harvestBasenameRecords(
   const headHex = (await rpc('eth_blockNumber', [])) as string | null;
   if (!headHex)
     throw new Error('Basenames: could not read the Base head block');
-  const head = Number.parseInt(headHex, 16);
-  const chainTarget = head - REORG_BUFFER_BLOCKS;
+  const head = Number(headHex);
+  if (!Number.isSafeInteger(head) || head <= 0)
+    throw new Error('Basenames: invalid Base head block');
+  const chainTarget = head - BASE_TEN_MINUTE_BUFFER;
   const budgetTarget =
     maxBlocks === undefined ? chainTarget : fromBlock + maxBlocks - 1;
   const targetBlock = Math.min(chainTarget, budgetTarget);
@@ -1246,7 +1253,8 @@ export async function harvestBasenameRecords(
     nodesSeen: 0,
     candidates: 0,
     dropped: emptyDrops(),
-    budgetReached: false,
+    budgetReached: targetBlock < chainTarget,
+    blocksBehindTarget: chainTarget - targetBlock,
     links: 0,
     contested: 0,
     rejected: 0,
@@ -1262,7 +1270,7 @@ export async function harvestBasenameRecords(
   while (block <= targetBlock) {
     const chunkEnd = Math.min(block + CHUNK_BLOCKS - 1, targetBlock);
 
-    const scan = await scanTextChangedLogs(block, chunkEnd);
+    const scan = await scanTextChangedLogs(block, chunkEnd, opts.coverage);
     stats.blocksScanned += chunkEnd - block + 1;
     stats.logsFound += scan.logCount;
     stats.nodesSeen += scan.latestWrite.size;
@@ -1340,6 +1348,5 @@ export async function harvestBasenameRecords(
     block = chunkEnd + 1;
   }
 
-  stats.budgetReached = targetBlock < chainTarget;
   return stats;
 }

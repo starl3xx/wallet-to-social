@@ -10,7 +10,7 @@ export const maxDuration = 300;
  *
  * Reads from the saved checkpoint, so a normal run covers a day of blocks and
  * finishes in seconds. The first run has no checkpoint and falls back to a
- * month's lookback, which is the only run that takes real time.
+ * month's lookback, processed in bounded daily windows.
  *
  * Small by design: about 24 X-linked deploys a day. It is here because two
  * thirds of them carry the numeric X account id, and almost nothing else does.
@@ -40,7 +40,7 @@ export async function GET(request: NextRequest) {
     // the frontier moved, so the range is finished. It still needs to be seen,
     // because it is the only path by which a link is knowingly given up, and
     // `abandonedAccountIds` rides in the event metadata for exactly that.
-    const ok = !stats.checkpointHeld;
+    const ok = !stats.checkpointHeld && !stats.logReadFailed;
 
     trackEvent('lookup_completed', {
       metadata: { eventSubtype: 'clanker_sweep', ok, ...stats },
@@ -49,9 +49,9 @@ export async function GET(request: NextRequest) {
     if (!ok) {
       return NextResponse.json(
         {
-          message:
-            `${stats.unresolvedAccountIds} deploy(s) unresolved; checkpoint held ` +
-            `so the range is rescanned rather than lost`,
+          message: stats.logReadFailed
+            ? 'Could not read a log page. The next run will retry the incomplete range.'
+            : `${stats.unresolvedAccountIds} deploy(s) unresolved. The next run will retry the incomplete range.`,
           ...stats,
         },
         { status: 502 }
