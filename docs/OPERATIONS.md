@@ -61,6 +61,16 @@ here.
 
 ## Checking background work
 
+- **05:20 and 06:40 UTC Base scans.** [Base switched to 200 ms blocks](https://docs.base.org/upgrades/denim/migrate-from-flashblocks)
+  on November 5. Each daily scan now covers up to 864,000 blocks from
+  its saved position. On a full day of catch-up, expect a drop of about
+  432,000 in the names scan’s `blocksBehindTarget` and the deploy scan’s
+  `blocksBehindHead`. Names leave 3,000 blocks at the tip. Check
+  `budgetReached` until caught up. A deploy scan can stop earlier on a
+  log read failure (`logReadFailed`) or an unresolved account
+  (`checkpointHeld`). Both return 502. Check both flags and the first
+  incomplete block before considering any retry. Never advance past a
+  gap by hand. Run `npx tsx --test scripts/base-scan.test.ts` offline.
 - **06:00 UTC attestation sweep.** Sunday starts or resumes discovery in
   `ethos_full_history_v1`. Weekdays do incremental work first. A 202 is
   incomplete. Check `history.status`, `through`, `target`, `frontierHeld`
