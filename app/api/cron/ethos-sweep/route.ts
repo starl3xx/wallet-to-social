@@ -38,11 +38,19 @@ export async function GET(request: NextRequest) {
   try {
     const stats = await sweepEthos(full);
     const partial =
-      stats.history !== undefined && stats.history.status !== 'complete';
+      stats.continuationFailed ||
+      (stats.history !== undefined && stats.history.status !== 'complete');
     const message = partial ? 'partial' : 'ok';
     console.log('Attestation sweep finished', { full, message, ...stats });
     await trackEvent('lookup_completed', {
-      metadata: { eventSubtype: 'ethos_sweep', ok: !partial, full, ...stats },
+      // Health tracks the scheduled pass. A weekday continuation can be
+      // unfinished even when the incremental sweep succeeded.
+      metadata: {
+        eventSubtype: 'ethos_sweep',
+        ok: !full || !partial,
+        full,
+        ...stats,
+      },
     });
     return NextResponse.json(
       { message, ...stats },

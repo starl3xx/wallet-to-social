@@ -9,6 +9,7 @@ import {
 import {
   listingFromReports,
   holderKey,
+  stageHolderSnapshot,
   type HolderReport,
 } from '../lib/holder-pages';
 import {
@@ -160,6 +161,71 @@ test('failed or partial staging cannot replace the previous generation', async (
   assert.equal(calls, 0);
   await publishHolderStage({ listing, reports, overlaps });
   assert.equal(calls, 1);
+});
+
+test('a concurrent seed cannot get into overlaps ahead of its report', async () => {
+  process.env.VERCEL_ENV = 'production';
+  const source = report(1, 30);
+  const existing = report(2, 60);
+  const incoming = report(3, 40);
+  const reports = [source, existing].map(({ collection, stats }) => ({
+    ...collection,
+    stats,
+  }));
+  const edge = ({ collection }: HolderReport) => ({
+    forChain: source.collection.chain,
+    forAddress: source.collection.address,
+    chain: collection.chain,
+    address: collection.address,
+    name: collection.name,
+    sharedHolders: 20,
+  });
+  let reads = 0;
+  const published: string[] = [];
+  neonConfig.fetchFunction = async (_url: string, init: RequestInit) => {
+    const { query, params } = JSON.parse(String(init.body));
+    if (query.includes('INSERT INTO ingest_state')) {
+      published.push(params[1]);
+      return Response.json({
+        command: 'INSERT',
+        rowCount: 1,
+        fields: [],
+        rows: [],
+      });
+    }
+    // A new collection is committed immediately after the first snapshot.
+    const overlaps = reads++
+      ? [edge(incoming), edge(existing)]
+      : [edge(existing)];
+    const hasStats = query.includes('holderCount');
+    const hasOverlaps = query.includes('shared_holders');
+    const rows =
+      hasStats && hasOverlaps
+        ? [{ reports, overlaps }]
+        : hasStats
+          ? reports
+          : overlaps;
+    const fields = Object.keys(rows[0]).map((name) => ({
+      name,
+      dataTypeID: 3802,
+    }));
+    return Response.json({
+      command: 'SELECT',
+      rowCount: rows.length,
+      fields,
+      rows: rows.map((r) => Object.values(r).map((v) => JSON.stringify(v))),
+    });
+  };
+  await stageHolderSnapshot();
+  assert.equal(reads, 1);
+  assert.equal(published.length, 1);
+  const staged = JSON.parse(published[0]);
+  assert.deepEqual(staged.reports, keyed(source, existing));
+  assert.equal(
+    staged.overlaps[holderKey('base', source.collection.address)][0].address,
+    existing.collection.address
+  );
+  assert.ok(!published[0].includes(incoming.collection.address));
 });
 
 test('a delayed stage gates warming and a missing stage cannot start an expensive fallback', async (t) => {

@@ -1308,7 +1308,8 @@ print them. This is the same split `/check` publishes in prose; the public
   aggregate through `unstable_cache` wrappers in `lib/holder-pages.ts` and
   `lib/starter-collections.ts` (a week, tag `holder-data`, keyed by
   `CACHE_ENV` from `lib/cache-env.ts`). `/api/cron/warm-holders?phase=expire`
-  (07:28 UTC) computes reports and overlaps while the previous generation
+  (07:28 UTC) computes reports and overlaps in one SQL statement so both
+  share the same holdings snapshot during imports. The previous generation
   stays available. The same counts and dates supply the listing. One
   aggregate-only row in `ingest_state` (`holder_refresh_v1`) holds the three
   parts together. Only after a successful write does the handler expire

@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { ethers } from 'ethers';
 import { neonConfig } from '@neondatabase/serverless';
+import { NextRequest } from 'next/server';
+import { GET } from '../app/api/cron/ethos-sweep/route';
 import {
   advanceHistory,
   DEPLOY_BLOCK,
@@ -204,4 +206,89 @@ test('weekly pass reconfirms a new wallet without new events, retries failed wri
   assert.equal((await sweepEthos(true)).links, 0);
   assert.equal(writes.length, 2);
   assert.ok(requests.includes('eth_call'));
+});
+
+test('weekday history failures preserve daily progress and health, primary failures still fail', async (t) => {
+  Object.assign(process.env, {
+    DATABASE_URL: 'postgres://test:test@ethos.invalid/test',
+    USE_CONNECTION_POOLING: 'false',
+    ETHOS_RESOLVE_CREDITS: '0',
+    CRON_SECRET: 'test-only',
+  });
+  let checkpoint = DEPLOY_BLOCK;
+  let failure = 'read';
+  const events: Record<string, unknown>[] = [];
+  t.mock.method(
+    ethers.JsonRpcProvider.prototype,
+    'send',
+    async (method: string) => {
+      if (method === 'eth_blockNumber')
+        return ethers.toQuantity(checkpoint + 25);
+      assert.equal(method, 'eth_getLogs');
+      return [];
+    }
+  );
+  const row = (name: string, value: unknown) =>
+    Response.json({
+      command: 'SELECT',
+      rowCount: 1,
+      fields: [{ name, dataTypeID: 3802 }],
+      rows: [[JSON.stringify(value)]],
+    });
+  neonConfig.fetchFunction = async (_url: string, init: RequestInit) => {
+    const { query, params } = JSON.parse(String(init.body));
+    if (query.includes('analytics_events')) {
+      events.push(
+        JSON.parse(params.find((s: string) => s?.includes('ethos_sweep')))
+      );
+      return row('ok', true);
+    }
+    if (query.includes("value->>'lastBlock'")) return row('b', checkpoint);
+    if (query.includes('lastBlock') && failure !== 'daily') {
+      checkpoint = Number(params[1]);
+      return row('ok', true);
+    }
+    if (query.includes('SELECT value FROM ingest_state') && failure !== 'read')
+      return row('value', {
+        revision: 1,
+        attempts: 0,
+        ids: ['1'],
+        through: DEPLOY_BLOCK,
+        target: DEPLOY_BLOCK,
+        status: 'ready',
+      });
+    // Fail the requested daily write, history read or history attempt claim.
+    throw new Error('private database detail');
+  };
+  const run = (full = false) =>
+    GET(
+      new NextRequest('https://example.test/' + (full ? '?full=1' : ''), {
+        headers: { authorization: 'Bearer test-only' },
+      })
+    );
+  for (failure of ['read', 'claim']) {
+    const before = checkpoint;
+    const response = await run();
+    assert.equal(response.status, 202);
+    const body = await response.json();
+    assert.equal(body.message, 'partial');
+    assert.equal(checkpoint, before + 5);
+    assert.equal(body.checkpoint, checkpoint);
+    assert.equal(body.blocksScanned, 5);
+    assert.equal(body.continuationFailed, true);
+    assert.equal(events.at(-1)?.ok, true);
+    assert.equal(events.at(-1)?.checkpoint, checkpoint);
+    assert.equal(events.at(-1)?.continuationFailed, true);
+    assert.doesNotMatch(
+      JSON.stringify([events, body]),
+      /private database detail/
+    );
+  }
+  assert.equal((await run(true)).status, 500);
+  failure = 'daily';
+  assert.equal((await run()).status, 500);
+  assert.deepEqual(
+    events.map((e) => e.ok),
+    [true, true, false, false]
+  );
 });

@@ -64,8 +64,11 @@ here.
 - **06:00 UTC attestation sweep.** Sunday starts or resumes discovery in
   `ethos_full_history_v1`. Weekdays do incremental work first. A 202 is
   incomplete. Check `history.status`, `through`, `target`, `frontierHeld`
-  and phase durations in the existing event. A ready pass retries from
-  current chain state. The daily cursor tracks incremental work only.
+  and phase durations in the existing event. On weekdays, `ok` tracks
+  incremental work. A 202 with `continuationFailed` preserves the daily
+  counts and checkpoint while flagging a failed history retry. On Sunday,
+  `ok` requires a complete full pass. A ready pass retries from current
+  chain state. The daily cursor tracks incremental work only.
   Unresolved handles leave a partial result until the next weekly pass.
 - **07:28 and 07:30 UTC holders.** Expect `Holder stage ready` followed by
   `Holder warm finished`, zero failed pages and a current build listing.

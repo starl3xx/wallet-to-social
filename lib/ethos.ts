@@ -557,26 +557,42 @@ async function abandonedIds(ids: string[]): Promise<Set<string>> {
 
 /** Incremental work has priority. Weekdays can finish a pending full pass
  * with the time left, using known handles only. No second resolver budget. */
-export async function sweepEthos(full: boolean) {
+export async function sweepEthos(full: boolean): Promise<
+  EthosSweepStats & {
+    continuation?: EthosSweepStats;
+    continuationFailed?: true;
+  }
+> {
   const start = Date.now();
   const provider = getProvider();
   try {
     const head = (await provider.getBlockNumber()) - 20;
     const checkpoint = await getCheckpoint();
-    const daily = full
-      ? undefined
-      : await sweepRange(provider, head, checkpoint);
-    if (daily && Date.now() - start > 60_000) return daily;
-    const previous = await readHistory(full);
-    if (!full && !previous) return daily!;
-    const overlay = await sweepRange(provider, head, checkpoint, {
-      previous,
-      stopScanAt: start + 95_000,
-      allowResolver: full,
-    });
-    return daily
-      ? { ...daily, continuation: overlay, history: overlay.history }
-      : overlay;
+    const stopScanAt = start + 95_000;
+    if (full)
+      return await sweepRange(provider, head, checkpoint, {
+        previous: await readHistory(true),
+        stopScanAt,
+        allowResolver: true,
+      });
+
+    const daily = await sweepRange(provider, head, checkpoint);
+    if (Date.now() - start > 60_000) return daily;
+    // Only the optional work is recoverable. The daily frontier is already
+    // durable, even if reading the independent history checkpoint fails.
+    try {
+      const previous = await readHistory(false);
+      if (!previous) return daily;
+      const continuation = await sweepRange(provider, head, daily.checkpoint, {
+        previous,
+        stopScanAt,
+        allowResolver: false,
+      });
+      return { ...daily, continuation, history: continuation.history };
+    } catch {
+      console.error('Attestation history continuation failed');
+      return { ...daily, continuationFailed: true };
+    }
   } finally {
     provider.destroy();
   }

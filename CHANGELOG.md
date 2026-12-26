@@ -7,10 +7,11 @@ All notable changes to walletlink.social. Newest first.
 - Keep the X sweep stopped on unreadable balances. Distinguish failed
   requests from empty balances in the existing audit event.
 - Save progress discovering historical attestations separately from the
-  daily frontier. Recheck current profiles and report unfinished work.
+  daily frontier. Recheck current profiles and retain daily results when
+  optional history work fails.
 - Count graph repairs together and recheck the ceiling inside each write.
 - Associate upstream batch metrics with the lookup job that requested them.
-- Prepare holder aggregates before expiring the previous cache. Derive the
+- Prepare holder aggregates in one snapshot before cache expiry. Derive the
   listing from report counts and report any failed warm requests.
 - Launch guard mutations directly in fresh Node processes and cancel
   superseded runs of the same PR.

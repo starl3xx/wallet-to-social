@@ -863,8 +863,12 @@ export async function readHolderReports(): Promise<
 > {
   const db = getDb();
   if (!db) return {};
-  const result = (await db.execute(sql`
-    WITH ${currentHolders},
+  const result = await db.execute(sql`WITH ${currentHolders}, ${reportRows}`);
+  return indexReports(result.rows as unknown as ReportRow[]);
+}
+
+type ReportRow = HolderCollection & { stats: HolderStats | null };
+const reportRows = sql`
     stats AS (
       SELECT h.contract, h.chain, json_build_object(
         'holderCount',     count(*)::int,
@@ -898,11 +902,11 @@ export async function readHolderReports(): Promise<
     LEFT JOIN latest l ON l.contract = sc.address AND l.chain = sc.chain
     LEFT JOIN stats s ON s.contract = sc.address AND s.chain = sc.chain
     WHERE sc.holders_imported > 0
-  `)) as unknown as {
-    rows: (HolderCollection & { stats: HolderStats | null })[];
-  };
+  `;
+
+function indexReports(rows: ReportRow[]) {
   const reports: Record<string, HolderReport> = {};
-  for (const { stats, ...collection } of result.rows) {
+  for (const { stats, ...collection } of rows) {
     reports[holderKey(collection.chain, collection.address)] = {
       collection,
       stats: stats && stats.holderCount > 0 ? stats : null,
@@ -923,8 +927,12 @@ export async function readHolderOverlaps(): Promise<
 > {
   const db = getDb();
   if (!db) return {};
-  const result = (await db.execute(sql`
-    WITH ${currentHolders},
+  const result = await db.execute(sql`WITH ${currentHolders}, ${overlapRows}`);
+  return indexOverlaps(result.rows as unknown as OverlapRow[]);
+}
+
+type OverlapRow = HolderOverlap & { forAddress: string; forChain: string };
+const overlapRows = sql`
     shared AS (
       SELECT a.contract AS for_contract, a.chain AS for_chain,
              b.contract, b.chain, count(*)::int AS shared_holders
@@ -952,11 +960,11 @@ export async function readHolderOverlaps(): Promise<
     FROM ranked
     WHERE place <= ${OVERLAP_REPORT_LIMIT}
     ORDER BY for_chain, for_contract, place
-  `)) as unknown as {
-    rows: (HolderOverlap & { forAddress: string; forChain: string })[];
-  };
+  `;
+
+function indexOverlaps(rows: OverlapRow[]) {
   const overlaps: Record<string, HolderOverlap[]> = {};
-  for (const { forAddress, forChain, ...row } of result.rows) {
+  for (const { forAddress, forChain, ...row } of rows) {
     if (!isNamed(row.name)) continue;
     (overlaps[holderKey(forChain, forAddress)] ??= []).push(row);
   }
@@ -993,9 +1001,21 @@ export function listingFromReports(reports: Record<string, HolderReport>) {
 
 export async function stageHolderSnapshot() {
   const startedAt = Date.now();
-  const reports = await readHolderReports();
+  const db = getDb();
+  if (!db) throw new Error('Database not configured');
+  // One statement gives both aggregates the same Postgres snapshot even
+  // during a seed. The two subqueries share one materialized holdings scan.
+  const { rows } = await db.execute(sql`
+    WITH ${currentHolders}
+    SELECT (SELECT json_agg(r) FROM (WITH ${reportRows}) r) AS reports,
+           (SELECT json_agg(o) FROM (WITH ${overlapRows}) o) AS overlaps
+  `);
+  const snapshot = rows[0];
+  if (!Array.isArray(snapshot?.reports) || !Array.isArray(snapshot.overlaps))
+    throw new Error('Empty or invalid holder snapshot');
+  const reports = indexReports(snapshot.reports);
   const listing = listingFromReports(reports);
-  const overlaps = await readHolderOverlaps();
+  const overlaps = indexOverlaps(snapshot.overlaps);
   for (const [key, rows] of Object.entries(overlaps)) {
     // wallet_holdings can outlive its source contract. The overlap query
     // limits destinations, but has no seeded-contract join on the source.
