@@ -1,6 +1,13 @@
 type Screen = 'upload' | 'ready' | 'processing' | 'complete' | 'error';
 type View = { screen: Screen; form: string };
 
+// Only the originating form travels through sign-in. The list stays in the tab.
+export const PREVIEW_RETURN_PATHS = {
+  home: '/#bulk-lookup',
+  guide: '/wallet-to-social-api#prepare',
+} as const;
+export type PreviewSource = keyof typeof PREVIEW_RETURN_PATHS;
+
 export function isLookupForm(hash: string) {
   return hash === '#bulk-lookup' || hash === '#reverse-lookup';
 }

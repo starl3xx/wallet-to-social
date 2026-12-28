@@ -4478,6 +4478,43 @@ async function main() {
       );
     }
 
+    const { PREVIEW_RETURN_PATHS, isLookupForm } =
+      await import('@/lib/lookup-view');
+    const homePage = withoutComments(readFileSync('app/page.tsx', 'utf8'));
+    const batchGuide = withoutComments(
+      readFileSync('components/BatchRequest.tsx', 'utf8')
+    );
+    const preview = withoutComments(
+      readFileSync('components/EstimatePreview.tsx', 'utf8')
+    );
+    ok(
+      'each CSV entry point carries its own form through to the sign-in modal',
+      /<BatchRequest\s[^>]*previewSource="home"/.test(homePage) &&
+        /<BatchRequest\s[^>]*previewSource="guide"/.test(batchGuide) &&
+        /<EstimatePreview\s[^>]*source=\{previewSource\}/.test(batchGuide) &&
+        /<AuthModal\s[^>]*next=\{PREVIEW_RETURN_PATHS\[source\]\}/.test(preview)
+    );
+    ok(
+      'preview sign-in returns to the bulk form or guide that requested it',
+      PREVIEW_RETURN_PATHS.home === '/#bulk-lookup' &&
+        PREVIEW_RETURN_PATHS.guide === '/wallet-to-social-api#prepare' &&
+        isLookupForm(
+          new URL(PREVIEW_RETURN_PATHS.home, 'https://walletlink.social').hash
+        ) &&
+        Object.values(PREVIEW_RETURN_PATHS).every(isAllowedReturnPath)
+    );
+    for (const nearMiss of [
+      '/#reverse-lookup',
+      '/#bulk-lookup?next=other',
+      '/?next=other#bulk-lookup',
+      '//#bulk-lookup',
+      '/wallet-to-social-api#other',
+      '/wallet-to-social-api?next=other#prepare',
+      '/wallet-to-social-api#prepare/extra',
+    ]) {
+      ok(`preview sign-in refuses ${nearMiss}`, !isAllowedReturnPath(nearMiss));
+    }
+
     /**
      * The third shape, and the same eight near misses.
      *
@@ -4487,12 +4524,6 @@ async function main() {
      * one of these is a way a `startsWith` would have let caller-supplied data
      * through a mailbox with our own authenticity attached.
      */
-    ok(
-      'the CSV preview has one exact sign-in return path',
-      isAllowedReturnPath('/wallet-to-social-api#prepare') &&
-        !isAllowedReturnPath('/wallet-to-social-api#other') &&
-        !isAllowedReturnPath('/wallet-to-social-api?next=other#prepare')
-    );
     ok('the dashboard is accepted', isAllowedReturnPath('/dashboard'));
     for (const nearMiss of [
       '/dashboard?next=https://evil.example.com',

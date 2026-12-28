@@ -7291,6 +7291,12 @@ const MUTATIONS: Mutation[] = [
     from: 'await checkIpRateLimit(',
     to: 'checkMemoryRateLimit(',
   },
+  {
+    name: 'signing in from the homepage CSV preview always returns to the API guide',
+    file: 'components/EstimatePreview.tsx',
+    from: 'next={PREVIEW_RETURN_PATHS[source]}',
+    to: 'next={PREVIEW_RETURN_PATHS.guide}',
+  },
 ];
 
 function invariantsPass(): boolean {

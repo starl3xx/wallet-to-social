@@ -3,6 +3,7 @@ import { authSessions, magicLinkTokens, users } from '@/db/schema';
 import { eq, and, isNull, lt, gt } from 'drizzle-orm';
 import { createHash, randomBytes } from 'crypto';
 import { ACQUISITION_MAX_LENGTH } from '@/lib/first-touch';
+import { PREVIEW_RETURN_PATHS } from '@/lib/lookup-view';
 
 // Session duration: 30 days
 const SESSION_DURATION_MS = 30 * 24 * 60 * 60 * 1000;
@@ -324,10 +325,9 @@ export async function cleanupExpiredAuth(): Promise<{
  *
  * A magic link that carries a caller-supplied return path is an open redirect
  * with a stamp of authenticity on it, so this is not a sanitiser: it is an
- * allowlist of three shapes. A path matches only if it is the OAuth consent
- * screen carrying one opaque request id, and that id was minted by
- * `createAuthorizationRequest` before the link was ever sent, or if it is one
- * of the two literal strings `/claim` and `/dashboard`.
+ * strict allowlist. Only the OAuth consent screen can carry a parameter,
+ * the opaque id minted by `createAuthorizationRequest`. Claim, dashboard
+ * and both CSV preview forms use exact paths with no caller-supplied data.
  *
  * Nothing an OAuth client supplied travels through the mail round trip. The
  * client's `redirect_uri`, `state` and `client_id` are all in the row this id
@@ -383,7 +383,8 @@ export function isAllowedReturnPath(path: string | null): boolean {
   return (
     path === CLAIM_RETURN_PATH ||
     path === DASHBOARD_RETURN_PATH ||
-    path === '/wallet-to-social-api#prepare' ||
+    path === PREVIEW_RETURN_PATHS.home ||
+    path === PREVIEW_RETURN_PATHS.guide ||
     RETURN_PATH.test(path)
   );
 }

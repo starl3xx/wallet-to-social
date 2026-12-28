@@ -2894,7 +2894,9 @@ export default function Home() {
                   ? 'Hide API example'
                   : 'Preview matches or use the API'}
               </Button>
-              {showApiExample && <BatchRequest wallets={wallets} />}
+              {showApiExample && (
+                <BatchRequest previewSource="home" wallets={wallets} />
+              )}
             </div>
           </div>
         )}

@@ -13,6 +13,7 @@ import { Segmented } from '@/components/ui/segmented';
 import { WalletColumnPicker } from '@/components/WalletColumnPicker';
 import type { ColumnChoice } from '@/lib/csv-parser';
 import { parseFile } from '@/lib/file-parser';
+import type { PreviewSource } from '@/lib/lookup-view';
 import { ESTIMATE_MIN_WALLETS } from '@/lib/api-plans';
 import {
   DEFAULT_PLAN,
@@ -179,6 +180,7 @@ export function BatchGuide() {
         !loading && (
           <BatchRequest
             key={wallets ? 'file' : 'sample'}
+            previewSource="guide"
             wallets={wallets}
             duplicates={wallets ? duplicates : 0}
             canChangeColumn={canChangeColumn}
@@ -190,10 +192,12 @@ export function BatchGuide() {
 }
 
 export function BatchRequest({
+  previewSource,
   wallets,
   canChangeColumn = false,
   duplicates = 0,
 }: {
+  previewSource: PreviewSource;
   wallets?: string[];
   duplicates?: number;
   canChangeColumn?: boolean;
@@ -232,7 +236,11 @@ export function BatchRequest({
             The JSON includes only wallet addresses.
           </p>
           {wallets && estimate && !tooSmall && (
-            <EstimatePreview body={batch.body} count={batch.count} />
+            <EstimatePreview
+              source={previewSource}
+              body={batch.body}
+              count={batch.count}
+            />
           )}
           <div className="flex flex-wrap gap-2">
             <Button asChild>

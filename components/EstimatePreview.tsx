@@ -5,11 +5,14 @@ import { useAuth } from '@/components/AuthProvider';
 import { AuthModal } from '@/components/AuthModal';
 import { Button } from '@/components/ui/button';
 import { InlineError } from '@/components/ui/inline-error';
+import { PREVIEW_RETURN_PATHS, type PreviewSource } from '@/lib/lookup-view';
 
 export function EstimatePreview({
+  source,
   body,
   count,
 }: {
+  source: PreviewSource;
   body: string;
   count: number;
 }) {
@@ -23,13 +26,16 @@ export function EstimatePreview({
           Sign in to preview matches
         </Button>
         <p className="text-xs text-muted-foreground">
-          No key needed. Choose your file again after signing in.
+          No key needed.{' '}
+          {source === 'home'
+            ? 'Add your list again after signing in.'
+            : 'Choose your file again after signing in.'}
         </p>
         {open && (
           <AuthModal
             open
             onOpenChange={setOpen}
-            next="/wallet-to-social-api#prepare"
+            next={PREVIEW_RETURN_PATHS[source]}
           />
         )}
       </div>
