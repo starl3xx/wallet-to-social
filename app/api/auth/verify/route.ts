@@ -31,9 +31,7 @@ export async function GET(request: NextRequest) {
   /**
    * Where a verified link lands.
    *
-   * The home page, unless `next` names one of the two paths
-   * `isAllowedReturnPath` accepts: an `/oauth/authorize` path carrying a
-   * single opaque request id, or the literal `/claim`. It is checked here and
+   * The home page, unless `isAllowedReturnPath` accepts the exact destination. It is checked here and
    * not only at send time, because this is the check an attacker has to get
    * past. Tampering with the parameter can therefore change which pending
    * consent the user lands on, never whether they land on this site.

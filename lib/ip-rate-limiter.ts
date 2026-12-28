@@ -6,6 +6,9 @@ import { ANON_MATCHES_PER_DAY } from '@/lib/match-gate';
 
 // Rate limits for unauthenticated UI endpoints (strict to prevent scraping)
 export const IP_RATE_LIMITS = {
+  // Browser estimates are weighted per submitted wallet and scoped to
+  // the signed-in account across sessions. No API key is minted.
+  '/api/estimate': { limit: 300, windowHours: 1 },
   '/api/jobs': { limit: 3, windowHours: 1 },
   /**
    * Far looser than a lookup, because it costs incomparably less: one indexed
@@ -83,6 +86,8 @@ export const IP_RATE_LIMITS = {
    * thought of through unbounded.
    */
   '/api/mcp': { limit: 120, windowHours: 1 },
+  // Separate in-memory window for the public aggregate tools.
+  '/api/research/mcp': { limit: 120, windowHours: 1 },
   /**
    * The same MCP traffic when it carries a credential that works, bounded per
    * ACCOUNT rather than per address.
@@ -396,6 +401,8 @@ export async function checkIpRateLimit(
 
   // Fail open if DB unavailable (allow request but log warning)
   if (!db) {
+    if (endpoint === '/api/estimate')
+      throw new Error('Estimate limiter unavailable');
     console.warn('IP rate limiter: Database not available, allowing request');
     return {
       allowed: true,
@@ -483,6 +490,7 @@ export async function checkIpRateLimit(
       retryAfter: retryAfterSeconds,
     };
   } catch (error) {
+    if (endpoint === '/api/estimate') throw error;
     // Fail open on errors but log them
     console.error('IP rate limiter error:', error);
     return {
@@ -821,7 +829,7 @@ const memoryBuckets = new Map<string, number>();
  */
 export function checkMemoryRateLimit(
   subject: string,
-  endpoint: RateLimitedEndpoint,
+  endpoint: '/api/mcp' | '/api/research/mcp',
   units: number = 1
 ): IpRateLimitResult {
   const config = IP_RATE_LIMITS[endpoint];

@@ -3,7 +3,7 @@ title: 'Nine things to build with a wallet address, and the calls that do them'
 meta_description: 'Nine worked recipes for turning Ethereum addresses into people: holder outreach, airdrop screening, list auditing, and three that only work once an agent can call the API itself.'
 published: true
 publish_date: '2026-08-25'
-updated_date: '2026-10-13'
+updated_date: '2026-12-28'
 ---
 
 # Nine things to build with a wallet address, and the calls that do them
@@ -147,7 +147,7 @@ So it does not have to:
 curl -X POST https://walletlink.social/api/x402/buy
 ```
 
-That answers `402` with a payment challenge. Pay $1 in USDC on Base and the response carries a working API key with 12 match credits behind it, which is about 50 resolvable addresses at our measured rate, or one full batch call. No account, no card, no email address anywhere in the flow.
+That answers `402` with a payment challenge. Pay $1 in USDC on Base and the response carries a working API key with 12 match credits behind it. A batch can use more than 12 credits. [Estimate the list first](https://docs.walletlink.social/api-reference/estimate) at zero match credits. No account, no card, no email address anywhere in the flow.
 
 The credits are the same ones a card buys and are metered the same way, so an address that resolves to nobody still costs nothing. The key works on the whole REST API and on the MCP server.
 

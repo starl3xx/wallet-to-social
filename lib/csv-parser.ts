@@ -7,6 +7,7 @@ export interface ParseResult {
   rows: WalletRow[];
   headers: string[];
   error?: string;
+  duplicates?: number;
 }
 
 export interface WalletColumn {
@@ -145,6 +146,7 @@ export function parseWalletTable(
       extra.push({ name, column });
     }
     const rows = new Map<string, WalletRow>();
+    let duplicates = 0;
     for (const values of cells) {
       const wallet = address(values[index]);
       if (!wallet) continue;
@@ -154,10 +156,12 @@ export function parseWalletTable(
         if (values[column] != null) row[name] = String(values[column]);
       }
       // Retain the last row for duplicates, as in the original file reader.
+      if (rows.has(wallet)) duplicates++;
       rows.set(wallet, row);
     }
     return {
       rows: Array.from(rows.values()),
+      ...(duplicates ? { duplicates } : {}),
       headers: extra.map((item) => item.name),
     };
   }

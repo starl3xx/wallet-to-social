@@ -3,7 +3,7 @@ import { cookies } from 'next/headers';
 import { getUserAccess } from '@/lib/access';
 import { canSubmit, hasPaidAccess, legacyTierIsUnmetered } from '@/lib/credits';
 import { frozenAccountResponse, isAccountFrozen } from '@/lib/account-freeze';
-import { walletsCoveredBy } from '@/lib/packs';
+import { contractImportLimit } from '@/lib/packs';
 import {
   getContractHolders,
   hasHolderFallback,
@@ -152,8 +152,8 @@ export async function POST(request: NextRequest) {
      * third of the file locked. The ceiling was doing its job; it was simply
      * never the right ceiling for this button.
      *
-     * `walletsCoveredBy` inverts the measured rate instead, so the import is
-     * the size the pack can actually cover, and `coverageCap` travels in the
+     * Preserve the independent import ceiling across pricing illustrations.
+     * The applied `coverageCap` travels in the
      * response so the modal can say WHY it stopped there. A truncation the
      * person cannot explain is the surprise this is meant to avoid.
      *
@@ -168,7 +168,7 @@ export async function POST(request: NextRequest) {
         : undefined;
     } else {
       const verdict = await canSubmit(session.user.id, 0, access.tier);
-      coverageCap = walletsCoveredBy(verdict.balance.available);
+      coverageCap = contractImportLimit(verdict.balance.available);
       // The enumeration bound still applies; this only ever tightens it.
       importCap = Math.min(verdict.maxWallets, Math.max(1, coverageCap ?? 0));
     }

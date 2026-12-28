@@ -877,7 +877,7 @@ const handler = createMcpHandler(
         description: [
           'A dry run over a list of addresses: how many are in the index, how many were checked and found bare, how many have never been seen, and the band a resolve would bill inside. Counts only, no identities. Use it to decide whether a list is worth resolving, and which tool to spend on.',
           `COST: free on the match meter, always, even at zero balance. It weighs the rate window exactly like resolving the same list (one request-unit per address), so it previews a batch at the batch’s own pace. Minimum ${ESTIMATE_MIN_WALLETS} distinct addresses, because the counts are aggregates by design; the ceiling is your plan’s batch ceiling.`,
-          'Reading the band: low is exact for resolving this list now (the addresses already holding an X handle or a Farcaster account). high adds never-checked addresses at the measured overall rate; a background job resolves those against live sources, a plain resolve does not. Match rates differ several-fold by chain; the coverage tool and /v1/stats carry the measured per-chain table.',
+          'Reading the band: low is exact for resolving this list now (the addresses already holding an X handle or a Farcaster account). high models never-checked addresses at a sample X or Farcaster rate and is not a ceiling. A background job resolves those against live sources, a plain resolve does not. Match rates differ several-fold by chain; the coverage tool and /v1/stats carry the measured per-chain table.',
         ].join('\n\n'),
         inputSchema: z.object({
           addresses: z

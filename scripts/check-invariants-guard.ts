@@ -830,8 +830,8 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'PACK_IDS stops ascending, so the pack finder recommends too large a pack',
     file: 'lib/packs.ts',
-    from: '    matches: 250,\n    // ~1,055 wallets',
-    to: '    matches: 2000,\n    // ~1,055 wallets',
+    from: '    matches: 250,\n    // The smallest card pack.',
+    to: '    matches: 2000,\n    // The smallest card pack.',
   },
   {
     name: 'two packs resolve to the same Stripe price (the env var copy-paste)',
@@ -6551,10 +6551,16 @@ const MUTATIONS: Mutation[] = [
     to: '<Link href="/">',
   },
   {
-    name: 'STA-54: the guide drops its link to the free tool page',
+    name: 'STA-54: the guide drops its closing link to the free tool page',
     file: 'content/published/find-twitter-account-from-wallet.md',
     from: ' Or [find the X (Twitter) account behind a wallet](https://walletlink.social/find-twitter-account-from-wallet-address) with the free lookup, which needs no account.',
     to: '',
+  },
+  {
+    name: 'STA-54: the guide drops its opening link to the free tool page',
+    file: 'content/published/find-twitter-account-from-wallet.md',
+    from: '[Find the X (Twitter) account behind a wallet](https://walletlink.social/find-twitter-account-from-wallet-address)',
+    to: 'Find the X (Twitter) account behind a wallet',
   },
   {
     name: 'STA-54: llms.txt drops the free tool page from its Product list',
@@ -7278,6 +7284,24 @@ const MUTATIONS: Mutation[] = [
     file: 'lib/bots.ts',
     from: ' * On 2026-09-30, between 17:27 and 17:40 UTC, 28 sessions with no referrer\n',
     to: ' * On 2026-09-30, between 17:27 and 17:40 UTC, 28 sessions each recorded a page view\n',
+  },
+  {
+    name: 'STA-77 public research spends the discovery allowance instead of its own',
+    file: 'app/api/research/mcp/route.ts',
+    from: "checkMemoryRateLimit(getClientIp(request), '/api/research/mcp')",
+    to: "checkMemoryRateLimit(getClientIp(request), '/api/mcp')",
+  },
+  {
+    name: 'STA-77 a signed-in preview moves account limits into instance memory',
+    file: 'app/api/estimate/route.ts',
+    from: 'await checkIpRateLimit(',
+    to: 'checkMemoryRateLimit(',
+  },
+  {
+    name: 'signing in from the homepage CSV preview always returns to the API guide',
+    file: 'components/EstimatePreview.tsx',
+    from: 'next={PREVIEW_RETURN_PATHS[source]}',
+    to: 'next={PREVIEW_RETURN_PATHS.guide}',
   },
 ];
 

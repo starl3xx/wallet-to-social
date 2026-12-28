@@ -16,9 +16,9 @@ somebody has to answer for the search.
 POST https://walletlink.social/api/x402/buy
 ```
 
-That is roughly 51 resolvable addresses at our measured rate, which is one full
-[`/v1/batch`](/api-reference/batch) call: the smallest purchase that is still a
-whole unit of work. One settlement can buy up to 25 packs at once; see
+Twelve matches can cover twelve wallets with X or Farcaster links. A full
+[batch](/api-reference/batch) can cost more. With a key, [estimate your list](/api-reference/estimate)
+first for zero match credits. One settlement can buy up to 25 packs at once; see
 [quantity](#buying-more-than-one-pack) below.
 
 One pacing rule matters before spending it: a batch call spends one
@@ -113,14 +113,14 @@ completes. When the pack runs dry, the metered endpoints answer
 zero balance: a drained key can always read its own meter and collect a
 finished job, and that zero reading is the signal to buy again.
 
-|                        |                            |
-| ---------------------- | -------------------------- |
-| Price                  | $1.00 USDC per pack        |
-| Matches                | 12 per pack                |
-| Per resolvable address | ~$0.0198                   |
-| Quantity               | 1 to 25 packs a settlement |
-| Network                | Base mainnet               |
-| Credits last           | 12 months                  |
+|              |                            |
+| ------------ | -------------------------- |
+| Price        | $1.00 USDC per pack        |
+| Matches      | 12 per pack                |
+| Per match    | ~$0.0833                   |
+| Quantity     | 1 to 25 packs a settlement |
+| Network      | Base mainnet               |
+| Credits last | 12 months                  |
 
 ## Buying more than one pack
 

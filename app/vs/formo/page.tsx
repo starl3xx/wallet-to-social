@@ -8,6 +8,9 @@ import {
   PACK_IDS,
   X402_PACKS,
   MEASURED_MATCH_RATE,
+  MATCH_SAMPLE,
+  expectedMatches,
+  SAMPLE_RATE_LABEL,
   CREDIT_LIFETIME_DAYS,
   FREE_MATCHES_PER_WINDOW,
   FREE_WINDOW_DAYS,
@@ -119,8 +122,8 @@ const FORMO_X402_USDC_PER_REQUEST = 0.05;
 
 /* The worked example: one list, three ways to pay for it. */
 const LIST_SIZE = 10_000;
-const EXPECTED_MATCHES = Math.round(LIST_SIZE * MEASURED_MATCH_RATE);
-const MATCH_RATE_PERCENT = (MEASURED_MATCH_RATE * 100).toFixed(1);
+const EXPECTED_MATCHES = expectedMatches(LIST_SIZE);
+
 const COVERING_PACK =
   PACK_IDS.map((id) => PACKS[id]).find((p) => p.matches >= EXPECTED_MATCHES) ??
   PACKS.index;
@@ -411,8 +414,9 @@ export default function FormoComparison() {
                         <span className="text-xs text-muted-foreground">
                           ({usd(X402_PACKS.agent.priceCents / 100)} for{' '}
                           {X402_PACKS.agent.matches} matches, about $
-                          {AGENT_PER_ADDRESS.toFixed(4)} an address, and a
-                          wallet that resolves to nobody is free)
+                          {AGENT_PER_ADDRESS.toFixed(4)} per address at the{' '}
+                          {SAMPLE_RATE_LABEL} sample rate, and a wallet that
+                          resolves to nobody is free)
                         </span>
                       </span>
                     </td>
@@ -501,7 +505,7 @@ export default function FormoComparison() {
                 {X402_PACKS.agent.matches} lookups, so an address that resolves
                 to nobody costs nothing and the same dollar goes about{' '}
                 {AGENT_UNDERCUT.toFixed(1)}x further on a list that matches at
-                our measured rate.
+                the {SAMPLE_RATE_LABEL} sample rate.
               </li>
             </ul>
             <p className="text-muted-foreground">
@@ -557,11 +561,11 @@ export default function FormoComparison() {
                 <div>
                   <dt className="font-medium">walletlink.social</dt>
                   <dd className="text-muted-foreground">
-                    {num(LIST_SIZE)} × {MATCH_RATE_PERCENT}% ≈{' '}
+                    {num(LIST_SIZE)} × {SAMPLE_RATE_LABEL} ≈{' '}
                     <span className="font-semibold text-foreground tabular-nums">
                       {num(EXPECTED_MATCHES)} matches
                     </span>{' '}
-                    at the measured rate, which our {COVERING_PACK.name} pack
+                    at the sample rate, which our {COVERING_PACK.name} pack
                     covers:{' '}
                     <span className="font-semibold text-foreground tabular-nums">
                       {usd(COVERING_PACK.priceCents / 100)}
@@ -574,9 +578,9 @@ export default function FormoComparison() {
               </dl>
             </div>
             <p className="mt-4 text-xs text-muted-foreground">
-              The {MATCH_RATE_PERCENT}% is a measured average used to size a
-              pack, not a promise. Your list will land above or below it, and
-              the bill follows the matches it actually returns: a wallet we
+              In our {MATCH_SAMPLE.date} sample, {SAMPLE_RATE_LABEL} of wallets
+              had an X or Farcaster link. Your list will land above or below it,
+              and the bill follows the matches it actually returns: a wallet we
               cannot resolve costs nothing.
             </p>
           </section>

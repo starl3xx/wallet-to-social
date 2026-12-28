@@ -114,6 +114,15 @@ export default function WalletToSocialApiPage() {
             </h2>
             <p>{MATCH_SENTENCE}</p>
             <p>
+              Sign in and choose a file to preview the first{' '}
+              {DEFAULT_PLAN.maxBatchSize} distinct wallets here. You can also
+              use the API with a key.{' '}
+              <Link href="/research" className="underline">
+                Compare coverage by chain
+              </Link>
+              .
+            </p>
+            <p>
               For {ESTIMATE_MIN_WALLETS} to {DEFAULT_PLAN.maxBatchSize} distinct
               addresses on the default plan, start with{' '}
               <code>/api/v1/estimate</code>. The{' '}

@@ -2,6 +2,16 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-28 (wallet coverage and pack planning)
+
+- Check the free lookup links in the opening and closing sections of the wallet guide separately.
+- Return readers to the homepage bulk form or the API guide after preview sign-in, depending on where they started.
+- Check that anonymous research and discovery have separate in-memory limits. Keep signed-in CSV previews on the persistent account limit.
+- Compare the indexed holder study with the separate live pipeline sample at /research. Link the data, methodology and CSV estimate.
+- Let signed-in readers preview indexed matches for a CSV sample without creating a key or spending matches.
+- Offer a public research MCP endpoint for chain comparisons and overlap arithmetic. It needs no credentials or database reads.
+- Size examples and the live-job estimate scenario using the share with X or Farcaster. Keep prices, billing rules and contract import limits unchanged.
+
 ### 2026-12-26 (voluntary wallet claims)
 
 - Link holder reports to an optional invitation communities can copy. Every

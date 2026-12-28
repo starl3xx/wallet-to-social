@@ -695,7 +695,7 @@ export const CLAIMS: Claim[] = [
  * Figures no query can settle.
  *
  * The match rates are not properties of the database. 21.6% any-identity, and
- * the ~14% reachable figure beside it, came from a random sample of 2,000
+ * the 14.5% social figure beside it, came from a random sample of 2,000
  * holders drawn from 25,842 across 18 collections on two chains. There is no SELECT that
  * returns them, and inventing one would be worse than leaving them undeclared:
  * the closest query, the share of index rows carrying a handle, measures index
@@ -747,14 +747,12 @@ const MEASUREMENTS: Measurement[] = [
     by: 'npx tsx --env-file=.env.local scripts/benchmark-pipeline-sample.ts',
     /**
      * Two rates, kept apart on purpose. CLAUDE.md requires it: "has an
-     * identity" counts ENS and Lens and is a resolution rate; "reachable on X
-     * or Farcaster" is what a campaign can actually message. Roughly a factor
-     * of two between them, so publishing the first where the second belongs
-     * overstates an audience by half.
+     * identity" counts ENS and Lens, while only X or Farcaster links
+     * count toward a pack. Neither measures message access.
      */
     rates: {
       anyIdentity: /verified [0-9-]{10}:\*\* ([0-9]{2}\.[0-9])% any-identity/,
-      reachable: /"reachable on X or Farcaster" \(~([0-9]{2})%\)/,
+      social: /"X or Farcaster" \(([0-9]{2}\.[0-9])%\)/,
     },
     published: [
       {
@@ -782,8 +780,28 @@ const MEASUREMENTS: Measurement[] = [
       },
       {
         file: 'content/published/find-twitter-account-from-wallet.md',
-        pattern: /\| Reachable on X or Farcaster\s+\| ~([0-9]{2})%/,
-        rate: 'reachable',
+        pattern: /\| X or Farcaster\s+\| ([0-9]{2}\.[0-9])%/,
+        rate: 'social',
+      },
+      {
+        file: 'content/published/twenty-two-percent-match-rate.md',
+        pattern: /\| X or Farcaster\s+\| ([0-9]{2}\.[0-9])%/,
+        rate: 'social',
+      },
+      {
+        file: 'docs-site/api-reference/estimate.mdx',
+        pattern: /at the ([0-9]{2}\.[0-9])% X or Farcaster/,
+        rate: 'social',
+      },
+      {
+        file: 'lib/packs.ts',
+        pattern: /socialPct: ([0-9]{2}\.[0-9]),/,
+        rate: 'social',
+      },
+      {
+        file: 'lib/packs.ts',
+        pattern: /anyIdentityPct: ([0-9]{2}\.[0-9]),/,
+        rate: 'anyIdentity',
       },
     ],
   },

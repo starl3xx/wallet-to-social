@@ -37,10 +37,20 @@
  * `scripts/analyse-pack-fit.ts` recomputes the anchors against live data.
  */
 
-/** Matches per submitted wallet, measured 2026-08-13 on n=600 across 18
- *  collections, 95% CI 20.3-27.1%. Used only to convert a pack into a rough
- *  wallet count for display; never used to bill. */
-export const MEASURED_MATCH_RATE = 0.237;
+/**
+ * Full pipeline, December 21 panel, X or Farcaster only. See the two rows
+ * in the identity benchmark. Use this as a named planning scenario, never
+ * as a quote, a debit rule or a way to expand an import.
+ */
+export const MATCH_SAMPLE = {
+  date: '2026-12-21',
+  wallets: 2000,
+  socialPct: 14.5,
+  anyIdentityPct: 21.6,
+} as const;
+const SOCIAL_PER_THOUSAND = Math.round(MATCH_SAMPLE.socialPct * 10);
+export const MEASURED_MATCH_RATE = SOCIAL_PER_THOUSAND / 1000;
+export const SAMPLE_RATE_LABEL = (SOCIAL_PER_THOUSAND / 10).toFixed(1) + '%';
 
 export type PackId = 'trial' | 'campaign' | 'scale' | 'index';
 
@@ -63,8 +73,7 @@ export const PACKS: Record<PackId, Pack> = {
     name: 'Trial',
     priceCents: 2900,
     matches: 250,
-    // ~1,055 wallets at the measured rate. The modal person-month consumed
-    // under 1,000 wallets, so this is the exact-fit first purchase.
+    // The smallest card pack.
     fits: 'One list, once',
     priceEnvVar: 'STRIPE_PRICE_PACK_TRIAL',
   },
@@ -82,8 +91,6 @@ export const PACKS: Record<PackId, Pack> = {
     name: 'Scale',
     priceCents: 29900,
     matches: 6000,
-    // ~25,300 wallets, which is 1.9x the largest job ever run (13,294). A real
-    // campaign should be one purchase, not a decision about how to split it.
     fits: 'Several lists, or one large one',
     priceEnvVar: 'STRIPE_PRICE_PACK_SCALE',
   },
@@ -169,9 +176,7 @@ export const CREDIT_LIFETIME_MONTHS = Math.round(CREDIT_LIFETIME_DAYS / 30.44);
  * the honest user and rewards splitting a file; a rolling cumulative one makes
  * splitting pointless.
  *
- * 100 matches is roughly 420 submitted wallets at the measured rate, so it
- * stays close to the 500-per-lookup people already know, while ending the
- * unlimited part.
+ * Free usage draws down only on actual social matches.
  */
 export const FREE_MATCHES_PER_WINDOW = 100;
 export const FREE_WINDOW_DAYS = 30;
@@ -179,20 +184,8 @@ export const FREE_WINDOW_DAYS = 30;
 /**
  * A submission may be at most this many times the caller's remaining matches.
  *
- * "You only pay for matches" is exploitable without it: submit a million junk
- * addresses, match nothing, pay nothing, and burn our upstream credits. At the
- * measured 23.7% rate a real list needs about 4.2x, so 10x carries a 2.4x
- * safety factor and cannot bite anyone whose list resembles a real one.
- *
- * It is a guard against enumeration, not a quota, which is why it is generous.
- *
- * Its generosity is also, exactly, the room a pack used to be overspent in,
- * and the two facts are the same arithmetic read twice: 10x wallets at the
- * measured rate is 2.37x the matches. A Trial holder could submit 2,500
- * wallets against 250 matches, resolve about 593, and be shown every one. So
- * this bound answers "is this list real", and `deliverableMatches` below
- * answers "what has this account paid for". Letting one number answer both
- * questions is what made the second one unanswered.
+ * An input ceiling limits upstream work even for lists with no matches.
+ * The separate delivery gate bounds what the account can actually receive.
  */
 export const SUBMISSION_MULTIPLIER = 10;
 
@@ -214,26 +207,29 @@ export const GOODWILL_OVERAGE_RATE = 0.1;
 /**
  * Matches this balance is expected to produce from `walletCount` wallets.
  *
- * The one place the measured rate is turned into an expectation, so the buy
- * modal, the submit warning and the contract importer cannot disagree about
- * what a list will cost. It is an estimate and is never billed: billing
- * counts matches that actually resolved.
+ * Round up using integer arithmetic, including at exact pack boundaries.
+ * A result in the index takes precedence over this illustrative calculation.
  */
 export function expectedMatches(walletCount: number): number {
-  return Math.ceil(Math.max(0, walletCount) * MEASURED_MATCH_RATE);
+  return Math.ceil((Math.max(0, walletCount) * SOCIAL_PER_THOUSAND) / 1000);
+}
+
+// Preserve the existing maximum upstream work per import across benchmark
+// updates. The old divisor is a capacity limit only, never a published rate.
+export function contractImportLimit(matches: number): number {
+  return Math.min(
+    walletsCoveredBy(matches),
+    Math.floor(Math.max(0, matches) / 0.237)
+  );
 }
 
 /**
  * Wallets this many matches is expected to cover, the inverse of the above.
  *
- * The contract importer asks this rather than `SUBMISSION_MULTIPLIER`,
- * because "how many holders can this pack pay for" and "is this caller
- * enumerating us" are different questions and the importer was answering the
- * wrong one. Filling to the enumeration ceiling put every contract import on
- * the worst case by construction rather than by accident.
+ * Use for rough pack comparisons. Imports have a separate cost guard.
  */
 export function walletsCoveredBy(matches: number): number {
-  return Math.floor(Math.max(0, matches) / MEASURED_MATCH_RATE);
+  return Math.floor((Math.max(0, matches) * 1000) / SOCIAL_PER_THOUSAND);
 }
 
 /**
@@ -290,22 +286,10 @@ export const X402_PACKS: Record<
   agent: {
     id: 'agent',
     name: 'Agent',
-    /**
-     * $1, and the point is the per-address number rather than the headline.
-     *
-     * 12 matches is about 50 resolvable addresses at the measured 23.7%
-     * rate, which is one full `/v1/batch` call: the smallest purchase that
-     * still lets a machine do a whole unit of work. At $0.0197 an address it
-     * undercuts the nearest comparable per-request wallet-profile service by
-     * roughly 2.5x, which is the entire reason this rail exists.
-     *
-     * It prices above Campaign per match, correctly, because it is
-     * zero-commitment, and below Trial per match, correctly, because it is
-     * far smaller.
-     */
     priceCents: 100,
+    // The pack grants matches. A full batch may need more.
     matches: 12,
-    fits: 'One batch call, no account',
+    fits: 'Match credits, no account',
   },
 };
 

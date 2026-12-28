@@ -19,6 +19,7 @@ export function prepareBatch(wallets: readonly string[]) {
   if (!unique.size) return null;
   const selected = Array.from(unique).slice(0, DEFAULT_PLAN.maxBatchSize);
   return {
+    selected,
     total: unique.size,
     count: selected.length,
     body: JSON.stringify({ wallets: selected }, null, 2),

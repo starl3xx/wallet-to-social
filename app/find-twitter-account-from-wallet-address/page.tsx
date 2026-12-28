@@ -171,11 +171,10 @@ export default function FindTwitterFromWalletPage() {
           </h2>
           <p className="mt-2 text-muted-foreground">
             A free account includes up to {FREE_MATCHES_PER_WINDOW} matches in a
-            rolling {FREE_WINDOW_DAYS}-day window. To check coverage first, use
-            the API to estimate {ESTIMATE_MIN_WALLETS} to{' '}
-            {DEFAULT_PLAN.maxBatchSize} distinct addresses on the default plan.
-            You get counts only. Each address uses one rate unit and no match
-            credits.
+            rolling {FREE_WINDOW_DAYS}-day window. To check coverage first, sign
+            in and preview {ESTIMATE_MIN_WALLETS} to {DEFAULT_PLAN.maxBatchSize}{' '}
+            distinct addresses. You get counts only. The preview uses no match
+            credits and needs no API key.
           </p>
           <div className="mt-4 flex flex-wrap items-center gap-3">
             <Button asChild variant="soft">
@@ -185,7 +184,7 @@ export default function FindTwitterFromWalletPage() {
             </Button>
             <Button asChild variant="link" size="inline">
               <Link href="/wallet-to-social-api#prepare" prefetch={false}>
-                Prepare a CSV
+                Preview CSV matches
               </Link>
             </Button>
           </div>

@@ -4478,6 +4478,43 @@ async function main() {
       );
     }
 
+    const { PREVIEW_RETURN_PATHS, isLookupForm } =
+      await import('@/lib/lookup-view');
+    const homePage = withoutComments(readFileSync('app/page.tsx', 'utf8'));
+    const batchGuide = withoutComments(
+      readFileSync('components/BatchRequest.tsx', 'utf8')
+    );
+    const preview = withoutComments(
+      readFileSync('components/EstimatePreview.tsx', 'utf8')
+    );
+    ok(
+      'each CSV entry point carries its own form through to the sign-in modal',
+      /<BatchRequest\s[^>]*previewSource="home"/.test(homePage) &&
+        /<BatchRequest\s[^>]*previewSource="guide"/.test(batchGuide) &&
+        /<EstimatePreview\s[^>]*source=\{previewSource\}/.test(batchGuide) &&
+        /<AuthModal\s[^>]*next=\{PREVIEW_RETURN_PATHS\[source\]\}/.test(preview)
+    );
+    ok(
+      'preview sign-in returns to the bulk form or guide that requested it',
+      PREVIEW_RETURN_PATHS.home === '/#bulk-lookup' &&
+        PREVIEW_RETURN_PATHS.guide === '/wallet-to-social-api#prepare' &&
+        isLookupForm(
+          new URL(PREVIEW_RETURN_PATHS.home, 'https://walletlink.social').hash
+        ) &&
+        Object.values(PREVIEW_RETURN_PATHS).every(isAllowedReturnPath)
+    );
+    for (const nearMiss of [
+      '/#reverse-lookup',
+      '/#bulk-lookup?next=other',
+      '/?next=other#bulk-lookup',
+      '//#bulk-lookup',
+      '/wallet-to-social-api#other',
+      '/wallet-to-social-api?next=other#prepare',
+      '/wallet-to-social-api#prepare/extra',
+    ]) {
+      ok(`preview sign-in refuses ${nearMiss}`, !isAllowedReturnPath(nearMiss));
+    }
+
     /**
      * The third shape, and the same eight near misses.
      *
@@ -15612,19 +15649,31 @@ async function main() {
         )
     );
 
-    const est = withoutComments(
-      readFileSync('app/api/v1/estimate/route.ts', 'utf8')
+    const estimator = withoutComments(
+      readFileSync('lib/estimate.ts', 'utf8')
     ).replace(/\s+/g, ' ');
     ok(
-      'the estimate counts a suppressed wallet as never checked, fail closed',
-      est.includes(
+      'both estimate paths count suppressed wallets as never checked and require suppression data',
+      estimator.includes(
         "if (isKindSuppressed(suppression, 'wallet', row.wallet)) continue;"
       ) &&
-        est.includes(
-          "console.error('Suppression check failed on /v1/estimate:', error);"
+        estimator.includes(
+          'const suppression = await loadSuppressionList();'
+        ) &&
+        !estimator.includes('catch') &&
+        ['app/api/v1/estimate/route.ts', 'app/api/estimate/route.ts'].every(
+          (file) => {
+            const path = withoutComments(readFileSync(file, 'utf8')).replace(
+              /\s+/g,
+              ' '
+            );
+            return (
+              path.includes('await countIndexedMatches(uniqueWallets)') &&
+              path.includes('503')
+            );
+          }
         )
     );
-
     const vj = withoutComments(
       readFileSync('app/api/v1/jobs/[id]/route.ts', 'utf8')
     ).replace(/\s+/g, ' ');
@@ -17825,7 +17874,7 @@ async function main() {
       const packs = await import('@/lib/packs');
       ok(
         'the deliverable margin is bounded and scales with what is left',
-        // 250 -> 275, never the 593 the enumeration ceiling would have paid.
+        // The input ceiling does not determine the delivery allowance.
         packs.deliverableMatches(250) === 275 &&
           packs.deliverableMatches(0) === 0 &&
           packs.deliverableMatches(250) <
@@ -17839,11 +17888,13 @@ async function main() {
           packs.deliverableMatches(10) < packs.deliverableMatches(250)
       );
       ok(
-        'the importer sizes on what a balance covers, not on the enumeration bound',
-        // 250 matches is ~1,054 wallets at the measured rate, against the
-        // 2,500 the anti-enumeration multiplier would have allowed. The two
-        // bounds answer different questions and this keeps them apart.
-        packs.walletsCoveredBy(250) < 250 * packs.SUBMISSION_MULTIPLIER &&
+        'planning uses social matches and leaves upstream import limits intact',
+        packs.expectedMatches(10000) === 1450 &&
+          packs.expectedMatches(13294) > packs.PACKS.campaign.matches &&
+          packs.contractImportLimit(0) === 0 &&
+          packs.contractImportLimit(250) === 1054 &&
+          packs.contractImportLimit(1500) === 6329 &&
+          packs.walletsCoveredBy(250) < 250 * packs.SUBMISSION_MULTIPLIER &&
           packs.walletsCoveredBy(250) ===
             Math.floor(250 / packs.MEASURED_MATCH_RATE) &&
           packs.walletsCoveredBy(0) === 0
@@ -22731,12 +22782,20 @@ async function main() {
     // markdown link that fails to parse would pass a regex over the source.
     const { getPostBySlug } = await import('@/lib/blog');
     const guide = getPostBySlug('find-twitter-account-from-wallet');
-    const guideLink = guide?.html.match(
-      new RegExp(`<a href="${TOOL_URL}">([^<]+)</a>`)
+    // A link in the introduction must not hide a missing one in the closing
+    // instructions, or vice versa. Check the rendered sections independently.
+    const [intro, ...sections] = (guide?.html ?? '').split(/<h2\b[^>]*>/);
+    const linksFreeTool = (section = '') =>
+      Array.from(section.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)).some(
+        ([, href, label]) => href === TOOL_URL && carriesQueryWords(label)
+      );
+    ok(
+      'the guide introduction links the free tool page in the query’s words',
+      linksFreeTool(intro)
     );
     ok(
-      'the guide aimed at the same query links the free tool page, in the query’s words',
-      carriesQueryWords(guideLink?.[1])
+      'the guide’s closing section links the free tool page in the query’s words',
+      linksFreeTool(sections.at(-1))
     );
 
     // Through the handlers: the bytes an answer engine fetches.
@@ -24136,11 +24195,17 @@ async function main() {
       checkMemoryRateLimit(`${subject}-other`, '/api/mcp').allowed === true
     );
 
-    // Only the free discovery bucket is counted in memory. An account bucket,
-    // a lookup or a paid path in memory would let a caller spread across
-    // instances spend money past the bound.
+    const research = '/api/research/mcp';
+    ok(
+      'public research has its own bounded window even after discovery is exhausted',
+      checkMemoryRateLimit(subject, research, IP_RATE_LIMITS[research].limit)
+        .allowed && !checkMemoryRateLimit(subject, research).allowed
+    );
+
+    // Only anonymous discovery and public study arithmetic are free of
+    // database and provider work. Include new files before they are staged.
     const memoryCallers = execSync(
-      "git grep -n 'checkMemoryRateLimit(' -- 'app' 'lib' ':!lib/ip-rate-limiter.ts'",
+      "git grep --untracked -l -w 'checkMemoryRateLimit' -- 'app' 'lib' ':!lib/ip-rate-limiter.ts'",
       { encoding: 'utf8' }
     )
       .split('\n')
@@ -24148,15 +24213,37 @@ async function main() {
     const mcpRoute = withoutComments(
       readFileSync('app/api/mcp/route.ts', 'utf8')
     ).replace(/\s+/g, ' ');
+    const researchRoute = withoutComments(
+      readFileSync('app/api/research/mcp/route.ts', 'utf8')
+    ).replace(/\s+/g, ' ');
     ok(
-      `checkMemoryRateLimit is called only by the MCP route (${memoryCallers.join('; ')})`,
-      memoryCallers.length === 1 &&
-        memoryCallers[0].startsWith('app/api/mcp/route.ts')
+      `only the two MCP routes can use the memory limiter (${memoryCallers.join(', ')})`,
+      memoryCallers.length === 2 &&
+        memoryCallers.includes('app/api/mcp/route.ts') &&
+        memoryCallers.includes('app/api/research/mcp/route.ts') &&
+        [mcpRoute, researchRoute].every(
+          (route) => route.match(/\bcheckMemoryRateLimit\s*\(/g)?.length === 1
+        )
     );
     ok(
       'and only for the anonymous bucket; the account bucket stays in Postgres',
       /decision\.endpoint === '\/api\/mcp' \? checkMemoryRateLimit\(decision\.subject, decision\.endpoint\) : await checkIpRateLimit\(decision\.subject, decision\.endpoint\)/.test(
         mcpRoute
+      )
+    );
+    ok(
+      'anonymous research uses its own per-address memory bucket without a database call',
+      researchRoute.includes(
+        "checkMemoryRateLimit(getClientIp(request), '/api/research/mcp')"
+      ) && !/\b(?:checkIpRateLimit|getDb)\s*\(/.test(researchRoute)
+    );
+    const previewRoute = withoutComments(
+      readFileSync('app/api/estimate/route.ts', 'utf8')
+    ).replace(/\s+/g, ' ');
+    ok(
+      'signed-in estimates use the persistent account bucket per submitted wallet',
+      /await checkIpRateLimit\(\s*user\.id, '\/api\/estimate', wallets\.length\s*\)/.test(
+        previewRoute
       )
     );
 
