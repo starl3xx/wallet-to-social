@@ -313,10 +313,8 @@ export const KNOWN_AGENTS_SHORT = '13K+';
  * Percentages are of holders with an X or Farcaster account, the billable
  * predicate; `either_pct` is the campaign-planning number.
  *
- * `MEASURED_MATCH_RATE` in lib/packs.ts is a different measurement (matches
- * per submitted wallet on a random 600-holder sample, used for pack sizing)
- * and deliberately stays separate: one is what a pack is worth, this is what
- * a chain's list will match.
+ * Keep these indexed holder records separate from the sampled, full
+ * pipeline X or Farcaster rate in lib/packs.ts.
  */
 export const CHAIN_MATCH_RATES_MEASURED_ON = '2026-12-21';
 export const CHAIN_MATCH_RATES = {

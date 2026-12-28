@@ -26,7 +26,6 @@ import {
   X402_PACKS,
   X402_MAX_QUANTITY,
   X402_LOYALTY_EVERY_N,
-  MEASURED_MATCH_RATE,
 } from '@/lib/packs';
 import {
   MATCH_SENTENCE,
@@ -97,14 +96,6 @@ export function llmsTxtBody(): string {
   const agent = X402_PACKS.agent;
   const agentPrice = `$${(agent.priceCents / 100).toFixed(2)}`;
   const agentMatches = agent.matches.toLocaleString();
-  const agentAddresses = Math.round(
-    agent.matches / MEASURED_MATCH_RATE
-  ).toLocaleString();
-  const agentPerAddress = (
-    agent.priceCents /
-    100 /
-    (agent.matches / MEASURED_MATCH_RATE)
-  ).toFixed(4);
   const perMinute = api.requestsPerMinute.toLocaleString();
   const perDay = api.requestsPerDay.toLocaleString();
   const perMonth = api.requestsPerMonth.toLocaleString();
@@ -216,7 +207,7 @@ There is also an Apify Actor at https://apify.com/starl3xx/wallet-to-twitter-far
 
 ## For agents: buying credits with USDC, no account
 
-An agent can buy its own credits over x402, with no account, no card and no email. POST to https://walletlink.social/api/x402/buy and it answers 402 with a payment challenge; pay ${agentPrice} in USDC on Base and the response carries a fresh API key with ${agentMatches} match credits behind it. That is roughly ${agentAddresses} resolvable addresses at our measured rate, or one full batch call, at about $${agentPerAddress} an address. The key resolves addresses; the reverse lookups, a handle to the wallets behind it, need an account and answer it with 403 ACCOUNT_REQUIRED.
+An agent can buy its own credits over x402, with no account, no card and no email. POST to https://walletlink.social/api/x402/buy and it answers 402 with a payment challenge; pay ${agentPrice} in USDC on Base and the response carries a fresh API key with ${agentMatches} match credits behind it. A full batch can use more than this balance. Use the counts-only estimate before resolving. The key resolves addresses; the reverse lookups, a handle to the wallets behind it, need an account and answer it with 403 ACCOUNT_REQUIRED.
 
 One settlement can buy more: send {"quantity": N}, 1 to ${X402_MAX_QUANTITY}, and the challenge, the payment and the grant all scale linearly, so N packs cost N signatures’ worth of nothing extra. A buy that carries a valid wts_live_ key in the Authorization header is a top-up: the credits land on that key’s account and no new key is minted, which is how an agent recovers from a 402 mid-session without a second credential. An OAuth token cannot buy, there or anywhere. Every ${X402_LOYALTY_EVERY_N}th settled purchase from the same wallet grants one bonus pack of matches, on the settlement history of that wallet alone.
 
@@ -247,6 +238,8 @@ Individual holder reports live at /holders/{chain}/{contract address}, for examp
 - [Quickstart](https://docs.walletlink.social/quickstart.md): from nothing to your first resolved wallet, by upload and by API call.
 - [Running a lookup](https://docs.walletlink.social/app/lookups.md): getting addresses in, choosing a scan, and getting results out.
 - [Scan depth](https://docs.walletlink.social/concepts/scan-depth.md): fast is the index alone; deep adds live sources including onchain ENS records.
+- [Public research tools](https://docs.walletlink.social/mcp-server#research-without-an-account) at https://walletlink.social/api/research/mcp compare historical samples or calculate overlap from four counts. No account, addresses or credits required.
+- [Wallet coverage research](https://walletlink.social/research) compares indexed holder records with a separate live sample and explains how much Farcaster adds beyond X.
 - [December 21, 2026 holder match study](https://walletlink.social/research/2026-12-21/holder-matches.csv) and [sampled collections](https://walletlink.social/research/2026-12-21/collections.csv). The comparison omits one Base collection. Count holder records, not people.
 - [Coverage](https://docs.walletlink.social/concepts/coverage.md): what fraction of a wallet list resolves, per chain, and what the number actually means.
 - [Data quality](https://docs.walletlink.social/concepts/data-quality.md): evidence classes, the quality score, reachability states, and when a record goes stale.

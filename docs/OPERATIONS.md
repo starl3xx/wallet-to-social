@@ -152,6 +152,15 @@ transaction hash or an EIP-3009 nonce (64 hex digits) is left whole. So the
 settlement id (`eip155:8453:<payer>:<nonce>`) from the transaction it names,
 or from the reference the buyer was given in the 500.
 
+## Coverage and preview checks
+
+The research MCP endpoint runs on published values and aggregate arithmetic.
+Its anonymous throttle is in memory. It should cause zero database calls.
+The signed-in CSV preview spends one unit of a separate account allowance per
+submitted address. Its database work starts only on an explicit request.
+If estimates disclose identities, debit credits or run on page load, revert
+the release. Keep research calls and estimates out of activation counts.
+
 ## Revenue outreach runner
 
 As of September 21, 2026, the owner approved all three reviewed pilot sequences

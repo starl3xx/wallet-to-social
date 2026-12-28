@@ -3,14 +3,14 @@ title: 'How to find the X account behind an Ethereum wallet'
 meta_description: 'Three ways to find the Twitter or X account behind an Ethereum address, what each one actually proves, and why most wallets still have no answer.'
 published: true
 publish_date: '2026-08-24'
-updated_date: '2026-10-13'
+updated_date: '2026-12-28'
 ---
 
 # How to find the X account behind an Ethereum wallet
 
 You have an address. `0x4a2b...c91f`. You want to know who it is, or at least where to reach them.
 
-There are exactly three ways to get from an Ethereum address to an X (formerly Twitter) handle. They rely on completely different mechanisms, they prove different things, and for most addresses none of them has an answer at all.
+An Ethereum address can lead to an X (Twitter) handle when someone has linked the two publicly. [Find the X (Twitter) account behind a wallet](https://walletlink.social/find-twitter-account-from-wallet-address) or look for the three types of evidence below. Most wallets in our sample had no X link.
 
 This post covers all three, how to do it by hand for one wallet, and what happens when you try it on ten thousand.
 
@@ -61,7 +61,7 @@ The X handle attached to a Farcaster profile is connected through an OAuth flow,
 
 That is why Farcaster is the largest single source in our index by a wide margin. The index holds over 4.8 million wallet identities. Of those, 4.7 million Farcaster wallets came from the protocol itself, and 1.20 million wallets have a linked Twitter handle.
 
-**Do this when:** you want the strongest proof available. This is the closest thing to certainty in wallet identity.
+**Do this when:** you need evidence of wallet control at the time of verification. A Farcaster verification alone does not verify an X handle.
 
 One caution, and it is the subject of the next post in this series: a connected X handle is a string that was correct on the day it was captured. Farcaster stores it and never rechecks it. A meaningful share of those handles no longer reach anybody.
 
@@ -98,15 +98,15 @@ What changes at scale is not the method. It is that you now care about the answe
 
 Here is the honest number. On a random sample of 2,000 holders drawn from 25,842 across 18 collections on two chains, measured on 2026-12-21:
 
-| Measure                     | Rate           | What it means                                         |
-| --------------------------- | -------------- | ----------------------------------------------------- |
-| Any identity                | 21.6%          | ENS, Lens, GitHub, X or Farcaster: something resolves |
-| 95% confidence interval     | 19.7% to 23.4% | The real figure for your list sits in here            |
-| Reachable on X or Farcaster | ~14%           | A channel that will actually accept a message         |
+| Measure        | Rate  | What it means                                         |
+| -------------- | ----- | ----------------------------------------------------- |
+| Any identity   | 21.6% | ENS, Lens, GitHub, X or Farcaster: something resolves |
+| X handle       | 11.5% | The sample had a linked X handle                      |
+| X or Farcaster | 14.5% | The share that met the billing rule                   |
 
-Those two rates are not the same number and should never be quoted as one. **Roughly a fifth of a holder list resolves to some identity. Roughly a seventh can actually be messaged.** If you budget a campaign off the first figure, you have overstated your audience by about half.
+The [full pipeline study](https://walletlink.social/blog/twenty-two-percent-match-rate) puts the 95% confidence interval for X or Farcaster at 13.0% to 16.1% in the sampled population. A different list can fall well outside it. A link does not establish permission to contact anyone or show whether their inbox is open.
 
-The remaining four fifths are not a failure of method. They break down into groups that were never going to resolve:
+A wallet can have no public link for several reasons. Examples include:
 
 - Exchange deposit addresses, which are not personal wallets at all
 - Contract addresses: multisigs, smart wallets, open DeFi positions
@@ -120,10 +120,4 @@ No tool gets to 100%, and any vendor quoting a number near it is measuring somet
 
 If you have one wallet, do it by hand. The four steps above take four minutes and cost nothing. Or [find the X (Twitter) account behind a wallet](https://walletlink.social/find-twitter-account-from-wallet-address) with the free lookup, which needs no account.
 
-If you have a list, the thing to test first is not the tool. It is your own list: run a few hundred addresses and look at what comes back before you plan anything around the result. A list of exchange deposit addresses and a list of NFT holders return very different answer rates, and you want to know which one you have before you write the campaign.
-
----
-
-**Try it on one wallet, then on all of them.**
-
-[walletlink.social](https://walletlink.social) runs all three methods in one pass and labels every match with the evidence behind it, so you can see which claims are proved and which are merely published. You get 100 matches free in every rolling 30-day window, and wallets we cannot resolve cost nothing.
+For a list, [prepare a CSV](https://walletlink.social/wallet-to-social-api#prepare). Use a free key to estimate 10 to 50 distinct addresses on the default plan. The estimate uses rate capacity and costs zero match credits. Run a separate batch only when you want the profiles. Only wallets with X or Farcaster count against your balance.

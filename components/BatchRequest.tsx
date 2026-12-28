@@ -2,6 +2,7 @@
 
 import { useMemo, useRef, useState } from 'react';
 import { Copy, DownloadSimple, Key, UploadSimple } from '@phosphor-icons/react';
+import { EstimatePreview } from '@/components/EstimatePreview';
 import { useAuth } from '@/components/AuthProvider';
 import { ApiKeysModal } from '@/components/ApiKeysModal';
 import { AuthModal } from '@/components/AuthModal';
@@ -79,6 +80,7 @@ const languages: Language[] = ['Python', 'curl', 'TypeScript'];
 // already has a parsed list and renders BatchRequest directly.
 export function BatchGuide() {
   const input = useRef<HTMLInputElement>(null);
+  const [duplicates, setDuplicates] = useState(0);
   const [choice, setChoice] = useState<ColumnChoice>();
   const [wallets, setWallets] = useState<string[]>();
   const [loading, setLoading] = useState(false);
@@ -94,7 +96,10 @@ export function BatchGuide() {
       const result = await parseFile(file);
       if ('columns' in result) setChoice(result);
       else if (result.error) setError(result.error);
-      else setWallets(result.rows.map((row) => row.wallet));
+      else {
+        setDuplicates(result.duplicates ?? 0);
+        setWallets(result.rows.map((row) => row.wallet));
+      }
     } catch {
       setError(
         'We could not read that file. Choose a CSV or Excel file with a wallet column.'
@@ -152,7 +157,8 @@ export function BatchGuide() {
           </Button>
         )}
         <p className="text-sm text-muted-foreground">
-          Your file stays in this browser. No API request runs here.
+          Reading the file stays local. A preview sends only the selected wallet
+          addresses.
         </p>
       </div>
       {choice && !wallets ? (
@@ -160,7 +166,8 @@ export function BatchGuide() {
           choice={choice}
           estimateMinimum={ESTIMATE_MIN_WALLETS}
           onCancel={() => setChoice(undefined)}
-          onSelect={({ rows }) => {
+          onSelect={({ rows, duplicates }) => {
+            setDuplicates(duplicates ?? 0);
             // Keep the local choice until the reader cancels or replaces the
             // file. Switching columns remounts the request in estimate mode.
             setWallets(rows.map((row) => row.wallet));
@@ -173,6 +180,7 @@ export function BatchGuide() {
           <BatchRequest
             key={wallets ? 'file' : 'sample'}
             wallets={wallets}
+            duplicates={wallets ? duplicates : 0}
             canChangeColumn={canChangeColumn}
           />
         )
@@ -184,8 +192,10 @@ export function BatchGuide() {
 export function BatchRequest({
   wallets,
   canChangeColumn = false,
+  duplicates = 0,
 }: {
   wallets?: string[];
+  duplicates?: number;
   canChangeColumn?: boolean;
 }) {
   const batch = useMemo(
@@ -217,8 +227,13 @@ export function BatchRequest({
                 ? `This example uses the first ${batch.count} of ${batch.total.toLocaleString()} distinct wallets. Split the rest into batches or use an async job.`
                 : `Prepared ${batch.count} distinct wallet${batch.count === 1 ? '' : 's'}.`
               : `Start with ${batch.count} example addresses. Results depend on the current index.`}{' '}
-            The JSON includes only wallet addresses. No lookup runs here.
+            {duplicates > 0 &&
+              `Removed ${duplicates.toLocaleString()} duplicate ${duplicates === 1 ? 'row' : 'rows'}. `}
+            The JSON includes only wallet addresses.
           </p>
+          {wallets && estimate && !tooSmall && (
+            <EstimatePreview body={batch.body} count={batch.count} />
+          )}
           <div className="flex flex-wrap gap-2">
             <Button asChild>
               <a
@@ -244,14 +259,15 @@ export function BatchRequest({
             </pre>
           </details>
           <p className="text-muted-foreground">
-            Create a free key under <strong>API keys</strong> in the account
-            menu. Set <code className="wrap-anywhere">WALLETLINK_API_KEY</code>{' '}
-            in your local environment. Save the download as{' '}
+            To run the code, create a free key under <strong>API keys</strong>{' '}
+            in the account menu. Set{' '}
+            <code className="wrap-anywhere">WALLETLINK_API_KEY</code> in your
+            local environment. Save the download as{' '}
             <code className="wrap-anywhere">{file}</code> in a new folder, then
             run the code there. Keep your key out of browser code.
           </p>
           <p className="text-muted-foreground">
-            Each call uses {batch.count} of the default{' '}
+            Each API key call uses {batch.count} of the default{' '}
             {DEFAULT_PLAN.requestsPerMinute} rate units per minute.
             {batch.count * 2 > DEFAULT_PLAN.requestsPerMinute &&
               ' Wait for the rate window to reset between calls.'}

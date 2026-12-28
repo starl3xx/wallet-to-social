@@ -34,7 +34,9 @@ import { PRODUCTION_URL } from '@/lib/site-url';
 import {
   PACKS,
   PACK_IDS,
-  MEASURED_MATCH_RATE,
+  SAMPLE_RATE_LABEL,
+  MATCH_SAMPLE,
+  expectedMatches,
   FREE_MATCHES_PER_WINDOW,
   FREE_WINDOW_DAYS,
   CREDIT_LIFETIME_MONTHS,
@@ -201,7 +203,7 @@ export function pricingMarkdown(): string {
 
   const api = API_PLANS[CREDIT_API_PLAN];
   const example = 10_000;
-  const exampleMatches = Math.round(example * MEASURED_MATCH_RATE);
+  const exampleMatches = expectedMatches(example);
 
   return `${head}
 
@@ -221,7 +223,9 @@ ${FREE_MATCHES_PER_WINDOW} matches in a rolling ${FREE_WINDOW_DAYS}-day window, 
 
 ## What a list costs, worked through
 
-At the measured match rate of ${(MEASURED_MATCH_RATE * 100).toFixed(1)}%, ${example.toLocaleString()} addresses resolve to roughly ${exampleMatches.toLocaleString()} matches. The rate is an estimate for planning and never bills anybody: you are charged for the matches that come back, whatever the number turns out to be.
+At the ${SAMPLE_RATE_LABEL} X or Farcaster rate in the ${MATCH_SAMPLE.date} sample, ${example.toLocaleString()} addresses resolve to roughly ${exampleMatches.toLocaleString()} matches. The rate is an estimate for planning and never bills anybody: you are charged for the matches that come back, whatever the number turns out to be.
+
+[Prepare a CSV for a counts-only estimate](https://walletlink.social/wallet-to-social-api#prepare). An estimate uses rate capacity and no match credits.
 
 ## API limits on a credit plan
 

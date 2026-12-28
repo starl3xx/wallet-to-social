@@ -1,4 +1,5 @@
 import { shareImage } from '@/lib/share-cards';
+import Link from 'next/link';
 import type { Metadata } from 'next';
 import { PageShell } from '@/components/ui/page-shell';
 import { PackPricing } from '@/components/PackPricing';
@@ -6,7 +7,9 @@ import { Button } from '@/components/ui/button';
 import {
   PACKS,
   PACK_IDS,
-  MEASURED_MATCH_RATE,
+  MATCH_SAMPLE,
+  SAMPLE_RATE_LABEL,
+  expectedMatches,
   FREE_MATCHES_PER_WINDOW,
   FREE_WINDOW_DAYS,
   CREDIT_LIFETIME_MONTHS,
@@ -63,7 +66,7 @@ export const metadata: Metadata = {
 
 /** The worked example, computed so a pack or rate change moves this page. */
 const EXAMPLE_WALLETS = 10_000;
-const EXAMPLE_MATCHES = Math.round(EXAMPLE_WALLETS * MEASURED_MATCH_RATE);
+const EXAMPLE_MATCHES = expectedMatches(EXAMPLE_WALLETS);
 const COVERING_PACK =
   PACK_IDS.map((id) => PACKS[id]).find((p) => p.matches >= EXAMPLE_MATCHES) ??
   PACKS.index;
@@ -83,11 +86,11 @@ const FAQ: { q: string; a: React.ReactNode }[] = [
   },
   {
     q: 'Is there a refund?',
-    a: 'No. Check first instead: the free allowance shows your list’s real match rate before you spend anything, and misses cost nothing either way.',
+    a: 'No. You can estimate indexed matches before buying. The estimate uses rate capacity and spends no match credits.',
   },
   {
     q: 'What is free?',
-    a: `${FREE_MATCHES_PER_WINDOW} matches in a rolling ${FREE_WINDOW_DAYS}-day window, on every account. Small lists never need a pack.`,
+    a: `${FREE_MATCHES_PER_WINDOW} matches in a rolling ${FREE_WINDOW_DAYS}-day window, on every account. Check your remaining balance before running a list.`,
   },
   {
     q: 'How do I buy?',
@@ -106,8 +109,8 @@ export default function PricingPage() {
         </h1>
         <p className="mb-12 max-w-[52ch] text-lg font-light leading-snug tracking-[var(--tracking-lead)] text-muted-foreground">
           Credit packs, bought once. A match is a wallet we resolve to an X or
-          Farcaster account, and each match carries its evidence. The free
-          allowance shows your match rate before you pay.
+          Farcaster account, and each match carries its evidence. A wallet with
+          both profiles counts once. An ENS name alone costs nothing.
         </p>
 
         <PackPricing />
@@ -117,18 +120,39 @@ export default function PricingPage() {
 
         <section className="mt-16">
           <h2 className="mb-3 text-2xl font-light tracking-[var(--tracking-title)]">
-            What a list actually costs
+            How many matches will my list cost?
           </h2>
-          <p className="max-w-[65ch] text-muted-foreground">
-            A {EXAMPLE_WALLETS.toLocaleString()}-wallet list at the measured{' '}
-            {Math.round(MEASURED_MATCH_RATE * 1000) / 10}% match rate resolves
-            about {EXAMPLE_MATCHES.toLocaleString()} wallets. You are charged
-            those {EXAMPLE_MATCHES.toLocaleString()} matches, the{' '}
-            {COVERING_PACK.name} pack covers them, and the other{' '}
-            {(EXAMPLE_WALLETS - EXAMPLE_MATCHES).toLocaleString()} wallets cost
-            nothing. The rate is an estimate from a measured sample; your chain
-            decides your number, which is why the free allowance exists.
-          </p>
+          <div className="max-w-[65ch] space-y-4 text-muted-foreground">
+            <p>
+              If ten wallets return four identities and only three have X or
+              Farcaster, the indexed batch costs three matches. Check your own
+              sample before choosing a pack.
+            </p>
+            <Button asChild variant="soft">
+              <Link href="/wallet-to-social-api#prepare" prefetch={false}>
+                Prepare a CSV for a free estimate
+              </Link>
+            </Button>
+            <p>
+              In our{' '}
+              <Link
+                href="/blog/twenty-two-percent-match-rate"
+                className="underline"
+              >
+                {MATCH_SAMPLE.date} sample of{' '}
+                {MATCH_SAMPLE.wallets.toLocaleString('en-US')} wallets
+              </Link>
+              , {SAMPLE_RATE_LABEL} had X or Farcaster. At that rate, a{' '}
+              {EXAMPLE_WALLETS.toLocaleString('en-US')}-wallet list would use
+              about {EXAMPLE_MATCHES.toLocaleString('en-US')} matches, within
+              the {COVERING_PACK.name} pack. Your results depend on the
+              collection and chain. You pay for actual matches.{' '}
+              <Link href="/research" className="underline">
+                Compare coverage by chain
+              </Link>
+              .
+            </p>
+          </div>
         </section>
 
         <section className="mt-16">

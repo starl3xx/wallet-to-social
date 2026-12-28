@@ -6,7 +6,7 @@ publish_date: '2026-03-26'
 # The day the update note below was written, from git log for this file.
 # Authored, never the clock: scripts/check-invariants.ts refuses a
 # structured-data date that comes from a clock read.
-updated_date: '2026-10-13'
+updated_date: '2026-12-28'
 ---
 
 # The 22% identity rate: how we got far past single digits
@@ -15,7 +15,7 @@ updated_date: '2026-10-13'
 >
 > **The 22% figure was re-measured on 2026-12-21 and holds.** See the verification below.
 >
-> **Update, October 2026:** this post first called 22% a match rate. On walletlink.social a match now means one thing: a wallet resolved to an X or Farcaster account, the unit a pack is billed in. 22% is the wider figure, the share of a list that resolves to any identity (ENS, Lens and GitHub included). The share you can message is the X-or-Farcaster row in the table below, and it depends heavily on the chain. The [coverage page](https://docs.walletlink.social/concepts/coverage) has the measured rate for each chain.
+> **Update, October 2026:** this post first called 22% a match rate. On walletlink.social a match now means one thing: a wallet resolved to an X or Farcaster account, the unit a pack is billed in. 22% is the wider figure, the share of a list that resolves to any identity (ENS, Lens and GitHub included). The share with a linked social profile is the X-or-Farcaster row in the table below, and it depends heavily on the chain. The [coverage page](https://docs.walletlink.social/concepts/coverage) has the measured rate for each chain.
 
 ## Verification: re-measured 2026-12-21
 
@@ -32,7 +32,7 @@ The original 22% predates the full Farcaster index, so it was re-measured from s
 
 22% sits inside the confidence interval. The August run gave 23.7% on 600 wallets, with an interval of 20.3% to 27.1%, so the two agree.
 
-**Read the two rows carefully, because they answer different questions.** “Any identity” is the 22% headline: we return _something_ (a handle, an ENS name, a Lens profile) for roughly one wallet in five. “X or Farcaster” is the subset you can actually send a message to, and that is ~14%. An ENS name is an identity, not a contact channel. Campaign planning should use the second number; the first is a resolution rate, not a reach estimate.
+**Which figure should I use for a pack?** Only the 14.5% with X or Farcaster met the billing rule in this sample. A wallet with both counts once. A social link tells you nothing about message settings or consent. [Compare the separate holder study](https://walletlink.social/research) or [estimate your own sample](https://walletlink.social/wallet-to-social-api#prepare).
 
 **Index-only** (`scripts/benchmark-match-rate.ts`): the same collections resolved against our own database with **zero external API calls**:
 
@@ -79,7 +79,7 @@ The most direct approach. For wallets with ENS names, we query the resolver cont
 
 This is the single largest contributor to our match rate. We check whether a wallet appears as a verified address for any Farcaster account.
 
-The key advantage is cryptographic verification. When a wallet is listed as verified for a Farcaster Identity (FID), the owner signed a message proving control. There are zero false positives in this mapping.
+The key advantage is cryptographic verification. When a wallet is listed as verified for a Farcaster Identity (FID), the owner signed a message proving control. The signature proves control at verification time. Ownership and profiles can change later.
 
 **What it catches:** The ~800,000 Farcaster users who’ve verified at least one wallet address. Since average users verify 1.8 addresses, this covers approximately 1.4 million wallet addresses.
 

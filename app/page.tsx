@@ -2713,10 +2713,11 @@ export default function Home() {
                       partially is the angrier mistake. */}
                   {overBalance && (
                     <p className="text-sm text-caution">
-                      Likely about {likelyMatches.toLocaleString()} matches,
-                      more than the {credits.available?.toLocaleString()} you
-                      hold. We will run the whole list and show what your
-                      credits cover; the rest stays locked until you top up.
+                      At our sample rate this list would use about{' '}
+                      {likelyMatches.toLocaleString()} matches, more than the{' '}
+                      {credits.available?.toLocaleString()} you hold. We will
+                      run the whole list and show what your credits cover; the
+                      rest stays locked until you top up.
                     </p>
                   )}
                 </div>
@@ -2891,7 +2892,7 @@ export default function Home() {
               >
                 {showApiExample
                   ? 'Hide API example'
-                  : 'Use this list with the API'}
+                  : 'Preview matches or use the API'}
               </Button>
               {showApiExample && <BatchRequest wallets={wallets} />}
             </div>

@@ -3,7 +3,7 @@ title: 'walletlink.social vs Addressable: a practical comparison'
 meta_description: 'Honest comparison of walletlink.social and Addressable for wallet identity resolution. Different tools for different needs. Here’s when each makes sense.'
 published: true
 publish_date: '2026-03-05'
-updated_date: '2026-10-13'
+updated_date: '2026-12-28'
 ---
 
 # walletlink.social vs Addressable: a practical comparison
@@ -55,7 +55,7 @@ Which model is better depends entirely on your use case.
 
 **You don’t want a sales call.** Some teams want to evaluate the tool before talking to anyone. Our free tier (100 matches in every rolling 30-day window) lets you test match rates on your actual data in under two minutes.
 
-**Budget is a constraint.** A $29 one-time payment for 250 matches (roughly 1,000 wallets at our measured rate) is accessible to early-stage projects, small DAOs, and individual researchers. Not everyone has enterprise marketing budgets.
+**Budget is a constraint.** A $29 one-time payment for 250 matches (wallets with an X handle or Farcaster account) is accessible to early-stage projects, small DAOs, and individual researchers. Not everyone has enterprise marketing budgets.
 
 **You want to own the data outright.** You get a CSV download with all matched profiles. No platform lock-in, no need to maintain a subscription to access your results.
 

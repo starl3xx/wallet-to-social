@@ -16,7 +16,6 @@ import {
   FREE_WINDOW_DAYS,
   SUBMISSION_MULTIPLIER,
   CREDIT_LIFETIME_MONTHS,
-  MEASURED_MATCH_RATE,
   X402_PACKS,
   X402_MAX_QUANTITY,
   X402_LOYALTY_EVERY_N,
@@ -95,10 +94,6 @@ const INDEX_MAX_ADDRESSES = API_PLANS.enterprise.maxBatchSize;
 const agentPack = X402_PACKS.agent;
 const AGENT_PRICE = `$${(agentPack.priceCents / 100).toFixed(2)}`;
 const AGENT_MATCHES = agentPack.matches.toLocaleString();
-const AGENT_ADDRESSES = Math.round(
-  agentPack.matches / MEASURED_MATCH_RATE
-).toLocaleString();
-
 /**
  * The placeholder in the config block below.
  *
@@ -553,9 +548,8 @@ ${SAMPLE_WALLETS.join('\n')}`}</CodeBlock>
               Post with no payment and it answers 402 with a challenge
               describing what to pay. Pay {AGENT_PRICE} in USDC on Base and the
               response carries a fresh API key with {AGENT_MATCHES} match
-              credits behind it, which is roughly {AGENT_ADDRESSES} resolvable
-              addresses at our measured rate, or one full batch call. Any x402
-              client signs and reposts for you.
+              credits behind it. A full batch may use more. Estimate your list
+              first. Any x402 client signs and reposts for you.
             </p>
             <p className="max-w-[65ch]">
               That key resolves addresses. The two reverse tools, from a handle

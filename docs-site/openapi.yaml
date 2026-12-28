@@ -774,9 +774,8 @@ paths:
 
         Reading the band: `low` is exact for a `/batch` of this list today
         (the addresses already holding an X handle or a Farcaster account).
-        `high` adds the never-checked addresses at the measured overall rate,
-        which is what a [job](/api-reference/jobs) resolving misses live could
-        reach. Match rates differ several-fold by chain; take the per-chain
+        `high` adds the never-checked addresses at the sample X or Farcaster rate.
+        A [job](/api-reference/jobs) with live lookups can find more or fewer. Match rates differ several-fold by chain; take the per-chain
         table from [`GET /stats`](/api-reference/stats) `match_rates`.
       x-match-credits: 0
       x-rate-limit-units: 1 per address submitted
@@ -837,7 +836,7 @@ paths:
                   would_bill_estimate:
                     low: 3
                     high: 4
-                    note: low is exact for a /v1/batch of this list; high adds never-checked wallets at the measured overall rate.
+                    note: low is exact for a /v1/batch of this list; high adds never-checked wallets at the sample X or Farcaster rate. A live job can find more or fewer.
                 meta:
                   generated_at: '2026-09-01T12:00:00.000Z'
                   billable_predicate: x_or_farcaster

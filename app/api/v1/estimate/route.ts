@@ -28,9 +28,6 @@
  * No identities leave this endpoint. The response is integers and a note.
  */
 import { NextRequest, NextResponse } from 'next/server';
-import { inArray } from 'drizzle-orm';
-import { getDb } from '@/db';
-import { socialGraph } from '@/db/schema';
 import {
   authenticateApiRequest,
   apiSuccess,
@@ -39,14 +36,10 @@ import {
   normalizeWalletAddress,
   readBodyCapped,
 } from '@/lib/api-auth';
+import { countIndexedMatches } from '@/lib/estimate';
 import { trackApiUsage } from '@/lib/api-usage';
-import {
-  loadSuppressionList,
-  isKindSuppressed,
-  type SuppressionSets,
-} from '@/lib/suppression';
 import { ESTIMATE_MIN_WALLETS } from '@/lib/api-plans';
-import { MEASURED_MATCH_RATE } from '@/lib/packs';
+import { MATCH_SAMPLE, SAMPLE_RATE_LABEL, expectedMatches } from '@/lib/packs';
 import {
   CHAIN_MATCH_RATES,
   CHAIN_MATCH_RATES_MEASURED_ON,
@@ -181,47 +174,11 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const db = getDb();
-  if (!db) {
-    return apiError(
-      'Service temporarily unavailable',
-      'SERVICE_UNAVAILABLE',
-      503,
-      { ...context.rateLimitHeaders, ...corsHeaders }
-    );
-  }
-
-  /**
-   * Presence only. Handles are read to classify, counted, and never returned:
-   * the whole response is integers, which is what keeps a free endpoint in
-   * the counts disclosure class.
-   */
-  const rows = await db
-    .select({
-      wallet: socialGraph.wallet,
-      twitterHandle: socialGraph.twitterHandle,
-      farcaster: socialGraph.farcaster,
-      ensName: socialGraph.ensName,
-      lens: socialGraph.lens,
-      github: socialGraph.github,
-      lastCheckedAt: socialGraph.lastCheckedAt,
-    })
-    .from(socialGraph)
-    .where(inArray(socialGraph.wallet, uniqueWallets));
-
-  /**
-   * The counts are a membership disclosure too: two estimates differing by
-   * one wallet subtract into a free single-wallet membership oracle, which
-   * is exactly what a suppressed wallet must not answer. So a suppressed
-   * wallet is skipped entirely (it counts as never checked, the
-   * never-indexed shape), and a suppressed handle does not let its row
-   * claim an identity. Fail closed like every serve-time filter.
-   */
-  let suppression: SuppressionSets;
+  let counts;
   try {
-    suppression = await loadSuppressionList();
-  } catch (error) {
-    console.error('Suppression check failed on /v1/estimate:', error);
+    counts = await countIndexedMatches(uniqueWallets);
+  } catch {
+    console.error('Index or suppression check failed on /v1/estimate');
     return apiError(
       'Service temporarily unavailable',
       'SERVICE_UNAVAILABLE',
@@ -229,52 +186,18 @@ export async function POST(request: NextRequest) {
       { ...context.rateLimitHeaders, ...corsHeaders }
     );
   }
-
-  let inIndex = 0;
-  let billableNow = 0;
-  let previouslyCheckedEmpty = 0;
-  for (const row of rows) {
-    if (isKindSuppressed(suppression, 'wallet', row.wallet)) continue;
-    if (isKindSuppressed(suppression, 'twitter', row.twitterHandle)) {
-      row.twitterHandle = null;
-    }
-    if (isKindSuppressed(suppression, 'farcaster', row.farcaster)) {
-      row.farcaster = null;
-    }
-    if (isKindSuppressed(suppression, 'ens', row.ensName)) row.ensName = null;
-    if (isKindSuppressed(suppression, 'lens', row.lens)) row.lens = null;
-    if (isKindSuppressed(suppression, 'github', row.github)) row.github = null;
-    const hasIdentity = !!(
-      row.twitterHandle ||
-      row.farcaster ||
-      row.ensName ||
-      row.lens ||
-      row.github
-    );
-    if (hasIdentity) {
-      inIndex++;
-      // The billable predicate, identical to /v1/batch: X or Farcaster.
-      if (row.twitterHandle || row.farcaster) billableNow++;
-    } else if (row.lastCheckedAt) {
-      previouslyCheckedEmpty++;
-    }
-    // A row with no identity and no checked stamp falls through to
-    // never_checked below: absent is not false, so it does not get to claim
-    // "checked and empty".
-  }
-
-  const neverChecked = uniqueWallets.length - inIndex - previouslyCheckedEmpty;
+  const { inIndex, previouslyCheckedEmpty, neverChecked, billableNow } = counts;
 
   /**
-   * The band, honestly bounded. `low` is exact: it is what a /v1/batch of
+   * Two scenarios at the current snapshot. `low` is exact: it is what a /v1/batch of
    * this list bills today, because the batch bills the X-or-Farcaster rows
    * the index already holds. `high` adds the never-checked wallets resolving
-   * at the measured overall rate, which is what a job (live resolve on miss)
+   * at the sample rate, which is what a job (live resolve on miss)
    * could reach. It is a band, not a quote: the real rate is decided mostly
    * by which chain the holders live on, and an address does not say.
    */
   const low = billableNow;
-  const high = billableNow + Math.ceil(neverChecked * MEASURED_MATCH_RATE);
+  const high = billableNow + expectedMatches(neverChecked);
 
   trackApiUsage({
     apiKeyId: context.key.id,
@@ -298,7 +221,7 @@ export async function POST(request: NextRequest) {
         would_bill_estimate: {
           low,
           high,
-          note: `low is exact for a /v1/batch of this list: the wallets already holding an X handle or a Farcaster account. high adds never-checked wallets resolving at the measured overall rate (${Math.round(MEASURED_MATCH_RATE * 1000) / 10}% of submitted wallets). Real lists measured ${CHAIN_RATE_LOW}% to ${CHAIN_RATE_HIGH}% by chain on ${CHAIN_MATCH_RATES_MEASURED_ON}; addresses do not name their chain, so pick your row from match_rates on /v1/stats.`,
+          note: `low is exact for a /v1/batch of this list: the wallets already holding an X handle or a Farcaster account. high adds never-checked wallets resolving at the ${SAMPLE_RATE_LABEL} X or Farcaster rate in our ${MATCH_SAMPLE.date} sample. This scenario is not a limit. A live job may find more or fewer matches. Real lists measured ${CHAIN_RATE_LOW}% to ${CHAIN_RATE_HIGH}% by chain on ${CHAIN_MATCH_RATES_MEASURED_ON}; addresses do not name their chain, so pick your row from match_rates on /v1/stats.`,
         },
       },
       meta: {

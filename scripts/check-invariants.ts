@@ -4487,6 +4487,12 @@ async function main() {
      * one of these is a way a `startsWith` would have let caller-supplied data
      * through a mailbox with our own authenticity attached.
      */
+    ok(
+      'the CSV preview has one exact sign-in return path',
+      isAllowedReturnPath('/wallet-to-social-api#prepare') &&
+        !isAllowedReturnPath('/wallet-to-social-api#other') &&
+        !isAllowedReturnPath('/wallet-to-social-api?next=other#prepare')
+    );
     ok('the dashboard is accepted', isAllowedReturnPath('/dashboard'));
     for (const nearMiss of [
       '/dashboard?next=https://evil.example.com',
@@ -15612,19 +15618,31 @@ async function main() {
         )
     );
 
-    const est = withoutComments(
-      readFileSync('app/api/v1/estimate/route.ts', 'utf8')
+    const estimator = withoutComments(
+      readFileSync('lib/estimate.ts', 'utf8')
     ).replace(/\s+/g, ' ');
     ok(
-      'the estimate counts a suppressed wallet as never checked, fail closed',
-      est.includes(
+      'both estimate paths count suppressed wallets as never checked and require suppression data',
+      estimator.includes(
         "if (isKindSuppressed(suppression, 'wallet', row.wallet)) continue;"
       ) &&
-        est.includes(
-          "console.error('Suppression check failed on /v1/estimate:', error);"
+        estimator.includes(
+          'const suppression = await loadSuppressionList();'
+        ) &&
+        !estimator.includes('catch') &&
+        ['app/api/v1/estimate/route.ts', 'app/api/estimate/route.ts'].every(
+          (file) => {
+            const path = withoutComments(readFileSync(file, 'utf8')).replace(
+              /\s+/g,
+              ' '
+            );
+            return (
+              path.includes('await countIndexedMatches(uniqueWallets)') &&
+              path.includes('503')
+            );
+          }
         )
     );
-
     const vj = withoutComments(
       readFileSync('app/api/v1/jobs/[id]/route.ts', 'utf8')
     ).replace(/\s+/g, ' ');
@@ -17825,7 +17843,7 @@ async function main() {
       const packs = await import('@/lib/packs');
       ok(
         'the deliverable margin is bounded and scales with what is left',
-        // 250 -> 275, never the 593 the enumeration ceiling would have paid.
+        // The input ceiling does not determine the delivery allowance.
         packs.deliverableMatches(250) === 275 &&
           packs.deliverableMatches(0) === 0 &&
           packs.deliverableMatches(250) <
@@ -17839,11 +17857,13 @@ async function main() {
           packs.deliverableMatches(10) < packs.deliverableMatches(250)
       );
       ok(
-        'the importer sizes on what a balance covers, not on the enumeration bound',
-        // 250 matches is ~1,054 wallets at the measured rate, against the
-        // 2,500 the anti-enumeration multiplier would have allowed. The two
-        // bounds answer different questions and this keeps them apart.
-        packs.walletsCoveredBy(250) < 250 * packs.SUBMISSION_MULTIPLIER &&
+        'planning uses social matches and leaves upstream import limits intact',
+        packs.expectedMatches(10000) === 1450 &&
+          packs.expectedMatches(13294) > packs.PACKS.campaign.matches &&
+          packs.contractImportLimit(0) === 0 &&
+          packs.contractImportLimit(250) === 1054 &&
+          packs.contractImportLimit(1500) === 6329 &&
+          packs.walletsCoveredBy(250) < 250 * packs.SUBMISSION_MULTIPLIER &&
           packs.walletsCoveredBy(250) ===
             Math.floor(250 / packs.MEASURED_MATCH_RATE) &&
           packs.walletsCoveredBy(0) === 0

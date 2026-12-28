@@ -143,7 +143,7 @@ the layer with the largest gaps:
 - **Deltas**, missing: the server holds three forms of “what changed since
   last week” (`getEnrichedWalletsSince`, `social_graph_history`, `x_accounts`
   transitions) and exposes none of them to a key, so a weekly agent re-buys
-  ~2,370 matches (10,000 × the measured 23.7% rate) to learn that mostly
+  ~1,450 matches (10,000 × the December 21 social sample rate of 14.5%) to learn that mostly
   nothing changed.
 - **Purchase memory**, missing: re-resolving a wallet the account already paid
   for bills again, and the docs’ advice is client-side caching, which a
@@ -160,9 +160,18 @@ re-implements either layer.** `lib/mcp-call.ts` is the exemplar. A
 projection that needs a sentence about meaning takes the canonical sentence; a
 projection that needs a number imports the constant.
 
+**`/api/research/mcp` is a separate, anonymous L4 projection.** It reads the
+same public holder study as the coverage guide. Its other tool performs set
+arithmetic on four aggregate counts. Neither accepts addresses or reads the
+wallet index. They use the in-memory limiter. Keep account tools, credentials
+and purchases on the existing surfaces.
+
 **`/wallet-to-social-api` is an L4 guide.** It prepares address-only JSON
 in the browser. Its examples call the existing L2 estimate and batch routes
-from the caller's own environment. Limits come from `lib/api-plans.ts` and
+from the caller's own environment. An explicit browser preview uses the
+account session and a separate account rate window. It shares the L2
+suppression and counting path with the API. It never creates a key, spends a
+match or sends the original file. Limits come from `lib/api-plans.ts` and
 the definition of a match comes from `lib/canonical-sentences.ts`.
 
 The L4 install page at `/mcp#estimate` and the MCP guide use the same synthetic
@@ -640,7 +649,7 @@ fixture-first) to refuse drift the way figures drift is refused today.
     `maxBatchSize`, minimum 10 DISTINCT wallets so duplicates cannot shrink
     the aggregate back into a membership oracle). Response is four counts
     plus a `{low, high}` band: low is exact for a batch of the list, high
-    adds never-checked wallets at the measured overall rate. The 16-46%
+    adds never-checked wallets at the sample X or Farcaster rate. A live job can fall outside the band. The per-chain
     table left prose for `lib/public-figures.ts` (`CHAIN_MATCH_RATES`,
     registered as a dated measurement in `check-published-figures.ts`) and
     now rides `/v1/stats` as `match_rates`; llms.txt interpolates it. MCP

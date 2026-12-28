@@ -383,6 +383,7 @@ export function isAllowedReturnPath(path: string | null): boolean {
   return (
     path === CLAIM_RETURN_PATH ||
     path === DASHBOARD_RETURN_PATH ||
+    path === '/wallet-to-social-api#prepare' ||
     RETURN_PATH.test(path)
   );
 }

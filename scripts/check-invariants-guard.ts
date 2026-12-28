@@ -830,8 +830,8 @@ const MUTATIONS: Mutation[] = [
   {
     name: 'PACK_IDS stops ascending, so the pack finder recommends too large a pack',
     file: 'lib/packs.ts',
-    from: '    matches: 250,\n    // ~1,055 wallets',
-    to: '    matches: 2000,\n    // ~1,055 wallets',
+    from: '    matches: 250,\n    // The smallest card pack.',
+    to: '    matches: 2000,\n    // The smallest card pack.',
   },
   {
     name: 'two packs resolve to the same Stripe price (the env var copy-paste)',

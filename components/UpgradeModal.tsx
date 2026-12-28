@@ -27,7 +27,10 @@ import {
 import {
   PACKS,
   PACK_IDS,
-  MEASURED_MATCH_RATE,
+  expectedMatches as estimateMatches,
+  walletsCoveredBy,
+  SAMPLE_RATE_LABEL,
+  MATCH_SAMPLE,
   SUBMISSION_MULTIPLIER,
   CREDIT_LIFETIME_MONTHS,
   type PackId,
@@ -59,7 +62,7 @@ interface UpgradeModalProps {
  * that "1,055 wallets" does not.
  */
 function approxWallets(matches: number): string {
-  const raw = matches / MEASURED_MATCH_RATE;
+  const raw = walletsCoveredBy(matches);
   const magnitude = Math.pow(10, Math.floor(Math.log10(raw)) - 1);
   return (Math.round(raw / magnitude) * magnitude).toLocaleString();
 }
@@ -240,9 +243,7 @@ export function UpgradeModal({
    * card, in the opposite direction, so the badge and the wallet count beneath
    * it can no longer disagree.
    */
-  const expectedMatches = walletCount
-    ? Math.ceil(walletCount * MEASURED_MATCH_RATE)
-    : 0;
+  const expectedMatches = walletCount ? estimateMatches(walletCount) : 0;
   const fitting: PackId | undefined = walletCount
     ? PACK_IDS.find(
         (id) =>
@@ -446,7 +447,7 @@ export function UpgradeModal({
               </strong>
               .{' '}
               {fitting
-                ? `${PACKS[suggested].name} covers the estimated matches.`
+                ? `${PACKS[suggested].name} covers the sample-based estimate.`
                 : 'Our largest pack is the closest fit; your list may need more credits or smaller batches.'}
             </p>
           ) : null}
@@ -546,8 +547,8 @@ export function UpgradeModal({
                 {chosenPack.matches.toLocaleString()} matches
               </span>{' '}
               cover approximately {approxWallets(chosenPack.matches)} wallets at
-              our measured {(MEASURED_MATCH_RATE * 100).toFixed(1)}% match rate.
-              Your results will vary.
+              the {SAMPLE_RATE_LABEL} X or Farcaster rate in our{' '}
+              {MATCH_SAMPLE.date} sample. Your results will vary.
             </p>
             <p className="min-h-4 text-attested">
               {savingsVsSmallestPack(chosen) > 0

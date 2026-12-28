@@ -2,6 +2,13 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-28 (wallet coverage and pack planning)
+
+- Compare the indexed holder study with the separate live pipeline sample at /research. Link the data, methodology and CSV estimate.
+- Let signed-in readers preview indexed matches for a CSV sample without creating a key or spending matches.
+- Offer a public research MCP endpoint for chain comparisons and overlap arithmetic. It needs no credentials or database reads.
+- Size examples and the live-job estimate scenario using the share with X or Farcaster. Keep prices, billing rules and contract import limits unchanged.
+
 ### 2026-12-26 (voluntary wallet claims)
 
 - Link holder reports to an optional invitation communities can copy. Every
