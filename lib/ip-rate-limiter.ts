@@ -85,9 +85,9 @@ export const IP_RATE_LIMITS = {
    * that listed the handshake methods instead let every method nobody had
    * thought of through unbounded.
    */
+  '/api/mcp': { limit: 120, windowHours: 1 },
   // Separate in-memory window for the public aggregate tools.
   '/api/research/mcp': { limit: 120, windowHours: 1 },
-  '/api/mcp': { limit: 120, windowHours: 1 },
   /**
    * The same MCP traffic when it carries a credential that works, bounded per
    * ACCOUNT rather than per address.
@@ -829,7 +829,7 @@ const memoryBuckets = new Map<string, number>();
  */
 export function checkMemoryRateLimit(
   subject: string,
-  endpoint: RateLimitedEndpoint,
+  endpoint: '/api/mcp' | '/api/research/mcp',
   units: number = 1
 ): IpRateLimitResult {
   const config = IP_RATE_LIMITS[endpoint];

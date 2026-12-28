@@ -7279,6 +7279,18 @@ const MUTATIONS: Mutation[] = [
     from: ' * On 2026-09-30, between 17:27 and 17:40 UTC, 28 sessions with no referrer\n',
     to: ' * On 2026-09-30, between 17:27 and 17:40 UTC, 28 sessions each recorded a page view\n',
   },
+  {
+    name: 'STA-77 public research spends the discovery allowance instead of its own',
+    file: 'app/api/research/mcp/route.ts',
+    from: "checkMemoryRateLimit(getClientIp(request), '/api/research/mcp')",
+    to: "checkMemoryRateLimit(getClientIp(request), '/api/mcp')",
+  },
+  {
+    name: 'STA-77 a signed-in preview moves account limits into instance memory',
+    file: 'app/api/estimate/route.ts',
+    from: 'await checkIpRateLimit(',
+    to: 'checkMemoryRateLimit(',
+  },
 ];
 
 function invariantsPass(): boolean {

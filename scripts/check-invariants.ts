@@ -24156,11 +24156,17 @@ async function main() {
       checkMemoryRateLimit(`${subject}-other`, '/api/mcp').allowed === true
     );
 
-    // Only the free discovery bucket is counted in memory. An account bucket,
-    // a lookup or a paid path in memory would let a caller spread across
-    // instances spend money past the bound.
+    const research = '/api/research/mcp';
+    ok(
+      'public research has its own bounded window even after discovery is exhausted',
+      checkMemoryRateLimit(subject, research, IP_RATE_LIMITS[research].limit)
+        .allowed && !checkMemoryRateLimit(subject, research).allowed
+    );
+
+    // Only anonymous discovery and public study arithmetic are free of
+    // database and provider work. Include new files before they are staged.
     const memoryCallers = execSync(
-      "git grep -n 'checkMemoryRateLimit(' -- 'app' 'lib' ':!lib/ip-rate-limiter.ts'",
+      "git grep --untracked -l -w 'checkMemoryRateLimit' -- 'app' 'lib' ':!lib/ip-rate-limiter.ts'",
       { encoding: 'utf8' }
     )
       .split('\n')
@@ -24168,15 +24174,37 @@ async function main() {
     const mcpRoute = withoutComments(
       readFileSync('app/api/mcp/route.ts', 'utf8')
     ).replace(/\s+/g, ' ');
+    const researchRoute = withoutComments(
+      readFileSync('app/api/research/mcp/route.ts', 'utf8')
+    ).replace(/\s+/g, ' ');
     ok(
-      `checkMemoryRateLimit is called only by the MCP route (${memoryCallers.join('; ')})`,
-      memoryCallers.length === 1 &&
-        memoryCallers[0].startsWith('app/api/mcp/route.ts')
+      `only the two MCP routes can use the memory limiter (${memoryCallers.join(', ')})`,
+      memoryCallers.length === 2 &&
+        memoryCallers.includes('app/api/mcp/route.ts') &&
+        memoryCallers.includes('app/api/research/mcp/route.ts') &&
+        [mcpRoute, researchRoute].every(
+          (route) => route.match(/\bcheckMemoryRateLimit\s*\(/g)?.length === 1
+        )
     );
     ok(
       'and only for the anonymous bucket; the account bucket stays in Postgres',
       /decision\.endpoint === '\/api\/mcp' \? checkMemoryRateLimit\(decision\.subject, decision\.endpoint\) : await checkIpRateLimit\(decision\.subject, decision\.endpoint\)/.test(
         mcpRoute
+      )
+    );
+    ok(
+      'anonymous research uses its own per-address memory bucket without a database call',
+      researchRoute.includes(
+        "checkMemoryRateLimit(getClientIp(request), '/api/research/mcp')"
+      ) && !/\b(?:checkIpRateLimit|getDb)\s*\(/.test(researchRoute)
+    );
+    const previewRoute = withoutComments(
+      readFileSync('app/api/estimate/route.ts', 'utf8')
+    ).replace(/\s+/g, ' ');
+    ok(
+      'signed-in estimates use the persistent account bucket per submitted wallet',
+      /await checkIpRateLimit\(\s*user\.id, '\/api\/estimate', wallets\.length\s*\)/.test(
+        previewRoute
       )
     );
 
