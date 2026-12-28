@@ -6551,10 +6551,16 @@ const MUTATIONS: Mutation[] = [
     to: '<Link href="/">',
   },
   {
-    name: 'STA-54: the guide drops its link to the free tool page',
+    name: 'STA-54: the guide drops its closing link to the free tool page',
     file: 'content/published/find-twitter-account-from-wallet.md',
     from: ' Or [find the X (Twitter) account behind a wallet](https://walletlink.social/find-twitter-account-from-wallet-address) with the free lookup, which needs no account.',
     to: '',
+  },
+  {
+    name: 'STA-54: the guide drops its opening link to the free tool page',
+    file: 'content/published/find-twitter-account-from-wallet.md',
+    from: '[Find the X (Twitter) account behind a wallet](https://walletlink.social/find-twitter-account-from-wallet-address)',
+    to: 'Find the X (Twitter) account behind a wallet',
   },
   {
     name: 'STA-54: llms.txt drops the free tool page from its Product list',

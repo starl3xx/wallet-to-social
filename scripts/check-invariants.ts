@@ -22782,12 +22782,20 @@ async function main() {
     // markdown link that fails to parse would pass a regex over the source.
     const { getPostBySlug } = await import('@/lib/blog');
     const guide = getPostBySlug('find-twitter-account-from-wallet');
-    const guideLink = guide?.html.match(
-      new RegExp(`<a href="${TOOL_URL}">([^<]+)</a>`)
+    // A link in the introduction must not hide a missing one in the closing
+    // instructions, or vice versa. Check the rendered sections independently.
+    const [intro, ...sections] = (guide?.html ?? '').split(/<h2\b[^>]*>/);
+    const linksFreeTool = (section = '') =>
+      Array.from(section.matchAll(/<a href="([^"]+)">([^<]+)<\/a>/g)).some(
+        ([, href, label]) => href === TOOL_URL && carriesQueryWords(label)
+      );
+    ok(
+      'the guide introduction links the free tool page in the query’s words',
+      linksFreeTool(intro)
     );
     ok(
-      'the guide aimed at the same query links the free tool page, in the query’s words',
-      carriesQueryWords(guideLink?.[1])
+      'the guide’s closing section links the free tool page in the query’s words',
+      linksFreeTool(sections.at(-1))
     );
 
     // Through the handlers: the bytes an answer engine fetches.

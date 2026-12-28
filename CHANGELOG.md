@@ -4,6 +4,7 @@ All notable changes to walletlink.social. Newest first.
 
 ### 2026-12-28 (wallet coverage and pack planning)
 
+- Check the free lookup links in the opening and closing sections of the wallet guide separately.
 - Return readers to the homepage bulk form or the API guide after preview sign-in, depending on where they started.
 - Check that anonymous research and discovery have separate in-memory limits. Keep signed-in CSV previews on the persistent account limit.
 - Compare the indexed holder study with the separate live pipeline sample at /research. Link the data, methodology and CSV estimate.
