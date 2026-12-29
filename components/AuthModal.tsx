@@ -1,8 +1,9 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, type ReactElement } from 'react';
 import {
   Modal,
+  ModalTrigger,
   ModalContent,
   ModalHeader,
   ModalTitle,
@@ -25,6 +26,7 @@ import { originTag } from '@/lib/first-touch';
 interface AuthModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  trigger?: ReactElement;
   /**
    * Where the verified link should land, when the page opening this modal
    * cannot be resumed from the home page.
@@ -41,7 +43,12 @@ interface AuthModalProps {
 
 type AuthState = 'email' | 'sent';
 
-export function AuthModal({ open, onOpenChange, next }: AuthModalProps) {
+export function AuthModal({
+  open,
+  onOpenChange,
+  trigger,
+  next,
+}: AuthModalProps) {
   const [email, setEmail] = useState('');
   const [state, setState] = useState<AuthState>('email');
   const [loading, setLoading] = useState(false);
@@ -116,13 +123,15 @@ export function AuthModal({ open, onOpenChange, next }: AuthModalProps) {
 
   return (
     <Modal open={open} onOpenChange={onOpenChange}>
+      {trigger && <ModalTrigger asChild>{trigger}</ModalTrigger>}
       <ModalContent className="max-w-md">
         {state === 'email' ? (
           <>
             <ModalHeader>
-              <ModalTitle>Sign in</ModalTitle>
+              <ModalTitle>Sign in or create a free account</ModalTitle>
               <ModalDescription>
-                Enter your email to receive a sign-in link. No password needed.
+                We’ll email you a link. Open it to sign in or create your
+                account. No password or card needed.
               </ModalDescription>
             </ModalHeader>
 

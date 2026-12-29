@@ -41,6 +41,7 @@ import { RollingNumber } from '@/components/ui/rolling-number';
 import { Card } from '@/components/ui/card';
 import { OverflowMenu, MenuItem } from '@/components/ui/overflow-menu';
 import { useAuth } from '@/components/AuthProvider';
+import { FreeAccountLink } from '@/components/FreeAccountLink';
 import { useUpgradeModal } from '@/components/UpgradeModalProvider';
 import {
   INDEXED_WALLETS_PLUS,
@@ -2508,8 +2509,8 @@ export default function Home() {
                   </div>
                 )}
                 <p className="text-sm text-muted-foreground">
-                  Free accounts get {FREE_MATCHES_PER_WINDOW} matches in a
-                  rolling {FREE_WINDOW_DAYS}-day window, shared across the app
+                  <FreeAccountLink /> up to {FREE_MATCHES_PER_WINDOW} matches in
+                  a rolling {FREE_WINDOW_DAYS}-day window, shared across the app
                   and API.
                 </p>
               </div>
