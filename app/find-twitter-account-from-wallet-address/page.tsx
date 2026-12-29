@@ -2,6 +2,7 @@ import { shareImage } from '@/lib/share-cards';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { WalletLookupTool } from '@/components/WalletLookupTool';
+import { FreeAccountLink } from '@/components/FreeAccountLink';
 import { BrandLockup } from '@/components/ui/brand-marks';
 import { SiteFooter } from '@/components/ui/site-footer';
 import { Button, FOCUS_RING } from '@/components/ui/button';
@@ -170,7 +171,7 @@ export default function FindTwitterFromWalletPage() {
             Need X handles for a list of wallets?
           </h2>
           <p className="mt-2 text-muted-foreground">
-            A free account includes up to {FREE_MATCHES_PER_WINDOW} matches in a
+            <FreeAccountLink /> up to {FREE_MATCHES_PER_WINDOW} matches in a
             rolling {FREE_WINDOW_DAYS}-day window. To check coverage first, sign
             in and preview {ESTIMATE_MIN_WALLETS} to {DEFAULT_PLAN.maxBatchSize}{' '}
             distinct addresses. You get counts only. The preview uses no match

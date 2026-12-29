@@ -2,6 +2,11 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-28 (free account signup)
+
+- Offer a free account beside the match allowance on the homepage and wallet finder. Return readers to the bulk form after they use the email link.
+- Explain that the same email link creates an account or signs an existing user in.
+
 ### 2026-12-28 (wallet coverage and pack planning)
 
 - Check the free lookup links in the opening and closing sections of the wallet guide separately.
