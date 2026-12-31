@@ -1,6 +1,6 @@
 import { Resend } from 'resend';
 import { createHmac, timingSafeEqual } from 'crypto';
-import { getSiteUrl } from '@/lib/site-url';
+import { getSiteUrl, MAILING_ADDRESS } from '@/lib/site-url';
 
 // Initialize Resend with API key
 const resendApiKey = process.env.RESEND_API_KEY;
@@ -353,7 +353,7 @@ export async function sendPlainEmail(options: {
       subject: options.subject,
       // Text only. Passing no `html` is what keeps this a plain message in
       // every client rather than one that quietly renders as a styled one.
-      text: `${options.text}\n\nNo more emails like this: ${unsub}`,
+      text: `${options.text}\n\nNo more emails like this: ${unsub}\n\n${MAILING_ADDRESS}`,
       headers: {
         'List-Unsubscribe': `<${unsub}>`,
         'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click',
@@ -454,6 +454,7 @@ function emailLayout(
       <div class="quiet" style="margin-top:24px;padding-top:16px;border-top:1px solid #e4e5e9;font-size:14px;line-height:1.5;color:#68696c;">
         <p style="margin:0 0 8px;">${escapeEmail(content.footnote)}</p>
         ${details}
+        <p style="margin:12px 0 0;">${escapeEmail(MAILING_ADDRESS)}</p>
       </div>
     </div>
     <!--[if mso]></td></tr></table><![endif]-->
@@ -484,6 +485,7 @@ ${content.footnote}
 
 ---
 walletlink.social: turn your wallet list into Twitter handles and Farcaster profiles
+${MAILING_ADDRESS}
 Unsubscribe from emails like this: ${unsub}
 `.trim();
 }
@@ -518,5 +520,6 @@ ${copy.footnote}
 
 ---
 walletlink.social: turn your wallet list into Twitter handles and Farcaster profiles
+${MAILING_ADDRESS}
 `.trim();
 }

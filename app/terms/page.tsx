@@ -31,7 +31,7 @@ import type { Metadata } from 'next';
 import Link from 'next/link';
 import { PageShell } from '@/components/ui/page-shell';
 import { Eyebrow } from '@/components/ui/eyebrow';
-import { LEGAL_ENTITY } from '@/lib/site-url';
+import { LEGAL_ENTITY, MAILING_ADDRESS } from '@/lib/site-url';
 import {
   PACKS,
   PACK_IDS,
@@ -879,6 +879,7 @@ export default function TermsPage() {
             than a queue. walletlink.social is operated by {LEGAL_ENTITY}, a
             limited liability company organized in Wyoming.
           </p>
+          <p>Our mailing address is {MAILING_ADDRESS}.</p>
         </Section>
       </div>
     </PageShell>

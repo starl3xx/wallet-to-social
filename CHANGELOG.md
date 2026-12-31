@@ -2,6 +2,10 @@
 
 All notable changes to walletlink.social. Newest first.
 
+### 2026-12-30 (mailing address)
+
+- Add the company mailing address to the Terms of Service, Privacy Policy, customer emails and new outreach drafts.
+
 ### 2026-12-28 (free account signup)
 
 - Offer a free account beside the match allowance on the homepage and wallet finder. Return readers to the bulk form after they use the email link.

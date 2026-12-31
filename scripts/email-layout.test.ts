@@ -4,7 +4,10 @@ import { test } from 'node:test';
 import { getLifecycleEmailHtml, getMagicLinkEmailHtml } from '../lib/email';
 import { contentFor, WELCOME_EMAILS } from '../lib/welcome-sequence';
 
+import { MAILING_ADDRESS } from '../lib/site-url';
+
 function inspect(html: string) {
+  assert.ok(html.includes(MAILING_ADDRESS));
   assert.equal(html.match(/<h1\b/g)?.length, 1);
   assert.match(html, /alt="" width="32"/);
   const withoutImages = html.replace(/<img .*?>/g, '').replace(/<[^>]*>/g, '');

@@ -1,4 +1,5 @@
 import test from 'node:test';
+import { MAILING_ADDRESS } from '../../lib/business-contact.mjs';
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync, readFileSync, statSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -185,6 +186,14 @@ test('paused and unapproved queues send nothing', async () => {
     'paused'
   );
   assert.deepEqual(f.calls, []);
+});
+
+test('all outreach drafts include the mailing address before review', () => {
+  const { lead } = fixture({ approved: false });
+  assert.equal(lead.messages.length, 3);
+  for (const message of lead.messages) {
+    assert.ok(message.body.endsWith(MAILING_ADDRESS));
+  }
 });
 
 test('a stale review hash cannot approve edited content', () => {
