@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from 'node:crypto';
+import { MAILING_ADDRESS } from '../../lib/business-contact.mjs';
 
 const DAY = 86_400_000;
 export const TERMINAL = new Set([
@@ -255,7 +256,7 @@ export function plan(state, now, discovery) {
       from: state.config.sender,
       senderName: state.config.senderName,
       subject,
-      body,
+      body: `${body}\n\n${MAILING_ADDRESS}`,
       delayDays: [0, 4, 7][index],
       status: 'draft',
       sentAt: null,

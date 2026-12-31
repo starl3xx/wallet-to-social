@@ -71,7 +71,7 @@ export const DOCS_URL = 'https://docs.walletlink.social';
  * why it is the kind that drifts. One constant, three readers, and
  * `scripts/check-invariants.ts` asserts none of them spells it out.
  */
-export const LEGAL_ENTITY = 'Starl3xx Labs LLC';
+export { LEGAL_ENTITY, MAILING_ADDRESS } from './business-contact.mjs';
 
 /**
  * Absolute origin for the current environment, with no trailing slash.

@@ -42,7 +42,7 @@ import {
 import { QUARANTINE_RETENTION_DAYS } from '@/lib/removal-admin';
 import { NEGATIVE_RECHECK_DAYS } from '@/lib/social-graph';
 import { IDEMPOTENCY_TTL_HOURS } from '@/lib/idempotency';
-import { LEGAL_ENTITY } from '@/lib/site-url';
+import { LEGAL_ENTITY, MAILING_ADDRESS } from '@/lib/site-url';
 import {
   MAGIC_LINK_DURATION_MINUTES,
   MAGIC_LINK_RETENTION_HOURS,
@@ -56,7 +56,7 @@ export const metadata: Metadata = {
   alternates: { canonical: 'https://walletlink.social/privacy' },
 };
 
-const UPDATED = '1 October 2026';
+const UPDATED = '30 December 2026';
 
 function Section({
   id,
@@ -770,6 +770,7 @@ export default function PrivacyPage() {
             person rather than a queue. walletlink.social is operated by{' '}
             {LEGAL_ENTITY}, a limited liability company organized in Wyoming.
           </p>
+          <p>Our mailing address is {MAILING_ADDRESS}.</p>
         </Section>
       </div>
     </PageShell>
